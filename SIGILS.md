@@ -27,7 +27,8 @@ and helpers.
 Three rules keep a new card in the family:
 
 1. **Size** — in `setup`, `var b = box(holder); W = b.w; H = b.h;
-   p.createCanvas(W, H);`. `box()` returns a square sized to the cell. Mirror it
+   makeCanvas(p, W, H);`. This caps pixel density on coarse-pointer devices and
+   keeps the shared 30 fps rhythm. `box()` returns a square sized to the cell. Mirror it
    in `windowResized` with `p.resizeCanvas`.
 2. **Breathe** — make `trail(p, W, H, TRAIL_A - st.k * 18)` the **first** line of
    `draw`. That's the shared phosphor fade; it's what makes all the cards pulse
@@ -129,3 +130,15 @@ moves with the active phase — press ripple → running digits → chime burst.
 Between them, these two examples cover both kinds of richness in the family:
 **belief/structure** (`steelman`, like `sim`/`outline`) and **a timed process**
 (`timecards`, like `sim`'s packets or `deck`'s flips).
+
+## Three more processes
+
+- **Gameknight** narrows a shelf of candidate games to one recommendation, then
+  picks a new winner for the next cycle.
+- **Ghostwriter** carries a packet along a blueprint's belts and assemblers; the
+  checkmark represents its in-game validation.
+- **Vaultcrawl** connects note-like rooms into a dungeon graph and sends a
+  traveler through it.
+
+All three use `makeCanvas`, the shared palette and visibility lifecycle; reduced
+motion renders a static composition.

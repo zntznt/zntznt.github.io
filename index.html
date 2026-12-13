@@ -756,6 +756,21 @@ body.glitching::after {
             <span class="sigil-label">timecards</span>
             <span class="sigil-desc">study timers, in card form</span>
           </a>
+          <a class="sigil" data-sketch="gameknight" href="https://zntznt.com/gameknight/">
+            <span class="sigil-canvas" aria-hidden="true"></span>
+            <span class="sigil-label">gameknight</span>
+            <span class="sigil-desc">find a game for tonight</span>
+          </a>
+          <a class="sigil" data-sketch="ghostwriter" href="https://zntznt.com/ghostwriter/">
+            <span class="sigil-canvas" aria-hidden="true"></span>
+            <span class="sigil-label">ghostwriter</span>
+            <span class="sigil-desc">tested factorio blueprints</span>
+          </a>
+          <a class="sigil" data-sketch="vaultcrawl" href="https://zntznt.com/vaultcrawl/">
+            <span class="sigil-canvas" aria-hidden="true"></span>
+            <span class="sigil-label">vaultcrawl</span>
+            <span class="sigil-desc">your notes as a roguelike</span>
+          </a>
         </div>
       </div>
     </div>
@@ -809,6 +824,16 @@ body.glitching::after {
 
     var reduce = window.matchMedia &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var coarsePointer = window.matchMedia &&
+      window.matchMedia("(pointer: coarse)").matches;
+
+    // High-density phone screens otherwise multiply each canvas's pixel work.
+    // Keep the original timing: these sketches advance in frames, not seconds.
+    function makeCanvas(p, w, h) {
+      if (coarsePointer) p.pixelDensity(1);
+      p.createCanvas(w, h);
+      p.frameRate(30);
+    }
 
     // square box (~1:1), same small card footprint as before. the goal isn't
     // bigger canvases — it's BUSIER ones: each sketch fills this square densely,
@@ -967,7 +992,7 @@ body.glitching::after {
       }
       p.setup = function () {
         var b = box(holder); W = b.w; H = b.h;
-        p.createCanvas(W, H); p.frameRate(30);
+        makeCanvas(p, W, H);
         p.background(PURP[0], PURP[1], PURP[2]); build();
         rebuildT = Math.round(240 + p.random(180));
         if (reduce) { for (var i = 1; i < N.length; i++) lvl[i] = N[i].k === 3 ? 0.2 : 0.6; render(); p.noLoop(); }
@@ -1043,7 +1068,7 @@ body.glitching::after {
       var act = -1;                                      // row currently being toggled = the live element
       p.setup = function () {
         var b = box(holder); W = b.w; H = b.h;
-        p.createCanvas(W, H); p.frameRate(30);
+        makeCanvas(p, W, H);
         p.background(PURP[0], PURP[1], PURP[2]); build();
         rebuildT = Math.round(240 + p.random(120));
         if (reduce) { for (var i = 0; i < rows; i++) list[i].fill = list[i].done ? 1 : 0; render(); p.noLoop(); }
@@ -1123,7 +1148,7 @@ body.glitching::after {
       var ptsMax = 1;
       p.setup = function () {
         var b = box(holder); W = b.w; H = b.h;
-        p.createCanvas(W, H); p.frameRate(30);
+        makeCanvas(p, W, H);
         p.background(PURP[0], PURP[1], PURP[2]); build();
         rebuildT = Math.round(300 + p.random(120));
         ptsMax = 0; for (var i = 0; i < list.length; i++) ptsMax += list[i].cost;
@@ -1207,7 +1232,7 @@ body.glitching::after {
       var act = -1;                                      // the card mid-flip = the one live element
       p.setup = function () {
         var b = box(holder); W = b.w; H = b.h;
-        p.createCanvas(W, H); p.frameRate(30);
+        makeCanvas(p, W, H);
         p.background(PURP[0], PURP[1], PURP[2]);
         p.textFont("monospace"); p.textAlign(p.CENTER, p.CENTER); build();
         rebuildT = Math.round(300 + p.random(120));
@@ -1288,7 +1313,7 @@ body.glitching::after {
       }
       p.setup = function () {
         var b = box(holder); W = b.w; H = b.h;
-        p.createCanvas(W, H); p.frameRate(30);
+        makeCanvas(p, W, H);
         p.background(PURP[0], PURP[1], PURP[2]); geom(); forge();
         if (reduce) { scan = G; for (var i = 0; i < cells.length; i++) cells[i].a = cells[i].on ? 1 : 0; render(); p.noLoop(); }
       };
@@ -1400,7 +1425,7 @@ body.glitching::after {
 
       p.setup = function () {
         var b = box(holder); W = b.w; H = b.h;
-        p.createCanvas(W, H); p.frameRate(30);
+        makeCanvas(p, W, H);
         p.background(PURP[0], PURP[1], PURP[2]);
         p.textFont("monospace"); build();
         if (reduce) { for (var q = 0; q < 5; q++) ask(); render(); p.noLoop(); }
@@ -1501,7 +1526,7 @@ body.glitching::after {
       }
       p.setup = function () {
         var b = box(holder); W = b.w; H = b.h;
-        p.createCanvas(W, H); p.frameRate(30);
+        makeCanvas(p, W, H);
         p.background(PURP[0], PURP[1], PURP[2]); p.textFont("monospace"); build();
         if (reduce) { phase = 2; pt = 0; render(); p.noLoop(); }   // a seated, running card
       };
@@ -1597,7 +1622,7 @@ body.glitching::after {
         p.circle(cap.x, cap.y, 8 + (1 - st.k) * 6);        // a served-radius ring, on hover
       }
       p.setup = function () {
-        var b = box(holder); W = b.w; H = b.h; p.createCanvas(W, H); p.frameRate(30);
+        var b = box(holder); W = b.w; H = b.h; makeCanvas(p, W, H);
         p.background(PURP[0], PURP[1], PURP[2]); build(); growth = 1;
         if (reduce) { render(); p.noLoop(); }
       };
@@ -1612,13 +1637,125 @@ body.glitching::after {
       };
     }
 
+    // Gameknight: a shelf of possibilities narrows to one recommendation.
+    function gameknight(p, holder, st) {
+      var W, H, tick = 0, winner = 4;
+      var ranks = [3, 1, 4, 2, 8, 5, 0, 6, 7];
+      function render() {
+        p.push(); p.scale(W / 100, H / 100);
+        var step = Math.min(8, Math.floor(tick / 16));
+        for (var i = 0; i < 9; i++) {
+          var x = 8 + (i % 3) * 29, y = 8 + Math.floor(i / 3) * 25;
+          var selected = i === winner && step === 8;
+          var remaining = ranks[(i - winner + 13) % 9] >= step;
+          p.noFill(); gstroke(p, remaining ? A_ACTIVE : A_FAINT, 1);
+          p.rect(x, y, 24, 20, 1);
+          if (remaining) {
+            gfill(p, A_STRUCT); p.rect(x + 4, y + 5, 16, 2);
+            gfill(p, A_FAINT); p.rect(x + 4, y + 10, 10 + (i % 3) * 3, 2);
+          }
+          if (selected) {
+            accent(p); p.circle(x + 19, y + 15, 4);
+            gstroke(p, A_ACTIVE, 1); p.noFill(); p.rect(x - 2, y - 2, 28, 24, 2);
+          }
+        }
+        gstroke(p, A_STRUCT, 1); p.line(10, 88, 90, 88);
+        accent(p); p.circle(10 + step * 10, 88, 3);
+        p.pop();
+      }
+      p.setup = function () {
+        var b = box(holder); W = b.w; H = b.h; makeCanvas(p, W, H);
+        p.background(PURP[0], PURP[1], PURP[2]);
+        if (reduce) { tick = 128; render(); p.noLoop(); }
+      };
+      p.windowResized = function () { var b = box(holder); W = b.w; H = b.h; p.resizeCanvas(W, H); };
+      p.draw = function () {
+        st.k += ((st.hover ? 1 : 0) - st.k) * 0.08;
+        trail(p, W, H, TRAIL_A - st.k * 18);
+        tick += 1 + st.k;
+        if (tick > 190) { tick = 0; winner = Math.floor(p.random(9)); }
+        render();
+      };
+    }
+
+    // Ghostwriter: an input rate becomes a tested, connected factory plan.
+    function ghostwriter(p, holder, st) {
+      var W, H, tick = 0;
+      function render() {
+        p.push(); p.scale(W / 100, H / 100);
+        // Blueprint grid and two belts feeding three assemblers.
+        gstroke(p, A_FAINT, 0.5);
+        for (var n = 5; n <= 95; n += 10) { p.line(n, 5, n, 95); p.line(5, n, 95, n); }
+        p.noFill(); gstroke(p, A_STRUCT, 1); p.rect(7, 7, 86, 86, 1);
+        gstroke(p, A_ACTIVE, 1); p.line(13, 29, 87, 29); p.line(13, 70, 87, 70);
+        for (var i = 0; i < 3; i++) {
+          var x = 17 + i * 25;
+          p.noFill(); gstroke(p, A_ACTIVE, 1); p.rect(x, 40, 18, 18, 1);
+          gstroke(p, A_STRUCT, 1); p.line(x + 9, 30, x + 9, 39); p.line(x + 9, 59, x + 9, 69);
+          p.line(x + 4, 49, x + 14, 49); p.line(x + 9, 44, x + 9, 54);
+        }
+        // A single live packet travels through the plan; the checkmark stays structural.
+        accent(p); p.rect(13 + (tick % 74), 27, 3, 4);
+        gstroke(p, A_ACTIVE, 1.5); p.line(74, 81, 78, 85); p.line(78, 85, 86, 76);
+        p.pop();
+      }
+      p.setup = function () {
+        var b = box(holder); W = b.w; H = b.h; makeCanvas(p, W, H);
+        p.background(PURP[0], PURP[1], PURP[2]);
+        if (reduce) { tick = 37; render(); p.noLoop(); }
+      };
+      p.windowResized = function () { var b = box(holder); W = b.w; H = b.h; p.resizeCanvas(W, H); };
+      p.draw = function () {
+        st.k += ((st.hover ? 1 : 0) - st.k) * 0.08;
+        trail(p, W, H, TRAIL_A - st.k * 18);
+        tick += 0.65 + st.k * 0.8; render();
+      };
+    }
+
+    // Vaultcrawl: linked notes resolve into rooms, then a traveler crosses them.
+    function vaultcrawl(p, holder, st) {
+      var W, H, tick = 0;
+      var rooms = [[12, 13], [55, 10], [32, 39], [70, 47], [11, 70], [50, 74]];
+      var edges = [[0, 2], [1, 2], [1, 3], [2, 3], [2, 4], [3, 5], [4, 5]];
+      var route = [0, 2, 3, 5, 4, 2, 1];
+      function center(i) { return [rooms[i][0] + 9, rooms[i][1] + 8]; }
+      function render() {
+        p.push(); p.scale(W / 100, H / 100);
+        for (var i = 0; i < edges.length; i++) {
+          var a = center(edges[i][0]), b = center(edges[i][1]);
+          gstroke(p, A_STRUCT, 1); p.line(a[0], a[1], b[0], b[1]);
+        }
+        for (var j = 0; j < rooms.length; j++) {
+          var x = rooms[j][0], y = rooms[j][1];
+          p.noStroke(); p.fill(PURP[0], PURP[1], PURP[2]); p.rect(x, y, 18, 16);
+          p.noFill(); gstroke(p, A_ACTIVE, 1); p.rect(x, y, 18, 16);
+          gstroke(p, A_FAINT, 1); p.line(x + 4, y + 5, x + 14, y + 5); p.line(x + 4, y + 9, x + 11, y + 9);
+        }
+        var leg = Math.floor(tick / 32) % (route.length - 1), t = (tick % 32) / 32;
+        var from = center(route[leg]), to = center(route[leg + 1]);
+        accent(p); p.circle(p.lerp(from[0], to[0], t), p.lerp(from[1], to[1], t), 4);
+        p.pop();
+      }
+      p.setup = function () {
+        var b = box(holder); W = b.w; H = b.h; makeCanvas(p, W, H);
+        p.background(PURP[0], PURP[1], PURP[2]);
+        if (reduce) { render(); p.noLoop(); }
+      };
+      p.windowResized = function () { var b = box(holder); W = b.w; H = b.h; p.resizeCanvas(W, H); };
+      p.draw = function () {
+        st.k += ((st.hover ? 1 : 0) - st.k) * 0.08;
+        trail(p, W, H, TRAIL_A - st.k * 18);
+        tick += 1 + st.k; render();
+      };
+    }
+
     /* ─── adding a sigil card ──────────────────────────────────────────────
        A card is an instance-mode p5 closure: fn(p, holder, st).
          • holder = the .sigil-canvas span p5 renders into.
          • st     = hover bridge: st.hover (bool), st.k (0→1 eased intensity).
                     ease it yourself in draw: st.k += ((st.hover?1:0) - st.k)*0.08
        Three rules keep it in the family:
-         1. size via box(holder) + createCanvas in setup (square, edge-to-edge).
+         1. size via box(holder) + makeCanvas in setup (square, edge-to-edge).
          2. call trail(p,W,H, TRAIL_A - st.k*18) FIRST in draw → shared breathing.
          3. paint only in GREEN/ACCENT via gstroke/gfill/accent, and honor reduce:
             render one static frame then p.noLoop().
@@ -1630,7 +1767,7 @@ body.glitching::after {
          function geom() { pts = []; for (var i=0;i<24;i++) pts.push({x:p.random(W),y:p.random(H)}); }
          function render() { for (var i=0;i<pts.length;i++){ gfill(p, A_ACTIVE); p.circle(pts[i].x, pts[i].y, 3); } }
          p.setup = function () {
-           var b = box(holder); W=b.w; H=b.h; p.createCanvas(W,H); p.frameRate(30);
+           var b = box(holder); W=b.w; H=b.h; makeCanvas(p,W,H);
            p.background(PURP[0],PURP[1],PURP[2]); geom();
            if (reduce) { render(); p.noLoop(); }
          };
@@ -1642,7 +1779,8 @@ body.glitching::after {
          };
        }
        ──────────────────────────────────────────────────────────────────── */
-    var SK = { sim: sim, hinter: hinter, outline: outline, laser: laser, deck: deck, icon: icon, steelman: steelman, timecards: timecards };
+    var SK = { sim: sim, hinter: hinter, outline: outline, laser: laser, deck: deck, icon: icon, steelman: steelman, timecards: timecards,
+      gameknight: gameknight, ghostwriter: ghostwriter, vaultcrawl: vaultcrawl };
 
     function boot() {
       // shuffle the sigil tiles in place each load (Fisher–Yates), reappending
@@ -1656,7 +1794,8 @@ body.glitching::after {
         }
         for (var k = 0; k < tiles.length; k++) strip.appendChild(tiles[k]);
       }
-      var els = document.querySelectorAll(".sigil"), insts = [], pairs = [];
+      var els = document.querySelectorAll(".sigil"), pairs = [];
+      var observeVisibility = "IntersectionObserver" in window;
       for (var i = 0; i < els.length; i++) {
         (function (el) {
           var key = el.getAttribute("data-sketch");
@@ -1666,8 +1805,8 @@ body.glitching::after {
           el.addEventListener("pointerenter", function () { st.hover = true; });
           el.addEventListener("pointerleave", function () { st.hover = false; });
           var inst = new p5(function (pp) { SK[key](pp, holder, st); }, holder);
-          insts.push(inst);
-          pairs.push({ inst: inst, holder: holder, w: 0 });
+          pairs.push({ inst: inst, holder: holder, w: 0, visible: !observeVisibility });
+          if (!reduce && (observeVisibility || document.hidden)) inst.noLoop();
         })(els[i]);
       }
 
@@ -1696,16 +1835,23 @@ body.glitching::after {
       requestAnimationFrame(syncSizes);   // settle once after first layout
 
       if (reduce) return;
+      function syncLoop(pr) {
+        if (!document.hidden && pr.visible) pr.inst.loop();
+        else pr.inst.noLoop();
+      }
       document.addEventListener("visibilitychange", function () {
-        for (var i = 0; i < insts.length; i++) document.hidden ? insts[i].noLoop() : insts[i].loop();
+        for (var i = 0; i < pairs.length; i++) syncLoop(pairs[i]);
       });
       // gate each sigil on its own visibility — a scroll rail can push some
       // off-screen horizontally, so pause exactly those, not all-or-nothing.
-      if ("IntersectionObserver" in window) {
+      if (observeVisibility) {
         var io = new IntersectionObserver(function (es) {
           for (var i = 0; i < es.length; i++) {
             var pr = pairs[es[i].target._idx];
-            if (pr) es[i].isIntersecting ? pr.inst.loop() : pr.inst.noLoop();
+            if (pr) {
+              pr.visible = es[i].isIntersecting && es[i].intersectionRatio >= 0.05;
+              syncLoop(pr);
+            }
           }
         }, { threshold: 0.05 });
         for (var k = 0; k < pairs.length; k++) {
