@@ -1,37 +1,14 @@
 <!DOCTYPE html>
-<!--
-  STRUGGLE — a lonesome struggle against the human condition.
-  A recovered document, forever decaying. Doubt erodes it into noise;
-  questioning (your touch, your attention) restores it.
-  There is no win state. You only ever hold the line.
-  The corruption after "the most convenient lie?" shipped with the file.
-  It is original damage. It cannot be healed. Doubt gets in through there.
-  The question beside it is the only thing doubt cannot take. It looks back.
-
-  move   light, and a wake that drags loose letters along
-  drag   a line doubt cannot cross while it burns; close a loop to take back what is inside
-  tap    a pulse, stronger on the heartbeat. do not poke the wound.
-
-  The worse it gets, the less light alone can do and the more you are able to.
-  Once everything is lost, light only guards. The words have to be roped out of
-  the orbit, a passage at a time, while the thing that took them watches.
-
-  Doubt is a fear response. It mocks, it reaches, it closes in when you freeze.
-  Go toward what frightens you with the light on and it breaks.
--->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>struggle</title>
-<meta name="description" content="A recovered document, forever decaying. Doubt erodes; questioning restores. Hold the line.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://zntznt.com/STRUGGLE.html">
 <meta property="og:title" content="struggle">
-<meta property="og:description" content="A recovered document, forever decaying. Doubt erodes; questioning restores. Hold the line.">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="struggle">
-<meta name="twitter:description" content="A recovered document, forever decaying. Doubt erodes; questioning restores. Hold the line.">
 <link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -212,6 +189,7 @@
     });
   }
 
+  var owner;               /* which letter, if any, lives on each cell (index + 1) */
   function measure() {
     var range = document.createRange(), sy = window.pageYOffset;
     chars.concat(scars, Q).forEach(function (c) {
@@ -223,6 +201,18 @@
       if (!c.torn) { c.x += c.hx - ox; c.y += c.hy - oy; }
       c.cell = clamp(c.hy / CELL | 0, 0, gh - 1) * gw + clamp(c.hx / CELL | 0, 0, gw - 1);
     });
+    owner = new Uint16Array(gw * gh);
+    chars.forEach(function (c, i) {
+      var cx = c.hx / CELL | 0, cy = c.hy / CELL | 0, cr = Math.ceil(FS * 0.8 * c.scale / CELL);
+      for (var y = Math.max(0, cy - cr); y <= Math.min(gh - 1, cy + cr); y++) {
+        for (var x = Math.max(0, cx - cr); x <= Math.min(gw - 1, cx + cr); x++) owner[y * gw + x] = i + 1;
+      }
+    });
+  }
+
+  function heldAt(x, y) {
+    var o = owner[clamp(y / CELL | 0, 0, gh - 1) * gw + clamp(x / CELL | 0, 0, gw - 1)];
+    return o > 0 && !chars[o - 1].torn;
   }
 
   /* ------------------------------------------- doubt: a field that grows */
@@ -308,60 +298,15 @@
         if (k > 1) continue;
         var n = j * gw + i;
         doubt[n] *= k * k * 0.7;
-        ward[n] = Math.max(ward[n], 1 - k * k * 0.5);
+        ward[n] = Math.max(ward[n], (1 - k * k * 0.5) * (fallen ? 0.16 : 1));
       }
     }
-  }
-
-  /* ward above 1 is a drawn line: nothing grows or leaks through until it burns down */
-  function wall(x, y) {
-    var cx = x / CELL | 0, cy = y / CELL | 0;
-    for (var j = Math.max(0, cy - 1); j <= Math.min(gh - 1, cy + 1); j++) {
-      for (var i = Math.max(0, cx - 1); i <= Math.min(gw - 1, cx + 1); i++) {
-        doubt[j * gw + i] = 0;
-        ward[j * gw + i] = Math.max(ward[j * gw + i], i === cx && j === cy ? 3 : 1.45);
-      }
-    }
-  }
-
-  /* a closed loop: take back everything inside it */
-  function capture(poly) {
-    var x0 = W, x1 = 0, y0 = gh * CELL, y1 = 0;
-    poly.forEach(function (v) { x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); });
-    if (x1 - x0 < FS * 1.5 || y1 - y0 < FS) return false;
-    for (var j = Math.max(0, y0 / CELL | 0); j <= Math.min(gh - 1, y1 / CELL); j++) {
-      for (var i = Math.max(0, x0 / CELL | 0); i <= Math.min(gw - 1, x1 / CELL); i++) {
-        var x = (i + 0.5) * CELL, y = (j + 0.5) * CELL, inside = false;
-        for (var a = 0, b = poly.length - 1; a < poly.length; b = a++) {
-          var A = poly[a], B = poly[b];
-          if ((A.y > y) !== (B.y > y) && x < (B.x - A.x) * (y - A.y) / (B.y - A.y) + A.x) inside = !inside;
-        }
-        if (!inside) continue;
-        doubt[j * gw + i] = 0;
-        ward[j * gw + i] = Math.max(ward[j * gw + i], 1.55);
-      }
-    }
-    var torn = chars.filter(function (c) { return c.torn; });
-    var caught = torn.filter(function (c) {
-      var n = clamp(c.y / CELL | 0, 0, gh - 1) * gw + clamp(c.x / CELL | 0, 0, gw - 1);
-      return ward[n] >= 1.5;                           /* roped: inside, or on the rope */
-    });
-    /* catch a few and they pull their neighbours along */
-    if (caught.length > 2) {
-      var mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
-      caught = caught.concat(torn.filter(function (c) { return caught.indexOf(c) < 0; }).sort(function (a, b) {
-        return Math.hypot(a.x - mx, a.y - my) - Math.hypot(b.x - mx, b.y - my);
-      }).slice(0, Math.max(0, Math.round(chars.length * (now < shutUntil ? 0.1 : 0.045)) - caught.length)));
-    }
-    rescue(caught);
-    sfx.close();
-    return true;
   }
 
   /* whatever was caught goes to write the earliest words still missing,
      so the speech comes back in the order it was given */
-  function rescue(caught) {
-    var most = Math.round(chars.length * (!fallen ? 0.12 : now < shutUntil ? 0.16 : 0.09));
+  function rescue(caught, most) {
+    most = Math.round(chars.length * most);
     var missing = chars.filter(function (c) { return c.torn; });
     caught.forEach(function (c, i) {
       if (i >= most) { c.vx += (Math.random() - 0.5) * 900; c.vy += (Math.random() - 0.5) * 900; return; }
@@ -376,16 +321,16 @@
         }
       }
     });
-    if (caught.length) lastCatch = now;
   }
 
-  function grow(rate) {
+  function grow(rate, seep) {
     for (var y = 0; y < gh; y++) {
       var up = y ? -gw : 0, dn = y < gh - 1 ? gw : 0;
       for (var x = 0; x < gw; x++) {
         var n = y * gw + x, d = doubt[n], w = ward[n];
         var lap = doubt[n + up] + doubt[n + dn] + doubt[x ? n - 1 : n] + doubt[x < gw - 1 ? n + 1 : n] - 4 * d;
         d += (SPREAD * lap + (0.004 + 0.07 * vein[n]) * rate * d * (1 - d)) * Math.max(0, 1 - w);
+        if (seep && w <= 0 && (!owner[n] || chars[owner[n] - 1].torn)) d += seep * (0.4 + vein[n]);
         next[n] = d > 1 ? 1 : d < 1e-6 ? 0 : d;
         if (w > 0) ward[n] = Math.max(0, w - STEP / WARD);
       }
@@ -397,7 +342,7 @@
   /* the last thing left is not a word. it is whatever was reading them. */
   function newEye() {
     return { k: 0, x: 0, y: 0, rx: 1, ry: 0, gx: 0, gy: 0, tx: 0, ty: 0, lookAt: 0,
-             pupil: 0.4, angry: false, lid: 1, blinkAt: 0, lean: 0, blood: 0.3, split: 0 };
+             pupil: 0.4, angry: false, lid: 1, blinkAt: 0, lean: 0, blood: 0.3, split: 0, heat: 0, eye: true };
   }
   var eye = newEye(), watchers = [], watcherAt = 0;
   var LID = rgb(200, 245, 142), BONE = rgb(202, 190, 168), ASH = rgb(134, 112, 112), DUSK = rgb(66, 40, 58), RAW = rgb(150, 34, 44);
@@ -475,19 +420,21 @@
     var wide = eye.angry ? 0.16 : 0.34 + 0.4 * eye.lean - 0.05 * beat;
     eye.pupil += (wide - eye.pupil) * Math.min(1, dt * (eye.angry ? 14 : 2));
     gaze(eye, dt, still);
+    eye.heat = !fallen || now < angryUntil ? 0 : clamp(eye.heat + (lamp.on && now - lamp.at < 3 && onEye(lamp.x, lamp.y) ? dt / 1.3 : -dt), 0, 1);
+    if (eye.heat >= 1) poke();
 
     /* it is not alone. they keep to the dark, and close when you bring light.
        make the big one look away and the rest open to cover for it */
-    var bold = now < shutUntil && fallen, most = (W < 600 ? 4 : 9) * (fallen ? 1 : smooth(0.25, 0.8, loss));
+    var bold = now < shutUntil && fallen, most = (W < 600 ? 5 : 9) * (fallen ? 1.3 : smooth(0.25, 0.8, loss));
     if (bold) most *= 1.8;
     if (now > watcherAt && watchers.length < most) {
-      watcherAt = now + (bold ? 0.07 : 0.7 + Math.random() * 2.6);
+      watcherAt = now + (bold ? 0.07 : fallen ? 0.25 + Math.random() * 0.6 : 0.7 + Math.random() * 2.6);
       for (var t = 0; t < 12; t++) {
         var e = newEye(), room = true;
         e.rx = (W < 600 ? 4 : 5) + Math.random() * (W < 600 ? 3 : 6);
         e.x = W * (0.04 + Math.random() * 0.92);
         e.y = scrollY + H * (0.09 + Math.random() * 0.86);
-        if (!inDark(e)) continue;
+        if (!lair(e.x, e.y)) continue;
         if (Math.abs(e.x - eye.x) < (eye.rx * 1.25 + 8) * CELL && Math.abs(e.y - eye.y) < (eye.rx * 0.8 + 6) * CELL && eye.k > 0.1) continue;
         for (var j = 0; j < watchers.length; j++) if (Math.abs(e.x - watchers[j].x) < 26 * CELL && Math.abs(e.y - watchers[j].y) < 13 * CELL) room = false;
         if (!room) continue;
@@ -497,14 +444,17 @@
       }
     }
     for (var i = watchers.length - 1; i >= 0; i--) {
-      var o = watchers[i], open = inDark(o) && now < o.until && now > mercyUntil;
-      if (o.until && lit(o.x, o.y, FS * 5.5)) faced(o);
+      var o = watchers[i], faded = now > o.until, done = o.until && now > mercyUntil && burn(o, dt);
+      if (done) faced(o);
+      else if (o.until && faded && o.grin && fallen) devour(o);
+      var open = !done && !faded && now > mercyUntil && (fallen || inDark(o));
       if (!open) o.until = 0;
       o.lid += ((open ? 1 : 0) - o.lid) * Math.min(1, dt * (open ? (bold ? 16 : 3) : 22));
       if (!open && o.lid < 0.06) { watchers.splice(i, 1); continue; }
       o.ry = o.rx * 0.52 * o.lid * (blink && fallen ? 0.1 : 1);   /* they blink when it blinks */
-      o.pupil = 0.45;
-      if (o.grin) o.rx = o.size * (1 + 0.45 * smooth(0, 5.5, now - o.born));
+      o.pupil = 0.45 - 0.3 * o.heat;
+      o.angry = o.heat > 0.05;
+      if (o.grin) o.rx = o.size * (1 + 0.45 * smooth(0, 5.5, now - o.born) + 0.15 * o.heat);
       else gaze(o, dt, false);
     }
   }
@@ -550,21 +500,21 @@
       if (now > quotes[i].end) quotes.splice(i, 1);
     }
 
-    if (now > handAt && !hand && !fallen && loss > 0.02) {
+    if (now > handAt && !hand && loss > 0.02) {
       reach();
-      handAt = now + (hand ? 6 + Math.random() * 7 - 3 * frozen : 0.5);
+      handAt = now + (hand ? (fallen ? 4 : 6) + Math.random() * (fallen ? 3 : 7) - 3 * frozen * (1 - fall) : 0.5);
     }
     if (hand) moveHand(dt);
 
     if (now > grinAt && loss > 0.12) {
       grinAt = now + 1;
       var g = newEye(), size = W < 600 ? 10 : 17;
-      g.grin = true; g.size = size + Math.random() * size * 0.5;
+      g.grin = true; g.eye = false; g.size = size + Math.random() * size * 0.5;
       for (i = 0; i < 24; i++) {
         g.x = W * (0.08 + Math.random() * 0.84);
         g.y = scrollY + H * (0.14 + Math.random() * 0.74);
         var s = g.size * CELL * 0.85;
-        if (!inDark(g) || !inDark({ x: g.x - s, y: g.y - s * 0.3 }) || !inDark({ x: g.x + s, y: g.y - s * 0.3 })) continue;
+        if (!lair(g.x, g.y) || !lair(g.x - s, g.y - s * 0.3) || !lair(g.x + s, g.y - s * 0.3)) continue;
         if (eye.k > 0.1 && Math.abs(g.x - eye.x) < (eye.rx * 1.2 + g.size) * CELL && Math.abs(g.y - eye.y) < (eye.rx + 8) * CELL) continue;
         g.lid = 0; g.born = now; g.until = now + 5.5;
         watchers = watchers.filter(function (e) { return Math.abs(e.x - g.x) > s * 1.5 || Math.abs(e.y - g.y) > s * 1.2; });
@@ -573,9 +523,9 @@
           var e = newEye();
           e.rx = g.size * 0.3; e.x = g.x + k * g.size * 1.15 * CELL; e.y = g.y - g.size * 0.72 * CELL;
           e.lid = 0; e.until = g.until - 0.3;
-          if (inDark(e)) watchers.push(e);
+          if (lair(e.x, e.y)) watchers.push(e);
         });
-        grinAt = now + 9 + Math.random() * 9;
+        grinAt = now + (fallen ? 5 + Math.random() * 3 : 9 + Math.random() * 9);
         shake = Math.max(shake, 0.35);
         sfx.laugh();
         break;
@@ -586,6 +536,8 @@
   /* five fingers, out of the nearest dark, toward wherever you are */
   function reach() {
     var t = lamp.at > 0 ? lamp : chars[Math.random() * chars.length | 0], best = null, near = FS * 24;
+    var saved = fallen ? chars.filter(function (c) { return !c.torn; }) : [];
+    if (saved.length > 20) t = saved[Math.random() * saved.length | 0];
     var tx = t.hx || t.x, ty = t.hy || t.y;
     for (var i = 0; i < 400; i++) {
       var x = Math.random() * W, y = scrollY + Math.random() * H, l = Math.hypot(tx - x, ty - y);
@@ -620,8 +572,8 @@
         f.a += f.curl * (k < 0.35 ? -0.012 : 0.05);
         f.x += Math.cos(f.a) * CELL; f.y += Math.sin(f.a) * CELL;
         f.pts.push({ x: f.x, y: f.y });
-        var n = clamp(f.y / CELL | 0, 0, gh - 1) * gw + clamp(f.x / CELL | 0, 0, gw - 1);
-        if (ward[n] > 1) { h.state = 'back'; return; }                       /* a line stops it */
+        /* words that have only just come home are too bright to hold */
+        if (ward[clamp(f.y / CELL | 0, 0, gh - 1) * gw + clamp(f.x / CELL | 0, 0, gw - 1)] > 1) { h.state = 'back'; return; }
         if (lamp.energy > 0.08 && lit(f.x, f.y, FS * 3)) { h.state = 'back'; faced(f); shake = 0.5; return; }
       }
     });
@@ -659,15 +611,43 @@
 
   /* you went toward it. it was holding on to some of your words */
   function faced(e) {
-    var most = Math.round(chars.length * (e.grin ? 0.03 : 0.006));
-    if (e.grin) {
-      rings.push({ x: e.x, y: e.y, r: 0, max: FS * 4.5, speed: FS * 26 });
-      shake = Math.max(shake, 0.8);
+    var share = e.grin ? (fallen ? 0.07 : 0.03) : e.eye ? (fallen ? 0.022 : 0.006) : (fallen ? 0.04 : 0.006);
+    if (e.grin || fallen) {
+      rings.push({ x: e.x, y: e.y, r: 0, max: FS * (e.grin ? 4.5 : 2.4), speed: FS * 26 });
+      shake = Math.max(shake, e.grin ? 0.8 : 0.3);
       sfx.close();
     }
-    rescue(chars.filter(function (c) { return c.torn; }).sort(function (a, b) {
-      return Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y);
-    }).slice(0, most));
+    var held = chars.filter(function (c) { return c.torn; }).slice(-Math.round(chars.length * share));
+    held.forEach(function (c) {
+      var a = Math.random() * 6.283, v = 200 + Math.random() * 700;
+      c.x = e.x; c.y = e.y; c.vx = Math.cos(a) * v; c.vy = Math.sin(a) * v;
+    });
+    rescue(held, share);
+  }
+
+  /* left alone, it helps itself to what you saved */
+  function devour(e) {
+    chars.filter(function (c) { return !c.torn; }).slice(-Math.round(chars.length * 0.05)).forEach(function (c) {
+      c.torn = true; c.hold = 0; c.wrong = c.ch;
+      c.vx = (e.x - c.x) * 3; c.vy = (e.y - c.y) * 3;
+      stain(c.hx, c.hy, FS * 0.6, 0.9);
+    });
+    beat = 1; shake = 1;
+    sfx.laugh();
+  }
+
+  /* before the fall they shrink from light. after it they stand and take it,
+     until they cannot */
+  function burn(e, dt) {
+    var size = e.rx * CELL;
+    if (!fallen) return lit(e.x, e.y, FS * 5.5);
+    e.heat = clamp(e.heat + (lit(e.x, e.y, FS * 2.2 + size) ? dt / (e.grin ? 1.2 : 0.45) : -dt * 0.8), 0, 1);
+    return e.heat >= 1;
+  }
+
+  /* somewhere one of them could open */
+  function lair(x, y) {
+    return fallen ? !heldAt(x, y) && !lit(x, y, FS * 6) : inDark({ x: x, y: y });
   }
 
   /* too many teeth, and it keeps getting wider */
@@ -689,7 +669,7 @@
   }
 
   function paintEye(e, top, bot) {
-    var cx = e.x / CELL, cy = e.y / CELL, ex = Math.ceil(e.rx), ey = Math.ceil(e.rx * 1.2);
+    var cx = e.x / CELL + (Math.random() - 0.5) * 3 * e.heat, cy = e.y / CELL + (Math.random() - 0.5) * 2 * e.heat, ex = Math.ceil(e.rx), ey = Math.ceil(e.rx * 1.2);
     for (var y = Math.max(top, Math.ceil(cy - ey)); y < Math.min(bot, cy + ey); y++) {
       for (var x = Math.max(0, Math.ceil(cx - ex)); x < Math.min(gw, cx + ex); x++) {
         var n = y * gw + x;
@@ -716,7 +696,7 @@
 
   function sway(y) {
     var k = smooth(0.35, 1, Math.max(loss, fall));
-    return k && (Math.sin(y * 0.021 + now * 1.3) * 9 + Math.sin(y * 0.055 - now * 0.8) * 4) * k * (press ? 0.3 : 1);
+    return k && (Math.sin(y * 0.021 + now * 1.3) * 9 + Math.sin(y * 0.055 - now * 0.8) * 4) * k;
   }
 
   function paintField(t) {
@@ -744,12 +724,9 @@
       for (var k = 0; k < rings.length; k++) {
         var g = rings[k], ex = x - g.x / CELL, ey = y - g.y / CELL;
         var e = Math.abs(Math.sqrt(ex * ex + ey * ey) - g.r / CELL);
-        if (e < 5 && (1 - e / 5) * (1 - g.r / g.max * 0.8) > b) c = g.bite ? EMBER : RING;
+        if (e < 5 && (1 - e / 5) * (1 - g.r / g.max * 0.8) > b) c = RING;
       }
-      if (ward[n] > 1) {
-        if (ward[n] > 1.6) { if ((ward[n] - 1.6) * 1.6 > b) c = RING; else c = LAMPHOT; }
-        else if (ward[n] - 1 > b) c = LAMPHOT;
-      }
+      if (ward[n] - 1 > b) c = LAMPHOT;                /* words just come home */
       px[n] = c;
     }
     if (hand) paintHand(hand, top, bot);
@@ -760,8 +737,7 @@
 
   /* --------------------------- questioning: a light that needs you moving */
   var lamp = { x: 0, y: 0, on: false, energy: 0, touch: false, at: -9 };
-  var rings = [], lastPulse = -9, asked = 0, now = 0;
-  var press = null;        /* the stroke being drawn while held down */
+  var rings = [], asked = 0, now = 0;
 
   function lampRadius() { return FS * (lamp.touch ? 1.7 : 1.1) + FS * 3.6 * lamp.energy; }
 
@@ -775,7 +751,6 @@
     for (var i = 1; i <= steps; i++) cleanse(x - dx * (1 - i / steps), y - dy * (1 - i / steps), r);
     lamp.x = x; lamp.y = y; lamp.on = true; lamp.at = now;
     if (dist) stir(x, y, dx, dy, dist);
-    if (press) stroke(x, y);
   }
 
   /* everything loose is dragged along in your wake; what still holds only sways */
@@ -792,62 +767,8 @@
     }
   }
 
-  function stroke(x, y) {
-    var a = press.pts[press.pts.length - 1], dx = x - a.x, dy = y - a.y, l = Math.sqrt(dx * dx + dy * dy);
-    press.len += l;
-    /* a small wobble is still a tap; a line only lasts so long */
-    if (press.len < FS * 0.6 || press.len > FS * 110) return;
-    press.drawn = true;
-    if (worst < LINE) return;
-    for (var n = Math.ceil(l / CELL), i = 1; i <= n; i++) {
-      var b = { x: a.x + dx * i / n, y: a.y + dy * i / n, at: press.len - l + l * i / n };
-      wall(b.x, b.y);
-      if (worst > LOOP) for (var j = 0; j < press.pts.length; j++) {
-        var c = press.pts[j];
-        if (b.at - c.at < FS * 5) break;
-        if (Math.abs(b.x - c.x) < CELL * 1.5 && Math.abs(b.y - c.y) < CELL * 1.5) {
-          if (capture(press.pts.slice(j))) press.pts = [];
-          break;
-        }
-      }
-      press.pts.push(b);
-    }
-  }
-
-  function tap(x, y) {
-    if (onEye(x, y)) { poke(); return; }
-    var s = scars[scars.length >> 1];
-    if (eye.k < 0.5 && Math.abs(x - s.hx) < FS * 2 && Math.abs(y - s.hy) < FS * 0.8) { bite(s); return; }
-    pulse(x, y);
-  }
-
-  /* hammering gets weaker, keeping time with the heartbeat gets stronger */
-  function pulse(x, y) {
-    var power = clamp((now - lastPulse) / 1.1, 0.3, 1) * (worst > BEAT && beat > 0.35 ? 2 : 1);
-    lastPulse = now;
-    rings.push({ x: x, y: y, r: 0, max: FS * 8 * power, speed: FS * 26 });
-    sfx.pulse(power);
-  }
-
-  /* original damage. it cannot be healed, and it does not like being touched */
-  function bite(s) {
-    rings.push({ x: s.hx, y: s.hy, r: 0, max: FS * 9, speed: FS * 30, bite: true });
-    for (var i = 0; i < 9; i++) {
-      var a = i / 9 * 6.283 + Math.random(), l = FS * (1.5 + Math.random() * 5);
-      stain(s.hx + Math.cos(a) * l, s.hy + Math.sin(a) * l, FS * 0.7, 0.85);
-    }
-    chars.forEach(function (c) {
-      var dx = c.x - s.hx, dy = c.y - s.hy, l = Math.sqrt(dx * dx + dy * dy) || 1, f = Math.max(0, 1 - l / (FS * 11)) * 900;
-      c.vx += dx / l * f; c.vy += dy / l * f;
-    });
-    beat = 1;
-    shake = 1;
-    sfx.thud(1);
-  }
-
   /* it can be made to look away, briefly. it does not fall for it twice in a row */
   function poke() {
-    if (now < angryUntil) { beat = Math.max(beat, 0.6); sfx.tear(); return; }
     shutUntil = now + 5;
     angryUntil = now + 11;
     beat = 1;
@@ -874,43 +795,25 @@
 
   document.addEventListener('pointermove', function (e) {
     if (e.pointerType === 'touch') return;
-    if (!(e.buttons & 1)) press = null;
     move(e.clientX, e.clientY, false);
   });
   /* touchmove keeps reporting while the page scrolls; pointermove does not */
   document.addEventListener('touchmove', function (e) {
     move(e.touches[0].clientX, e.touches[0].clientY, true);
   }, { passive: true });
-  document.addEventListener('pointerdown', function (e) {
-    if (!e.isPrimary || e.button || e.target.closest('a, button')) return;
-    var touch = e.pointerType === 'touch';
-    if (touch) lamp.on = false;                        /* a new finger is not a stroke */
-    press = null;
-    move(e.clientX, e.clientY, touch);
-    press = { pts: [{ x: lamp.x, y: lamp.y, at: 0 }], len: 0, drawn: false };
-  });
-  document.addEventListener('pointerup', function (e) {
-    if (!e.isPrimary) return;
-    if (press && !press.drawn) tap(e.clientX, e.clientY + window.pageYOffset);
-    press = null;
-    if (e.pointerType === 'touch') lamp.on = false;    /* no finger, no light */
-  });
-  document.addEventListener('pointercancel', function () { press = null; lamp.on = false; });
-  /* no pointer? ask from the keyboard */
-  document.addEventListener('keydown', function (e) {
-    if (e.key !== '?') return;
-    var q = qPos();
-    if (!fallen) { pulse(q.x, q.y); return; }
-    if (now >= angryUntil) poke();
-    if (now - lastCatch > 0.8) rescue(chars.filter(function (c) { return c.torn; }).slice(0, chars.length * 0.07 | 0));
+  /* a finger is only a light while it is down */
+  document.addEventListener('touchstart', function (e) {
+    lamp.on = false;
+    move(e.touches[0].clientX, e.touches[0].clientY, true);
+  }, { passive: true });
+  ['touchend', 'touchcancel'].forEach(function (end) {
+    document.addEventListener(end, function (e) { if (!e.touches.length) lamp.on = false; });
   });
 
   /* -------------------------------------------------------- the last thing */
   var loss = 0, lossNow = 0, beat = 0, beatAt = GRACE;
-  var worst = 0;           /* deepest loss so far: what you are able to do depends on it */
-  var LINE = 0.08, LOOP = 0.3, BEAT = 0.55;
   var fallen = false, fall = 0, progress = 0;           /* total collapse, and the way back */
-  var shutUntil = -9, angryUntil = -9, mercyUntil = -9, lastCatch = 0;
+  var shutUntil = -9, angryUntil = -9, mercyUntil = -9;
   var orbit = { rx: 1, ry: 1 };
 
   function qPos() {
@@ -946,10 +849,10 @@
     for (var i = rings.length - 1; i >= 0; i--) {
       var g = rings[i];
       g.r += g.speed * dt;
-      if (!g.bite) cleanse(g.x, g.y, g.r);
+      cleanse(g.x, g.y, g.r);
       if (g.r > g.max) rings.splice(i, 1);
     }
-    if (opened) for (acc += dt; acc >= STEP; acc -= STEP) grow(now < shutUntil ? 0 : HUNGER * (1 + 5 * beat) * (fallen ? 0.3 : 1));
+    if (opened) for (acc += dt; acc >= STEP; acc -= STEP) grow(now < shutUntil && !fallen ? 0 : HUNGER * (1 + 5 * beat) * (fallen ? 0.3 : 1), fallen ? 0.05 : 0);
 
     fall += ((fallen ? 1 : 0) - fall) * Math.min(1, dt * 2.2);
     progress += ((fallen ? clamp((1 - lossNow) / 0.5, 0, 1) : 0) - progress) * Math.min(1, dt * 2);
@@ -1004,8 +907,7 @@
     }
     lossNow = 1 - sum / chars.length;
     loss += (lossNow - loss) * Math.min(1, dt * 1.6);
-    worst = Math.max(worst, loss);
-    if (!fallen && loss > 0.92 && lossNow > 0.92) { fallen = true; lastCatch = now; }
+    if (!fallen && loss > 0.92 && lossNow > 0.92) fallen = true;
     if (fallen && lossNow < 0.5) release();
   }
 
@@ -1241,7 +1143,6 @@
       laugh: function () { for (var i = 0; i < 6; i++) tone('sawtooth', 132 - i * 9, 92 - i * 8, 0.13, 0.05, i * 0.17 + (i > 2 ? 0.08 : 0)); },
       reach: function () { tone('sawtooth', 61, 118, 1.8, 0.05); tone('sawtooth', 65, 131, 1.8, 0.04); },
       whisper: function () { for (var i = 0; i < 7; i++) tone('sine', 1900 + Math.random() * 1700, 900 + Math.random() * 900, 0.08, 0.012, i * 0.09 + Math.random() * 0.05); },
-      pulse: function (v) { tone('sine', 150 + 90 * v, 300 + 220 * v, 0.4, 0.05 + 0.08 * v); },
       close: function () { [330, 440, 659.25].forEach(function (f) { tone('triangle', f, f * 1.5, 0.7, 0.09); }); },
       answer: function () {
         [110, 220, 330, 440, 523.25, 659.25].forEach(function (f) { tone('triangle', f, f * 1.002, 3.5, 0.11); });
