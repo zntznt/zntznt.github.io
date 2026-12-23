@@ -5,7 +5,19 @@
   questioning (your touch, your attention) restores it.
   There is no win state. You only ever hold the line.
   The corruption after "the most convenient lie?" shipped with the file.
-  It is original damage. It cannot be healed. Some truths are already lost.
+  It is original damage. It cannot be healed. Doubt gets in through there.
+  The question beside it is the only thing doubt cannot take. It looks back.
+
+  move   light, and a wake that drags loose letters along
+  drag   a line doubt cannot cross while it burns; close a loop to take back what is inside
+  tap    a pulse, stronger on the heartbeat. do not poke the wound.
+
+  The worse it gets, the less light alone can do and the more you are able to.
+  Once everything is lost, light only guards. The words have to be roped out of
+  the orbit, a passage at a time, while the thing that took them watches.
+
+  Doubt is a fear response. It mocks, it reaches, it closes in when you freeze.
+  Go toward what frightens you with the light on and it breaks.
 -->
 <html lang="en">
 <head>
@@ -27,20 +39,30 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
 <style>
+  * { box-sizing: border-box; }
   html, body {
     margin: 0;
     padding: 0;
     background: #160121;
     min-height: 100%;
   }
-  * { box-sizing: border-box; }
   body {
     font-family: 'VT323', 'Courier New', monospace;
     color: #cfd6c3;
-    font-size: 22px;
-    line-height: 1.65;
+    font-size: clamp(19px, 1.75vw, 29px);
+    line-height: 1.36;
+    font-variant-ligatures: none;   /* every letter must be able to leave alone */
     overflow-x: hidden;
     cursor: crosshair;
+  }
+
+  #field {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
   }
 
   /* ---- file viewer chrome ---- */
@@ -53,89 +75,68 @@
     align-items: baseline;
     flex-wrap: wrap;
     gap: 0 1.5em;
-    padding: 0.45em 1em 0.4em;
+    padding: 0.4em 1em 0.45em;
     background: rgba(22, 1, 33, 0.93);
-    border-bottom: 1px solid rgba(115, 176, 54, 0.4);
     color: #73B036;
-    font-size: 0.82em;
-    letter-spacing: 0.06em;
+    font-size: 20px;
+    letter-spacing: 0.04em;
     white-space: nowrap;
   }
-  #filename {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 60vw;
+  /* the line you are holding: its length is the document's integrity */
+  #line {
+    position: absolute;
+    left: 0; bottom: 0;
+    width: 100%;
+    height: 3px;
+    background: currentColor;
+    transform-origin: 0 50%;
   }
-  #meter.ok   #integrity { color: #73B036; }
-  #meter.warn #integrity { color: #d8c24a; }
-  #meter.bad  #integrity { color: #c4342d; }
-  #status { opacity: 0.8; }
-  #meter.bad #status {
-    color: #c4342d;
-    animation: panic 0.9s steps(2, start) infinite;
+  #chrome.warn #meter, #chrome.warn #line { color: #d8c24a; }
+  #chrome.bad  #meter, #chrome.bad  #line { color: #ef5148; }
+  #sound {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    margin-left: 1.2em;
+    cursor: pointer;
   }
-  @keyframes panic { 50% { opacity: 0.25; } }
+  #chrome a { color: inherit; text-decoration: none; margin-right: 1em; }
+  #sound:hover, #chrome a:hover { color: #b9e08a; }
+  #sound:focus-visible, #chrome a:focus-visible { outline: 2px solid #b9e08a; outline-offset: 3px; }
 
-  /* ---- the document ---- */
+  /* ---- the document: real text, laid out by the browser.
+     once the canvas is live it paints the letters and these go clear. ---- */
   #doc {
-    max-width: 33em;
+    position: relative;
+    z-index: 1;
+    max-width: 36em;
     margin: 0 auto;
-    padding: 5.5em 1.2em 2em;
+    padding: 3.6em 1.2em 3.4em;
   }
-  #doc p { margin: 0 0 1.4em; }
-  #doc p.title {
-    color: #73B036;
-    margin-bottom: 2.2em;
-  }
-  #doc p.coda { color: #a8c787; }
-  .w { display: inline-block; white-space: pre; }
+  #doc p { margin: 0 0 1em; }
+  #doc .title { color: #73B036; margin-bottom: 1.2em; }
+  #doc .coda { color: #a8c787; font-size: 1.5em; line-height: 1.25; }
+  #doc .perm { color: #a8434a; }
+  .live #doc p, .live #doc .perm { color: transparent; }
+  /* the letters are on the canvas now; do not let their ghosts be selected */
+  .live body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: pan-y; }
+  .live.fits body { touch-action: none; }
 
-  /* character decay states */
-  .c {
-    transition: color 0.35s ease, opacity 0.35s ease, text-shadow 0.35s ease;
-  }
-  .c.fading { opacity: 0.5; }
-  .c.rot {
-    color: #574766;
-    opacity: 0.85;
-  }
-  .c.lost {
-    color: #32243f;
-    animation: lostflicker 1.1s steps(2, start) infinite;
-  }
-  @keyframes lostflicker { 50% { opacity: 0.35; } }
-  .c.lock {
-    color: #b9e08a;
-    text-shadow: 0 0 7px rgba(115, 176, 54, 0.55);
-  }
-  /* original damage — shipped corrupted, beyond questioning */
-  .c.perm {
-    color: #6b3340;
-    animation: lostflicker 1.7s steps(2, start) infinite;
-    cursor: not-allowed;
-  }
-
-  /* ---- hint + footer ---- */
   #hint {
+    position: fixed;
+    left: 0; right: 0; bottom: 1.1em;
+    z-index: 5;
     text-align: center;
-    color: rgba(115, 176, 54, 0.55);
-    font-size: 0.78em;
-    letter-spacing: 0.1em;
-    padding: 0 1em 1em;
-    transition: opacity 2s ease;
+    color: #a8d96e;
+    text-shadow: 0 0 6px #160121, 0 0 12px #160121, 0 0 2px #160121;
+    padding: 0 1em;
+    pointer-events: none;
+    transition: opacity 1.2s ease;
   }
   #hint.gone { opacity: 0; }
-  footer {
-    text-align: center;
-    padding: 1em 0 2.5em;
-  }
-  footer a {
-    color: #73B036;
-    text-decoration: none;
-  }
-  footer a:hover { color: #a8d96e; }
-
-  /* ---- CRT dressing ---- */
   #scan {
     position: fixed;
     inset: 0;
@@ -148,254 +149,1145 @@
       radial-gradient(ellipse at 50% 50%, transparent 60%, rgba(0, 0, 0, 0.45) 100%);
   }
 
-  @media (max-width: 600px) {
-    body { font-size: 18px; }
-    #doc { padding-top: 6.5em; }
-    #filename { max-width: 100%; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .c, .c.lost, .c.perm, #meter.bad #status { animation: none; }
-    .c { transition: none; }
+  @media (max-width: 700px) {
+    #chrome { font-size: 16px; }
+    #doc { padding-top: 5.4em; }
   }
 </style>
 </head>
 <body>
+  <canvas id="field" aria-hidden="true"></canvas>
+
   <div id="chrome">
-    <span id="filename">/files/STRUGGLE.txt &mdash; RECOVERED DOCUMENT</span>
-    <span id="meter" class="ok">INTEGRITY <span id="integrity">100.0</span>% &mdash; <span id="status">HELD</span></span>
+    <span id="filename"><a href="index.html">&lt;&lt; back</a> /files/STRUGGLE.txt &mdash; <span id="recovered">RECOVERED DOCUMENT</span></span>
+    <span><span id="meter">INTEGRITY <span id="integrity">100.0</span>% &mdash; <span id="status">HELD</span></span><button id="sound" type="button" aria-pressed="false">SOUND OFF</button></span>
+    <span id="line"></span>
   </div>
 
-  <main id="doc"></main>
+  <main id="doc">
+    <p class="title">Keynote Speech by N. Sarabhai, "Questioning Doubt"</p>
+    <p>They say "doubt everything," but I disagree. Doubt is useful in small amounts, but too much of it leads to apathy and confusion. No, don't doubt everything. QUESTION everything. That's the real trick. Doubt is just a lack of certainty. If you doubt everything, you'll doubt evolution, science, faith, morality, even reality itself - and you'll end up with nothing, because doubt doesn't give anything back. But questions have answers, you see. If you question everything, you'll find that a lot of what we believe is untrue… but you might also discover that some things ARE true. You might discover what your own beliefs are. And then you'll question them again, and again, eliminating flaws, discovering lies, until you get as close to the truth as you can.</p>
+    <p>Questioning is a lifelong process. That's precisely what makes it so unlike doubt. Questioning engages with reality, interrogating all it sees. Questioning leads to a constant assault on the intellectual status quo, where doubt is far more likely to lead to resigned acceptance. After all, when the possibility of truth is doubtful (excuse the pun), why not simply play along with the most convenient lie?<span class="perm">e #%&amp;%§/$</span></p>
+    <p class="coda">Questioning is progress, but doubt is stagnation.</p>
+  </main>
 
   <div id="hint">doubt erodes. questioning restores. touch the words.</div>
-
-  <footer><a href="index.html">&lt;&lt; back</a></footer>
-
   <div id="scan"></div>
 
 <script>
 (function () {
   'use strict';
 
-  /* The document, verbatim from files/STRUGGLE.txt.
-     Segments marked perm are original damage and can never be healed. */
-  var PARAS = [
-    { cls: 'title', segs: [
-      { t: 'Keynote Speech by N. Sarabhai, "Questioning Doubt"' }
-    ]},
-    { cls: '', segs: [
-      { t: 'They say "doubt everything," but I disagree. Doubt is useful in small amounts, but too much of it leads to apathy and confusion. No, don\'t doubt everything. QUESTION everything. That\'s the real trick. Doubt is just a lack of certainty. If you doubt everything, you\'ll doubt evolution, science, faith, morality, even reality itself - and you\'ll end up with nothing, because doubt doesn\'t give anything back. But questions have answers, you see. If you question everything, you\'ll find that a lot of what we believe is untrue… but you might also discover that some things ARE true. You might discover what your own beliefs are. And then you\'ll question them again, and again, eliminating flaws, discovering lies, until you get as close to the truth as you can.' }
-    ]},
-    { cls: '', segs: [
-      { t: 'Questioning is a lifelong process. That\'s precisely what makes it so unlike doubt. Questioning engages with reality, interrogating all it sees. Questioning leads to a constant assault on the intellectual status quo, where doubt is far more likely to lead to resigned acceptance. After all, when the possibility of truth is doubtful (excuse the pun), why not simply play along with the most convenient lie?' },
-      { t: 'e #%&%§/$', perm: true }
-    ]},
-    { cls: 'coda', segs: [
-      { t: 'Questioning is progress, but doubt is stagnation.' }
-    ]}
-  ];
+  var $ = function (id) { return document.getElementById(id); };
+  var canvas = $('field'), ctx = canvas.getContext('2d');
+  var doc = $('doc'), chromeEl = $('chrome'), hintEl = $('hint');
 
+  /* ---- knobs ---- */
+  var CELL = 6;            /* px per doubt pixel */
+  var STEP = 1 / 30;       /* doubt simulation step, s */
+  var GRACE = 3;           /* s before the wound opens */
+  var SPREAD = 0.05;       /* how readily doubt leaks into its neighbours */
+  var HUNGER = 0.75;          /* overall growth multiplier */
+  var WARD = 4.5;          /* s a questioned spot resists doubt */
   var GLYPHS = '#%&%§/$░▒▓';
-  var TICK = 130;          /* ms between decay pulses */
-  var GRACE = 6000;        /* ms before decay begins */
-  var LOCK_MS = 3500;      /* how long a questioned char resists doubt */
-  var RADIUS = 70;         /* heal radius, px (bigger for touch) */
 
-  var doc = document.getElementById('doc');
-  var integrityEl = document.getElementById('integrity');
-  var meterEl = document.getElementById('meter');
-  var statusEl = document.getElementById('status');
-  var hintEl = document.getElementById('hint');
+  var W = 0, H = 0, DPR = 1, FS = 24, scrollY = 0;
+  var chars = [], scars = [], Q = null;
 
-  var chars = [];          /* every decayable character */
-  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function smooth(a, b, v) { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); }
+  function glyph() { return GLYPHS.charAt(Math.random() * GLYPHS.length | 0); }
 
-  /* ---- build the document: words as inline-blocks, chars as spans ---- */
-  function buildSegment(p, seg) {
-    var words = seg.t.split(' ');
-    for (var wi = 0; wi < words.length; wi++) {
-      if (wi > 0) p.appendChild(document.createTextNode(' '));
-      if (!words[wi]) continue;
-      var w = document.createElement('span');
-      w.className = 'w';
-      for (var ci = 0; ci < words[wi].length; ci++) {
-        var s = document.createElement('span');
-        var ch = words[wi].charAt(ci);
-        s.textContent = ch;
-        s.className = seg.perm ? 'c perm' : 'c';
-        w.appendChild(s);
-        if (!seg.perm) {
-          chars.push({ el: s, ch: ch, h: 1, lock: 0, locked: false, glyph: null, x: 0, y: 0 });
+  /* ---------------------------------------------------------- the letters */
+  function collect() {
+    doc.querySelectorAll('p').forEach(function (p) {
+      var kind = p.className;
+      var base = kind === 'title' ? [115, 176, 54] : kind === 'coda' ? [168, 199, 135] : [207, 214, 195];
+      var walk = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), node;
+      while ((node = walk.nextNode())) {
+        var perm = node.parentNode.className === 'perm';
+        for (var i = 0; i < node.data.length; i++) {
+          var ch = node.data.charAt(i);
+          if (/\s/.test(ch)) continue;
+          var c = {
+            node: node, i: i, ch: ch, base: base, scale: kind === 'coda' ? 1.5 : 1,
+            hx: 0, hy: 0, x: 0, y: 0, vx: 0, vy: 0, cell: 0,
+            hold: 1, torn: false, flash: 0, wrong: '', rot: 0,
+            /* its place in the orbit, should it be lost */
+            fear: 0, o: Math.sqrt(0.04 + 0.96 * Math.random()), a: Math.random() * 6.283,
+            grit: 0.6 + Math.random() * 0.9
+          };
+          if (perm) scars.push(c);
+          else if (ch === '?') Q = c;
+          else chars.push(c);
         }
       }
-      p.appendChild(w);
-    }
-  }
-  for (var pi = 0; pi < PARAS.length; pi++) {
-    var p = document.createElement('p');
-    if (PARAS[pi].cls) p.className = PARAS[pi].cls;
-    for (var si = 0; si < PARAS[pi].segs.length; si++) {
-      buildSegment(p, PARAS[pi].segs[si]);
-    }
-    doc.appendChild(p);
+    });
   }
 
-  /* ---- render a char from its health ---- */
-  function render(c) {
-    var cls;
-    if (c.h >= 0.7) {
-      if (c.el.textContent !== c.ch) c.el.textContent = c.ch;
-      c.glyph = null;
-      cls = 'c';
-    } else if (c.h >= 0.4) {
-      if (c.el.textContent !== c.ch) c.el.textContent = c.ch;
-      cls = 'c fading';
-    } else if (c.h > 0.05) {
-      if (!c.glyph) c.glyph = GLYPHS.charAt(Math.floor(Math.random() * GLYPHS.length));
-      c.el.textContent = c.glyph;
-      cls = 'c rot';
-    } else {
-      c.el.textContent = GLYPHS.charAt(Math.floor(Math.random() * GLYPHS.length));
-      cls = 'c lost';
-    }
-    if (c.locked) cls += ' lock';
-    if (c.el.className !== cls) c.el.className = cls;
+  function measure() {
+    var range = document.createRange(), sy = window.pageYOffset;
+    chars.concat(scars, Q).forEach(function (c) {
+      range.setStart(c.node, c.i);
+      range.setEnd(c.node, c.i + 1);
+      var r = range.getBoundingClientRect(), ox = c.hx, oy = c.hy;
+      c.hx = r.left + r.width / 2;
+      c.hy = r.top + r.height / 2 + sy;
+      if (!c.torn) { c.x += c.hx - ox; c.y += c.hy - oy; }
+      c.cell = clamp(c.hy / CELL | 0, 0, gh - 1) * gw + clamp(c.hx / CELL | 0, 0, gw - 1);
+    });
   }
 
-  /* ---- cache page coordinates of every char ---- */
-  function cachePositions() {
-    var sx = window.pageXOffset, sy = window.pageYOffset;
+  /* ------------------------------------------- doubt: a field that grows */
+  var gw = 0, gh = 0, doubt, next, ward, vein, plate, plateCtx, img, px;
+  var BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(function (v) { return (v + 0.5) / 16; });
+
+  function rgb(r, g, b) { return (255 << 24 | b << 16 | g << 8 | r) >>> 0; }
+  var PAGE = rgb(22, 1, 33), BRUISE = rgb(52, 10, 58), CLOT = rgb(98, 16, 44), EMBER = rgb(205, 54, 44),
+      VOID = rgb(6, 0, 10), SILT = rgb(17, 3, 25), GORE = rgb(52, 5, 24), LAMP = rgb(38, 44, 34), LAMPHOT = rgb(66, 98, 36), RING = rgb(150, 214, 84);
+
+  /* smooth value noise, folded into ridges: the cracks doubt prefers */
+  function makeVeins() {
+    var lat = [], n = 64;
+    for (var i = 0; i < n * n; i++) lat.push(Math.random());
+    function at(x, y) {
+      var xi = Math.floor(x), yi = Math.floor(y), u = x - xi, v = y - yi;
+      u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
+      function l(a, b) { return lat[(b & 63) * n + (a & 63)]; }
+      return (l(xi, yi) * (1 - u) + l(xi + 1, yi) * u) * (1 - v) + (l(xi, yi + 1) * (1 - u) + l(xi + 1, yi + 1) * u) * v;
+    }
+    for (var y = 0; y < gh; y++) for (var x = 0; x < gw; x++) {
+      var a = 1 - Math.abs(2 * at(x / 15, y / 15) - 1);
+      var b = 1 - Math.abs(2 * at(x / 6 + 31, y / 6 + 17) - 1);
+      vein[y * gw + x] = Math.pow(a, 5) * 0.75 + Math.pow(b, 4) * 0.25;
+    }
+  }
+
+  function resize() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    /* shrink to fit one screen if that stays readable, so a drag is never a scroll */
+    var root = document.documentElement, body = document.body, fits;
+    body.style.fontSize = '';
+    var full = parseFloat(getComputedStyle(body).fontSize);
+    for (FS = full; ; FS--) {
+      body.style.fontSize = FS + 'px';
+      fits = doc.offsetHeight <= H;
+      if (fits || FS - 1 < 16) break;
+    }
+    if (!fits) { FS = full; body.style.fontSize = ''; }
+    root.classList.toggle('fits', fits);
+    var pageH = Math.max(document.documentElement.scrollHeight, H);
+    var ow = gw, oh = gh, od = doubt;
+    gw = Math.ceil(W / CELL);
+    gh = Math.ceil(pageH / CELL);
+    if (ow !== gw || oh !== gh) {
+      doubt = new Float32Array(gw * gh);
+      next = new Float32Array(gw * gh);
+      ward = new Float32Array(gw * gh);
+      vein = new Float32Array(gw * gh);
+      /* carry the damage across a resize */
+      if (od) for (var y = 0; y < gh; y++) for (var x = 0; x < gw; x++) {
+        doubt[y * gw + x] = od[(y * oh / gh | 0) * ow + (x * ow / gw | 0)];
+      }
+      makeVeins();
+      plate = document.createElement('canvas');
+      plate.width = gw;
+      plate.height = gh;
+      plateCtx = plate.getContext('2d');
+      img = plateCtx.createImageData(gw, gh);
+      px = new Uint32Array(img.data.buffer);
+    }
+    measure();
+  }
+
+  function stain(x, y, r, v) {
+    var cx = x / CELL, cy = y / CELL, cr = r / CELL;
+    for (var j = Math.max(0, Math.floor(cy - cr)); j <= Math.min(gh - 1, cy + cr); j++) {
+      for (var i = Math.max(0, Math.floor(cx - cr)); i <= Math.min(gw - 1, cx + cr); i++) {
+        if ((i - cx) * (i - cx) + (j - cy) * (j - cy) <= cr * cr) doubt[j * gw + i] = Math.max(doubt[j * gw + i], v);
+      }
+    }
+  }
+
+  function cleanse(x, y, r) {
+    var cx = x / CELL, cy = y / CELL, cr = r / CELL;
+    for (var j = Math.max(0, Math.floor(cy - cr)); j <= Math.min(gh - 1, cy + cr); j++) {
+      for (var i = Math.max(0, Math.floor(cx - cr)); i <= Math.min(gw - 1, cx + cr); i++) {
+        var k = Math.sqrt((i - cx) * (i - cx) + (j - cy) * (j - cy)) / cr;
+        if (k > 1) continue;
+        var n = j * gw + i;
+        doubt[n] *= k * k * 0.7;
+        ward[n] = Math.max(ward[n], 1 - k * k * 0.5);
+      }
+    }
+  }
+
+  /* ward above 1 is a drawn line: nothing grows or leaks through until it burns down */
+  function wall(x, y) {
+    var cx = x / CELL | 0, cy = y / CELL | 0;
+    for (var j = Math.max(0, cy - 1); j <= Math.min(gh - 1, cy + 1); j++) {
+      for (var i = Math.max(0, cx - 1); i <= Math.min(gw - 1, cx + 1); i++) {
+        doubt[j * gw + i] = 0;
+        ward[j * gw + i] = Math.max(ward[j * gw + i], i === cx && j === cy ? 3 : 1.45);
+      }
+    }
+  }
+
+  /* a closed loop: take back everything inside it */
+  function capture(poly) {
+    var x0 = W, x1 = 0, y0 = gh * CELL, y1 = 0;
+    poly.forEach(function (v) { x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); });
+    if (x1 - x0 < FS * 1.5 || y1 - y0 < FS) return false;
+    for (var j = Math.max(0, y0 / CELL | 0); j <= Math.min(gh - 1, y1 / CELL); j++) {
+      for (var i = Math.max(0, x0 / CELL | 0); i <= Math.min(gw - 1, x1 / CELL); i++) {
+        var x = (i + 0.5) * CELL, y = (j + 0.5) * CELL, inside = false;
+        for (var a = 0, b = poly.length - 1; a < poly.length; b = a++) {
+          var A = poly[a], B = poly[b];
+          if ((A.y > y) !== (B.y > y) && x < (B.x - A.x) * (y - A.y) / (B.y - A.y) + A.x) inside = !inside;
+        }
+        if (!inside) continue;
+        doubt[j * gw + i] = 0;
+        ward[j * gw + i] = Math.max(ward[j * gw + i], 1.55);
+      }
+    }
+    var torn = chars.filter(function (c) { return c.torn; });
+    var caught = torn.filter(function (c) {
+      var n = clamp(c.y / CELL | 0, 0, gh - 1) * gw + clamp(c.x / CELL | 0, 0, gw - 1);
+      return ward[n] >= 1.5;                           /* roped: inside, or on the rope */
+    });
+    /* catch a few and they pull their neighbours along */
+    if (caught.length > 2) {
+      var mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+      caught = caught.concat(torn.filter(function (c) { return caught.indexOf(c) < 0; }).sort(function (a, b) {
+        return Math.hypot(a.x - mx, a.y - my) - Math.hypot(b.x - mx, b.y - my);
+      }).slice(0, Math.max(0, Math.round(chars.length * (now < shutUntil ? 0.1 : 0.045)) - caught.length)));
+    }
+    rescue(caught);
+    sfx.close();
+    return true;
+  }
+
+  /* whatever was caught goes to write the earliest words still missing,
+     so the speech comes back in the order it was given */
+  function rescue(caught) {
+    var most = Math.round(chars.length * (!fallen ? 0.12 : now < shutUntil ? 0.16 : 0.09));
+    var missing = chars.filter(function (c) { return c.torn; });
+    caught.forEach(function (c, i) {
+      if (i >= most) { c.vx += (Math.random() - 0.5) * 900; c.vy += (Math.random() - 0.5) * 900; return; }
+      var m = missing[i];
+      ['x', 'y', 'vx', 'vy', 'a', 'o', 'rot'].forEach(function (k) { var t = m[k]; m[k] = c[k]; c[k] = t; });
+      m.torn = false; m.hold = 1; m.flash = 1;
+      var cx = m.hx / CELL, cy = m.hy / CELL, cr = FS * 0.95 / CELL;
+      for (var y = Math.max(0, Math.ceil(cy - cr)); y <= Math.min(gh - 1, cy + cr); y++) {
+        for (var x = Math.max(0, Math.ceil(cx - cr)); x <= Math.min(gw - 1, cx + cr); x++) {
+          doubt[y * gw + x] = 0;
+          ward[y * gw + x] = Math.max(ward[y * gw + x], 1.35);
+        }
+      }
+    });
+    if (caught.length) lastCatch = now;
+  }
+
+  function grow(rate) {
+    for (var y = 0; y < gh; y++) {
+      var up = y ? -gw : 0, dn = y < gh - 1 ? gw : 0;
+      for (var x = 0; x < gw; x++) {
+        var n = y * gw + x, d = doubt[n], w = ward[n];
+        var lap = doubt[n + up] + doubt[n + dn] + doubt[x ? n - 1 : n] + doubt[x < gw - 1 ? n + 1 : n] - 4 * d;
+        d += (SPREAD * lap + (0.004 + 0.07 * vein[n]) * rate * d * (1 - d)) * Math.max(0, 1 - w);
+        next[n] = d > 1 ? 1 : d < 1e-6 ? 0 : d;
+        if (w > 0) ward[n] = Math.max(0, w - STEP / WARD);
+      }
+    }
+    var t = doubt; doubt = next; next = t;
+    scars.forEach(function (s) { doubt[s.cell] = 1; });
+  }
+
+  /* the last thing left is not a word. it is whatever was reading them. */
+  function newEye() {
+    return { k: 0, x: 0, y: 0, rx: 1, ry: 0, gx: 0, gy: 0, tx: 0, ty: 0, lookAt: 0,
+             pupil: 0.4, angry: false, lid: 1, blinkAt: 0, lean: 0, blood: 0.3, split: 0 };
+  }
+  var eye = newEye(), watchers = [], watcherAt = 0;
+  var LID = rgb(200, 245, 142), BONE = rgb(202, 190, 168), ASH = rgb(134, 112, 112), DUSK = rgb(66, 40, 58), RAW = rgb(150, 34, 44);
+
+  /* x, y in cells from the middle of eye e. no glint anywhere: nothing in there is lit */
+  function eyePixel(e, x, y, b, under) {
+    var u = x / e.rx, w = 1 - u * u;
+    y += u * e.rx * 0.07;                               /* the inner corner hangs lower */
+    if (w <= 0) return under;
+    var up = e.ry * Math.pow(w, 0.7) * (1 - 0.13 * u), lo = e.ry * 0.74 * w * (1 + 0.16 * u);
+    var h = y < 0 ? up : lo, ay = Math.abs(y), big = e.rx > 14;
+    if (ay > h) {
+      var out = ay - h;
+      if (out < (big ? 1.7 : 0.9)) return y < 0 ? VOID : b < 0.7 ? RAW : CLOT;
+      if (!big) return out < 2.2 && b < 0.6 ? VOID : under;
+      if (y < 0 && Math.abs(out - (2 + e.rx * 0.13 * w)) < 0.9 && w > 0.2) return b < 0.75 ? CLOT : VOID;
+      /* sunk in its socket */
+      return out / (e.rx * 0.42 * w + 1) < 1 - b * 0.8 ? VOID : under;
+    }
+    if (big && u < -0.86) return b < 0.6 ? RAW : EMBER;  /* tear duct */
+    if (big && h - ay < 1.1) return y < 0 ? VOID : EMBER;
+
+    var ix = x - e.gx, iy = y - e.gy, R = e.rx * 0.34, d = Math.sqrt(ix * ix + iy * iy);
+    if (d < R) {
+      /* one pupil, and then, as it loses, two */
+      var s = e.split * R * 0.42, p = R * e.pupil * (1 - 0.32 * e.split);
+      var dl = Math.sqrt((ix - s) * (ix - s) + iy * iy), dr = Math.sqrt((ix + s) * (ix + s) + iy * iy);
+      if (Math.min(dl, dr) < p) return VOID;
+      if (d > R - (big ? 1.7 : 0.8)) return VOID;
+      var lit = 0.85 - d / R * 0.7 + Math.sin(Math.atan2(iy, ix) * 19) * 0.2;
+      if (y < 0 && up - ay < e.ry * 0.3) lit -= 0.35;    /* the lid's shadow */
+      if (e.angry) return lit > b + 0.3 ? BONE : lit > b * 0.6 ? EMBER : CLOT;
+      return lit > b + 0.3 ? LID : lit > b * 0.6 ? RING : LAMPHOT;
+    }
+    if (big) {
+      /* veins crawl in from both corners */
+      var reach = 1 - 0.62 * e.blood, au = Math.abs(u);
+      if (au > reach) for (var v = -2; v <= 2; v++) {
+        var line = v * e.ry * 0.24 * (0.4 + au * 0.5) + Math.sin(u * 13 + v * 2.3) * e.ry * 0.09 + Math.sin(u * 31 + v) * 0.8;
+        if (Math.abs(y - line) < 0.55 && (v & 1 ? au > reach + 0.12 : true)) return e.blood > b * 0.9 ? EMBER : RAW;
+      }
+    }
+    var light = 1.15 - Math.abs(u) * 0.75 - (y < 0 ? 0.75 * ay / (up + 0.1) : 0.15 * ay / (lo + 0.1));
+    return light > 0.5 + b * 0.45 ? BONE : light > 0.1 + b * 0.4 ? ASH : DUSK;
+  }
+
+  /* eyes do not glide. they hold, and then they are already looking at you */
+  function gaze(e, dt, still) {
+    var dx = lamp.x - e.x, dy = lamp.y - e.y, l = Math.sqrt(dx * dx + dy * dy) + FS * 6;
+    var tx = still ? 0 : dx / l, ty = still ? 0 : dy / l;
+    if (now > e.lookAt) {
+      var far = Math.abs(tx - e.tx) + Math.abs(ty - e.ty) > 0.12;
+      e.tx = tx + (far ? 0 : (Math.random() - 0.5) * 0.06);
+      e.ty = ty + (far ? 0 : (Math.random() - 0.5) * 0.06);
+      e.lookAt = now + (far ? 0.16 + Math.random() * 0.3 : 0.4 + Math.random() * 1.2);
+    }
+    var snap = Math.min(1, dt * 38);
+    e.gx += (e.tx * e.rx * 0.56 - e.gx) * snap;
+    e.gy += (e.ty * e.ry * 0.5 - e.gy) * snap;
+  }
+
+  function moveEye(dt) {
+    var q = qPos(), idle = now - lamp.at, still = idle > 2.2;
+    eye.k = q.k; eye.x = q.x; eye.y = q.y;
+    /* stop moving and it stops blinking, and comes closer */
+    eye.lean += ((still ? smooth(2.2, 10, idle) : 0) - eye.lean) * Math.min(1, dt * (still ? 0.8 : 7));
+    eye.rx = Math.min(215, W * (H > W ? 0.3 : 0.3)) / CELL * smooth(0.05, 0.7, q.k) * (1 - 0.25 * progress) * (1 + 0.32 * eye.lean);
+    if (now > eye.blinkAt + 0.14) eye.blinkAt = now + (Math.random() < 0.25 ? 0.22 : 1.8 + Math.random() * 5);
+    var blink = !still && now > eye.blinkAt;
+    eye.lid += ((now < shutUntil ? 0.02 : blink ? 0.04 : 1) - eye.lid) * Math.min(1, dt * 30);
+    eye.angry = now < angryUntil && now > shutUntil;
+    eye.ry = eye.rx * (eye.angry ? 0.66 : 0.5 + 0.06 * eye.lean) * Math.max(smooth(0.7, 0.96, loss), fall) * eye.lid;
+    eye.blood = clamp(0.3 + 0.7 * progress + (eye.angry ? 0.3 : 0), 0, 1);
+    eye.split = smooth(0.2, 0.75, progress);
+    var wide = eye.angry ? 0.16 : 0.34 + 0.4 * eye.lean - 0.05 * beat;
+    eye.pupil += (wide - eye.pupil) * Math.min(1, dt * (eye.angry ? 14 : 2));
+    gaze(eye, dt, still);
+
+    /* it is not alone. they keep to the dark, and close when you bring light.
+       make the big one look away and the rest open to cover for it */
+    var bold = now < shutUntil && fallen, most = (W < 600 ? 4 : 9) * (fallen ? 1 : smooth(0.25, 0.8, loss));
+    if (bold) most *= 1.8;
+    if (now > watcherAt && watchers.length < most) {
+      watcherAt = now + (bold ? 0.07 : 0.7 + Math.random() * 2.6);
+      for (var t = 0; t < 12; t++) {
+        var e = newEye(), room = true;
+        e.rx = (W < 600 ? 4 : 5) + Math.random() * (W < 600 ? 3 : 6);
+        e.x = W * (0.04 + Math.random() * 0.92);
+        e.y = scrollY + H * (0.09 + Math.random() * 0.86);
+        if (!inDark(e)) continue;
+        if (Math.abs(e.x - eye.x) < (eye.rx * 1.25 + 8) * CELL && Math.abs(e.y - eye.y) < (eye.rx * 0.8 + 6) * CELL && eye.k > 0.1) continue;
+        for (var j = 0; j < watchers.length; j++) if (Math.abs(e.x - watchers[j].x) < 26 * CELL && Math.abs(e.y - watchers[j].y) < 13 * CELL) room = false;
+        if (!room) continue;
+        e.lid = 0; e.until = now + 3 + Math.random() * 8;
+        watchers.push(e);
+        break;
+      }
+    }
+    for (var i = watchers.length - 1; i >= 0; i--) {
+      var o = watchers[i], open = inDark(o) && now < o.until && now > mercyUntil;
+      if (o.until && lit(o.x, o.y, FS * 5.5)) faced(o);
+      if (!open) o.until = 0;
+      o.lid += ((open ? 1 : 0) - o.lid) * Math.min(1, dt * (open ? (bold ? 16 : 3) : 22));
+      if (!open && o.lid < 0.06) { watchers.splice(i, 1); continue; }
+      o.ry = o.rx * 0.52 * o.lid * (blink && fallen ? 0.1 : 1);   /* they blink when it blinks */
+      o.pupil = 0.45;
+      if (o.grin) o.rx = o.size * (1 + 0.45 * smooth(0, 5.5, now - o.born));
+      else gaze(o, dt, false);
+    }
+  }
+
+  /* ------------------------------------------------------------- the fear */
+  var grinAt = 16, handAt = 11, hand = null, shake = 0, tunnel = 0;
+  var quotes = [], quoteAt = 12, QUOTES = [];
+
+  /* it has no words of its own. it repeats yours, with the rest left out */
+  function findQuotes() {
+    var all = chars.map(function (c) { return c.ch; }).join('');
+    ['doubt everything', 'apathy and confusion', "you'll end up with nothing", "doubt doesn't give anything back",
+      'a lot of what we believe is untrue', 'discovering lies', 'resigned acceptance', 'why not simply play along',
+      'the most convenient lie', 'nothing', 'doubt is stagnation'].forEach(function (q) {
+      q = q.replace(/ /g, '');
+      var at = all.indexOf(q);
+      if (at >= 0) QUOTES.push(chars.slice(at, at + q.length));
+    });
+  }
+
+  function lit(x, y, r) {
+    return lamp.on && now - lamp.at < 3 && Math.abs(x - lamp.x) < r && Math.abs(y - lamp.y) < r;
+  }
+
+  function haunt(dt) {
+    var idle = now - lamp.at, frozen = smooth(1, 5, idle), i;
+    shake *= Math.exp(-4 * dt);
+    /* freeze, and the dark closes in around you */
+    tunnel += (smooth(0.03, 0.5, loss) * (0.3 + 0.7 * frozen) * (1 - fall) - tunnel) * Math.min(1, dt * (frozen > 0.3 ? 0.7 : 4));
+
+    if (now > quoteAt) {
+      quoteAt = now + 2.2 + Math.random() * 3.5;
+      var q = QUOTES[Math.random() * QUOTES.length | 0], gone = 0, m = q[q.length >> 1];
+      q.forEach(function (c) { gone += c.torn ? 1 : 0; });
+      if (gone > q.length * 0.7 && !lit(m.hx, m.hy, FS * 5) && !quotes.some(function (o) { return o.q === q; })) {
+        quotes.push({ q: q, t: now, end: now + 2.6 + q.length * 0.05 });
+        sfx.whisper();
+      }
+    }
+    for (i = quotes.length - 1; i >= 0; i--) {
+      m = quotes[i].q[quotes[i].q.length >> 1];
+      if (lit(m.hx, m.hy, FS * 4)) quotes[i].end = Math.min(quotes[i].end, now + 0.15);
+      if (now > quotes[i].end) quotes.splice(i, 1);
+    }
+
+    if (now > handAt && !hand && !fallen && loss > 0.02) {
+      reach();
+      handAt = now + (hand ? 6 + Math.random() * 7 - 3 * frozen : 0.5);
+    }
+    if (hand) moveHand(dt);
+
+    if (now > grinAt && loss > 0.12) {
+      grinAt = now + 1;
+      var g = newEye(), size = W < 600 ? 10 : 17;
+      g.grin = true; g.size = size + Math.random() * size * 0.5;
+      for (i = 0; i < 24; i++) {
+        g.x = W * (0.08 + Math.random() * 0.84);
+        g.y = scrollY + H * (0.14 + Math.random() * 0.74);
+        var s = g.size * CELL * 0.85;
+        if (!inDark(g) || !inDark({ x: g.x - s, y: g.y - s * 0.3 }) || !inDark({ x: g.x + s, y: g.y - s * 0.3 })) continue;
+        if (eye.k > 0.1 && Math.abs(g.x - eye.x) < (eye.rx * 1.2 + g.size) * CELL && Math.abs(g.y - eye.y) < (eye.rx + 8) * CELL) continue;
+        g.lid = 0; g.born = now; g.until = now + 5.5;
+        watchers = watchers.filter(function (e) { return Math.abs(e.x - g.x) > s * 1.5 || Math.abs(e.y - g.y) > s * 1.2; });
+        watchers.push(g);
+        [-0.5, 0.5].forEach(function (k) {
+          var e = newEye();
+          e.rx = g.size * 0.3; e.x = g.x + k * g.size * 1.15 * CELL; e.y = g.y - g.size * 0.72 * CELL;
+          e.lid = 0; e.until = g.until - 0.3;
+          if (inDark(e)) watchers.push(e);
+        });
+        grinAt = now + 9 + Math.random() * 9;
+        shake = Math.max(shake, 0.35);
+        sfx.laugh();
+        break;
+      }
+    }
+  }
+
+  /* five fingers, out of the nearest dark, toward wherever you are */
+  function reach() {
+    var t = lamp.at > 0 ? lamp : chars[Math.random() * chars.length | 0], best = null, near = FS * 24;
+    var tx = t.hx || t.x, ty = t.hy || t.y;
+    for (var i = 0; i < 400; i++) {
+      var x = Math.random() * W, y = scrollY + Math.random() * H, l = Math.hypot(tx - x, ty - y);
+      if (l < near && l > FS * 6 && doubt[clamp(y / CELL | 0, 0, gh - 1) * gw + clamp(x / CELL | 0, 0, gw - 1)] > 0.9) { near = l; best = { x: x, y: y }; }
+    }
+    if (!best) return;
+    var a = Math.atan2(ty - best.y, tx - best.x), side = Math.random() < 0.5 ? 1 : -1;
+    hand = { x: best.x, y: best.y, state: 'out', t: now, size: 0, f: [5, 9.4, 10.6, 9.8, 7.6].map(function (len, i) {
+      var k = (i - 2) * side, thumb = i === 0;
+      return { x: best.x - Math.sin(a) * k * FS * 0.72, y: best.y + Math.cos(a) * k * FS * 0.72,
+               a: a + k * (thumb ? 0.5 : 0.2), curl: -Math.sign(k || side) * (thumb ? 0.5 : 0.32),
+               n: Math.round(len * FS / CELL), got: 0, jerk: i * 0.9, pts: [] };
+    }) };
+    sfx.reach();
+  }
+
+  function moveHand(dt) {
+    var h = hand, busy = false;
+    h.size += ((h.state === 'back' ? 0 : 1) - h.size) * Math.min(1, dt * 5);
+    h.f.forEach(function (f) {
+      if (h.state === 'back') {
+        f.pts.length = Math.max(0, f.pts.length - Math.ceil(dt * 170));
+        if (f.pts.length) busy = true;
+        return;
+      }
+      if (h.state !== 'out' || f.pts.length >= f.n) return;
+      busy = true;
+      if (Math.sin(now * 6 + f.jerk) < -0.15) return;  /* in fits and starts */
+      for (f.got += dt * 34; f.got >= 1 && f.pts.length < f.n; f.got--) {
+        var k = f.pts.length / f.n;
+        /* splays, then hooks at the knuckles */
+        f.a += f.curl * (k < 0.35 ? -0.012 : 0.05);
+        f.x += Math.cos(f.a) * CELL; f.y += Math.sin(f.a) * CELL;
+        f.pts.push({ x: f.x, y: f.y });
+        var n = clamp(f.y / CELL | 0, 0, gh - 1) * gw + clamp(f.x / CELL | 0, 0, gw - 1);
+        if (ward[n] > 1) { h.state = 'back'; return; }                       /* a line stops it */
+        if (lamp.energy > 0.08 && lit(f.x, f.y, FS * 3)) { h.state = 'back'; faced(f); shake = 0.5; return; }
+      }
+    });
+    if (h.state === 'out' && !busy) { h.state = 'hold'; h.t = now; }
+    else if (h.state === 'hold' && now - h.t > 0.7) {
+      /* and it takes what is under it */
+      h.f.forEach(function (f) { f.pts.forEach(function (v) { stain(v.x, v.y, CELL * 2, 0.97); }); });
+      h.state = 'back';
+      shake = 1;
+      sfx.thud(1);
+    } else if (h.state === 'back' && !busy) hand = null;
+  }
+
+  function disc(x, y, r, top, bot, ink) {
+    var cx = x / CELL, cy = y / CELL;
+    for (var j = Math.max(top, Math.ceil(cy - r)); j <= Math.min(bot - 1, cy + r); j++) {
+      for (var i = Math.max(0, Math.ceil(cx - r)); i <= Math.min(gw - 1, cx + r); i++) {
+        if ((i - cx) * (i - cx) + (j - cy) * (j - cy) <= r * r) px[j * gw + i] = ink || (BAYER[(j & 3) * 4 + (i & 3)] < 0.55 ? CLOT : GORE);
+      }
+    }
+  }
+
+  function paintHand(h, top, bot) {
+    for (var pass = 0; pass < 2; pass++) {
+      disc(h.x, h.y, FS * 1.9 / CELL * h.size + (pass ? 0 : 1.2), top, bot, pass ? 0 : VOID);
+      h.f.forEach(function (f) {
+        f.pts.forEach(function (v, i) {
+          var k = i / f.n, knuckle = Math.max(0, 1 - Math.abs(k - 0.42) * 14) + Math.max(0, 1 - Math.abs(k - 0.72) * 14);
+          var claw = k > 0.88, r = claw ? 1.3 - (k - 0.88) * 7 : 2.5 - k * 1.1 + knuckle * 0.7;
+          disc(v.x, v.y, r + (pass ? 0 : 1.2), top, bot, pass ? (claw ? BONE : 0) : VOID);
+        });
+      });
+    }
+  }
+
+  /* you went toward it. it was holding on to some of your words */
+  function faced(e) {
+    var most = Math.round(chars.length * (e.grin ? 0.03 : 0.006));
+    if (e.grin) {
+      rings.push({ x: e.x, y: e.y, r: 0, max: FS * 4.5, speed: FS * 26 });
+      shake = Math.max(shake, 0.8);
+      sfx.close();
+    }
+    rescue(chars.filter(function (c) { return c.torn; }).sort(function (a, b) {
+      return Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y);
+    }).slice(0, most));
+  }
+
+  /* too many teeth, and it keeps getting wider */
+  function grinPixel(e, x, y, b, under) {
+    var u = x / e.rx, w = 1 - u * u;
+    if (w <= 0) return under;
+    var dy = Math.abs(y - e.rx * (0.12 - 0.42 * u * u)), th = e.rx * 0.23 * Math.pow(w, 0.55) * e.lid;
+    if (dy > th) return dy < th + 1.4 ? (b < 0.7 ? RAW : VOID) : dy < th * 1.5 + 4 * w && b < 0.8 ? VOID : under;
+    if (dy < 0.55 || th < 1.2) return VOID;
+    var tooth = Math.abs(u * 7.5 + 40) % 1;
+    if (tooth < 0.17 || dy > th - 1 && (tooth < 0.34 || tooth > 0.83)) return dy > th - 1.6 ? RAW : VOID;
+    return 1.05 - Math.abs(u) * 0.8 > 0.35 + b * 0.5 ? BONE : 1 - Math.abs(u) * 0.7 > b * 0.8 ? ASH : DUSK;
+  }
+
+  function inDark(e) {
+    var n = clamp(e.y / CELL | 0, 0, gh - 1) * gw + clamp(e.x / CELL | 0, 0, gw - 1);
+    var dx = e.x - lamp.x, dy = e.y - lamp.y, r = FS * 5.5;
+    return doubt[n] > 0.85 && !(lamp.on && now - lamp.at < 3 && dx * dx + dy * dy < r * r);
+  }
+
+  function paintEye(e, top, bot) {
+    var cx = e.x / CELL, cy = e.y / CELL, ex = Math.ceil(e.rx), ey = Math.ceil(e.rx * 1.2);
+    for (var y = Math.max(top, Math.ceil(cy - ey)); y < Math.min(bot, cy + ey); y++) {
+      for (var x = Math.max(0, Math.ceil(cx - ex)); x < Math.min(gw, cx + ex); x++) {
+        var n = y * gw + x;
+        px[n] = (e.grin ? grinPixel : eyePixel)(e, x - cx, y - cy, BAYER[(y & 3) * 4 + (x & 3)], px[n]);
+      }
+    }
+  }
+
+  function onEye(x, y) {
+    var u = (x - eye.x) / CELL / (eye.rx || 1);
+    return eye.k > 0.75 && Math.abs(u) < 1 && Math.abs(y - eye.y) / CELL < Math.max(eye.ry, eye.rx * 0.4) * (1 - u * u) + 3;
+  }
+
+  /* the deeper it goes the less the dark keeps still: slow red bands wound
+     around the eye, each row sliding on its own sine like an old console */
+  function churn(x, y, t, b, sick, under) {
+    x += Math.sin(y * 0.13 + t * 1.1) * 9 * sick + (y & 1 ? 1 : -1) * Math.sin(y * 0.05 - t * 0.7) * 5 * sick;
+    y *= 1.5;
+    var d = Math.sqrt(x * x + y * y), a = Math.atan2(y, x);
+    var v = Math.sin(d * 0.17 - t * 0.9 + Math.sin(a * 3 + d * 0.045 - t * 0.35) * 2.1) * 0.5 + 0.5;
+    v *= sick;
+    return v > 0.62 + b * 0.36 ? CLOT : v > 0.3 + b * 0.45 ? GORE : under;
+  }
+
+  function sway(y) {
+    var k = smooth(0.35, 1, Math.max(loss, fall));
+    return k && (Math.sin(y * 0.021 + now * 1.3) * 9 + Math.sin(y * 0.055 - now * 0.8) * 4) * k * (press ? 0.3 : 1);
+  }
+
+  function paintField(t) {
+    var top = Math.max(0, scrollY / CELL | 0), bot = Math.min(gh, top + Math.ceil(H / CELL) + 2);
+    var lx = lamp.x / CELL, ly = lamp.y / CELL, lr = lampRadius() * 1.5 / CELL;
+    var drift = t * 0.12, sick = smooth(0.2, 0.9, Math.max(loss, fall)), ex0 = eye.x / CELL, ey0 = eye.y / CELL;
+    for (var y = top; y < bot; y++) for (var x = 0; x < gw; x++) {
+      var n = y * gw + x, d = doubt[n], b = BAYER[(y & 3) * 4 + (x & 3)], c = PAGE;
+      if (d > 0.02) {
+        if (d + (b - 0.5) * 0.3 > 0.66) {
+          c = Math.sin(vein[n] * 9 + drift * 6) * 0.35 + vein[n] > b + 0.12 ? SILT : VOID;
+          if (sick > 0.02) c = churn(x - ex0, y - ey0, t, b, sick, c);
+        }
+        else if (d + (b - 0.5) * 0.34 > 0.42) c = EMBER;
+        else if (d + (b - 0.5) * 0.4 > 0.24) c = CLOT;
+        else if (d + (b - 0.5) * 0.3 > 0.09) c = BRUISE;
+      }
+      if (lamp.on) {
+        var dx = x - lx, dy = y - ly, q = dx * dx + dy * dy;
+        if (q < lr * lr) {
+          var L = (1 - Math.sqrt(q) / lr) * (0.35 + 0.75 * lamp.energy);
+          if (L > 0.42 + b * 0.5) c = LAMPHOT; else if (L > b) c = LAMP;
+        }
+      }
+      for (var k = 0; k < rings.length; k++) {
+        var g = rings[k], ex = x - g.x / CELL, ey = y - g.y / CELL;
+        var e = Math.abs(Math.sqrt(ex * ex + ey * ey) - g.r / CELL);
+        if (e < 5 && (1 - e / 5) * (1 - g.r / g.max * 0.8) > b) c = g.bite ? EMBER : RING;
+      }
+      if (ward[n] > 1) {
+        if (ward[n] > 1.6) { if ((ward[n] - 1.6) * 1.6 > b) c = RING; else c = LAMPHOT; }
+        else if (ward[n] - 1 > b) c = LAMPHOT;
+      }
+      px[n] = c;
+    }
+    if (hand) paintHand(hand, top, bot);
+    watchers.forEach(function (e) { paintEye(e, top, bot); });
+    if (eye.k > 0.05) paintEye(eye, top, bot);
+    plateCtx.putImageData(img, 0, 0, 0, top, gw, bot - top);
+  }
+
+  /* --------------------------- questioning: a light that needs you moving */
+  var lamp = { x: 0, y: 0, on: false, energy: 0, touch: false, at: -9 };
+  var rings = [], lastPulse = -9, asked = 0, now = 0;
+  var press = null;        /* the stroke being drawn while held down */
+
+  function lampRadius() { return FS * (lamp.touch ? 1.7 : 1.1) + FS * 3.6 * lamp.energy; }
+
+  function move(cx, cy, touch) {
+    var x = cx, y = cy + window.pageYOffset;
+    var dx = lamp.on ? x - lamp.x : 0, dy = lamp.on ? y - lamp.y : 0, dist = Math.sqrt(dx * dx + dy * dy);
+    lamp.touch = touch;
+    lamp.energy = Math.min(1, lamp.energy + dist / 420);
+    /* fill in the gaps of a fast stroke */
+    var r = lampRadius(), steps = Math.min(24, Math.ceil(dist / (r * 0.5)) || 1);
+    for (var i = 1; i <= steps; i++) cleanse(x - dx * (1 - i / steps), y - dy * (1 - i / steps), r);
+    lamp.x = x; lamp.y = y; lamp.on = true; lamp.at = now;
+    if (dist) stir(x, y, dx, dy, dist);
+    if (press) stroke(x, y);
+  }
+
+  /* everything loose is dragged along in your wake; what still holds only sways */
+  function stir(x, y, dx, dy, dist) {
+    var R = FS * 4.5, cap = Math.min(1, 60 / dist);
     for (var i = 0; i < chars.length; i++) {
-      var r = chars[i].el.getBoundingClientRect();
-      chars[i].x = r.left + r.width / 2 + sx;
-      chars[i].y = r.top + r.height / 2 + sy;
+      var c = chars[i], ex = c.x - x, ey = c.y - y;
+      if (ex > R || ex < -R || ey > R || ey < -R) continue;
+      var f = 1 - Math.sqrt(ex * ex + ey * ey) / R;
+      if (f <= 0) continue;
+      f *= cap * (c.torn ? 11 : 1.6);
+      c.vx += dx * f; c.vy += dy * f;
+      if (c.torn) c.rot += dx * f * 0.002;
     }
   }
-  var resizeTimer = null;
-  window.addEventListener('resize', function () {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(cachePositions, 250);
+
+  function stroke(x, y) {
+    var a = press.pts[press.pts.length - 1], dx = x - a.x, dy = y - a.y, l = Math.sqrt(dx * dx + dy * dy);
+    press.len += l;
+    /* a small wobble is still a tap; a line only lasts so long */
+    if (press.len < FS * 0.6 || press.len > FS * 110) return;
+    press.drawn = true;
+    if (worst < LINE) return;
+    for (var n = Math.ceil(l / CELL), i = 1; i <= n; i++) {
+      var b = { x: a.x + dx * i / n, y: a.y + dy * i / n, at: press.len - l + l * i / n };
+      wall(b.x, b.y);
+      if (worst > LOOP) for (var j = 0; j < press.pts.length; j++) {
+        var c = press.pts[j];
+        if (b.at - c.at < FS * 5) break;
+        if (Math.abs(b.x - c.x) < CELL * 1.5 && Math.abs(b.y - c.y) < CELL * 1.5) {
+          if (capture(press.pts.slice(j))) press.pts = [];
+          break;
+        }
+      }
+      press.pts.push(b);
+    }
+  }
+
+  function tap(x, y) {
+    if (onEye(x, y)) { poke(); return; }
+    var s = scars[scars.length >> 1];
+    if (eye.k < 0.5 && Math.abs(x - s.hx) < FS * 2 && Math.abs(y - s.hy) < FS * 0.8) { bite(s); return; }
+    pulse(x, y);
+  }
+
+  /* hammering gets weaker, keeping time with the heartbeat gets stronger */
+  function pulse(x, y) {
+    var power = clamp((now - lastPulse) / 1.1, 0.3, 1) * (worst > BEAT && beat > 0.35 ? 2 : 1);
+    lastPulse = now;
+    rings.push({ x: x, y: y, r: 0, max: FS * 8 * power, speed: FS * 26 });
+    sfx.pulse(power);
+  }
+
+  /* original damage. it cannot be healed, and it does not like being touched */
+  function bite(s) {
+    rings.push({ x: s.hx, y: s.hy, r: 0, max: FS * 9, speed: FS * 30, bite: true });
+    for (var i = 0; i < 9; i++) {
+      var a = i / 9 * 6.283 + Math.random(), l = FS * (1.5 + Math.random() * 5);
+      stain(s.hx + Math.cos(a) * l, s.hy + Math.sin(a) * l, FS * 0.7, 0.85);
+    }
+    chars.forEach(function (c) {
+      var dx = c.x - s.hx, dy = c.y - s.hy, l = Math.sqrt(dx * dx + dy * dy) || 1, f = Math.max(0, 1 - l / (FS * 11)) * 900;
+      c.vx += dx / l * f; c.vy += dy / l * f;
+    });
+    beat = 1;
+    shake = 1;
+    sfx.thud(1);
+  }
+
+  /* it can be made to look away, briefly. it does not fall for it twice in a row */
+  function poke() {
+    if (now < angryUntil) { beat = Math.max(beat, 0.6); sfx.tear(); return; }
+    shutUntil = now + 5;
+    angryUntil = now + 11;
+    beat = 1;
+    shake = 1;
+    sfx.thud(1);
+  }
+
+  /* half the speech won back: its grip breaks, the rest comes home, and doubt has learned */
+  function release() {
+    asked++;
+    fallen = false;
+    mercyUntil = now + 3;
+    shutUntil = now + 3;
+    var q = qPos();
+    rings.push({ x: q.x, y: q.y, r: 0, max: Math.sqrt(W * W + gh * CELL * gh * CELL), speed: 850 });
+    HUNGER *= 1.12;
+    chars.forEach(function (c) {
+      var dx = c.x - q.x, dy = c.y - q.y, l = Math.sqrt(dx * dx + dy * dy) || 1, f = 500 + Math.random() * 500;
+      c.vx += dx / l * f; c.vy += dy / l * f;
+    });
+    $('recovered').textContent = 'RECOVERED ' + (asked + 1) + ' TIMES';
+    sfx.answer();
+  }
+
+  document.addEventListener('pointermove', function (e) {
+    if (e.pointerType === 'touch') return;
+    if (!(e.buttons & 1)) press = null;
+    move(e.clientX, e.clientY, false);
+  });
+  /* touchmove keeps reporting while the page scrolls; pointermove does not */
+  document.addEventListener('touchmove', function (e) {
+    move(e.touches[0].clientX, e.touches[0].clientY, true);
+  }, { passive: true });
+  document.addEventListener('pointerdown', function (e) {
+    if (!e.isPrimary || e.button || e.target.closest('a, button')) return;
+    var touch = e.pointerType === 'touch';
+    if (touch) lamp.on = false;                        /* a new finger is not a stroke */
+    press = null;
+    move(e.clientX, e.clientY, touch);
+    press = { pts: [{ x: lamp.x, y: lamp.y, at: 0 }], len: 0, drawn: false };
+  });
+  document.addEventListener('pointerup', function (e) {
+    if (!e.isPrimary) return;
+    if (press && !press.drawn) tap(e.clientX, e.clientY + window.pageYOffset);
+    press = null;
+    if (e.pointerType === 'touch') lamp.on = false;    /* no finger, no light */
+  });
+  document.addEventListener('pointercancel', function () { press = null; lamp.on = false; });
+  /* no pointer? ask from the keyboard */
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== '?') return;
+    var q = qPos();
+    if (!fallen) { pulse(q.x, q.y); return; }
+    if (now >= angryUntil) poke();
+    if (now - lastCatch > 0.8) rescue(chars.filter(function (c) { return c.torn; }).slice(0, chars.length * 0.07 | 0));
   });
 
-  /* ---- questioning: heal around the pointer ---- */
-  var hintGone = false;
-  var hintShownAt = Date.now();
-  var HINT_MIN = 8000;   /* keep the hint readable before touch can dismiss it */
-  function dismissHint() {
-    if (hintGone) return;
-    hintGone = true;
-    hintEl.className = 'gone';
-  }
-  /* fall back to an auto-fade so it clears even if never touched */
-  setTimeout(dismissHint, 14000);
+  /* -------------------------------------------------------- the last thing */
+  var loss = 0, lossNow = 0, beat = 0, beatAt = GRACE;
+  var worst = 0;           /* deepest loss so far: what you are able to do depends on it */
+  var LINE = 0.08, LOOP = 0.3, BEAT = 0.55;
+  var fallen = false, fall = 0, progress = 0;           /* total collapse, and the way back */
+  var shutUntil = -9, angryUntil = -9, mercyUntil = -9, lastCatch = 0;
+  var orbit = { rx: 1, ry: 1 };
 
-  function heal(px, py, radius) {
-    var r2 = radius * radius;
-    var touched = false;
-    var now = Date.now();
-    for (var i = 0; i < chars.length; i++) {
-      var c = chars[i];
-      var dy = c.y - py;
-      if (dy > radius || dy < -radius) continue;
-      var dx = c.x - px;
-      if (dx * dx + dy * dy > r2) continue;
-      c.h = 1;
-      c.lock = now + LOCK_MS + Math.random() * 1500;
-      c.locked = true;
-      render(c);
-      touched = true;
+  function qPos() {
+    var k = Math.max(smooth(0.62, 0.95, loss), fall);
+    /* each passage won back drives it down the page */
+    return { k: k, x: Q.hx + (W / 2 - Q.hx) * k, y: Q.hy + (scrollY + H * (0.5 + 0.16 * progress) - Q.hy) * k };
+  }
+
+  /* ---------------------------------------------------------------- frame */
+  var last = 0, acc = 0, seedAt = 14, meterAt = 0, opened = false;
+
+  function simulate(dt) {
+    now += dt;
+    if (now > GRACE && !opened) {
+      opened = true;
+      stain(scars[0].hx, scars[0].hy, FS * 1.6, 0.9);
     }
-    if (touched && !hintGone && now - hintShownAt > HINT_MIN) {
-      dismissHint();
+    beat *= Math.exp(-3.2 * dt);
+    if (now > beatAt) {
+      beat = 1;
+      beatAt = now + 4.6 - 2.9 * loss;
+      sfx.thud(loss);
     }
-  }
-
-  var pending = null;
-  function onPointer(e) {
-    pending = {
-      x: e.pageX,
-      y: e.pageY,
-      r: e.pointerType === 'touch' ? RADIUS * 1.35 : RADIUS
-    };
-  }
-  function pump() {
-    if (pending) {
-      heal(pending.x, pending.y, pending.r);
-      pending = null;
+    /* doubt also starts in places you were not looking */
+    if (now > seedAt) {
+      seedAt = now + 2.2 + Math.random() * 3;
+      var c = chars[Math.random() * chars.length | 0];
+      if (ward[c.cell] < 0.1) stain(c.hx, c.hy, FS * 0.4, 0.6);
     }
-    requestAnimationFrame(pump);
-  }
-  document.addEventListener('pointermove', onPointer);
-  document.addEventListener('pointerdown', onPointer);
-  requestAnimationFrame(pump);
+    lamp.energy *= Math.exp(-1.15 * dt);
+    if (lamp.on) cleanse(lamp.x, lamp.y, lampRadius());
 
-  /* ---- doubt: the decay loop ---- */
-  var started = Date.now();
-  var sweep = 0;
+    for (var i = rings.length - 1; i >= 0; i--) {
+      var g = rings[i];
+      g.r += g.speed * dt;
+      if (!g.bite) cleanse(g.x, g.y, g.r);
+      if (g.r > g.max) rings.splice(i, 1);
+    }
+    if (opened) for (acc += dt; acc >= STEP; acc -= STEP) grow(now < shutUntil ? 0 : HUNGER * (1 + 5 * beat) * (fallen ? 0.3 : 1));
 
-  function decayTick() {
-    if (document.hidden) return;
-    var now = Date.now();
-    if (now - started < GRACE) return;
-
-    var n = chars.length;
-    var hits = 4 + Math.floor(Math.random() * 5);
-    for (var k = 0; k < hits; k++) {
-      var i = Math.floor(Math.random() * n);
-      var c = chars[i];
-      if (c.lock > now) continue;
-      c.h = Math.max(0, c.h - (0.2 + Math.random() * 0.3));
-      render(c);
-      /* rot spreads */
-      if (Math.random() < 0.3 && i + 1 < n) {
-        var nb = chars[i + 1];
-        if (nb.lock <= now) {
-          nb.h = Math.max(0, nb.h - (0.15 + Math.random() * 0.2));
-          render(nb);
+    fall += ((fallen ? 1 : 0) - fall) * Math.min(1, dt * 2.2);
+    progress += ((fallen ? clamp((1 - lossNow) / 0.5, 0, 1) : 0) - progress) * Math.min(1, dt * 2);
+    moveEye(dt);
+    haunt(dt);
+    var grip = now < mercyUntil ? 0.05 : 0.05 + 0.85 * loss;   /* how squarely light must land to free a letter */
+    var q = qPos(), sum = 0;
+    /* wide screens get a tilted disc; tall ones a ring with room for the question */
+    var tall = H > W, open = 0.3 + 0.7 * Math.max(smooth(0, 0.9, loss), fall);
+    var rx = Math.min(W * (tall ? 0.5 : 0.47), H * 0.75) * open, ry = tall ? H * 0.38 * open : rx * 0.4;
+    orbit.rx = rx; orbit.ry = ry;
+    for (var n = 0; n < chars.length; n++) {
+      var p = chars[n], d = doubt[p.cell], tx, ty, k, damp;
+      if (d > 0.3) {
+        if (now > shutUntil) p.hold -= dt * d * p.grit;
+        if (p.hold <= 0 && !p.torn) {
+          p.torn = true;
+          p.hold = 0;
+          p.wrong = Math.random() < 0.35 ? GLYPHS.charAt(Math.random() * 8 | 0) : p.ch;  /* no solid blocks in orbit */
+          /* ripped away from the wound first, then reeled in */
+          p.vx = (Math.random() - 0.5) * 260;
+          p.vy = -60 - Math.random() * 200;
+          p.a = Math.atan2(p.hy - q.y, p.hx - q.x);
+          sfx.tear();
         }
+      } else if (p.hold < 1 && ward[p.cell] > (!p.torn ? 0.05 : fallen ? 9 : grip)) {
+        if (p.torn) { p.torn = false; p.hold = 0.55; p.flash = 1; sfx.home(p.hx / W); }
+        p.hold = Math.min(1, p.hold + dt * 2.5);
+        p.flash = Math.max(p.flash, 0.8);
       }
-    }
+      p.flash *= Math.exp(-0.9 * dt);
+      /* they feel it coming long before it arrives */
+      p.fear = d > 1e-5 ? smooth(-11, -1.6, Math.log(d)) : 0;
 
-    /* expire heal-locks in a rotating window so the glow fades */
-    var end = Math.min(sweep + 160, n);
-    for (var j = sweep; j < end; j++) {
-      var cc = chars[j];
-      if (cc.locked && cc.lock <= now) {
-        cc.locked = false;
-        render(cc);
+      if (p.torn) {
+        p.hold = 0;
+        if (now > shutUntil) p.a += dt * (0.22 + 0.16 / p.o) * (1 + beat * 0.8);
+        var o = p.o + (1 - p.o) * (tall ? 0.62 : 0.45 * q.k);   /* nothing crosses the eye */
+        tx = q.x + Math.cos(p.a) * o * rx;
+        ty = q.y + Math.sin(p.a) * o * ry;
+        k = 7; damp = 3.4;
+        p.rot += dt * (p.grit - 1) * 1.6;
+      } else {
+        tx = p.hx; ty = p.hy; k = 95; damp = 12.5;
+        p.rot *= Math.exp(-9 * dt);
       }
+      p.vx += ((tx - p.x) * k - p.vx * damp) * dt;
+      p.vy += ((ty - p.y) * k - p.vy * damp) * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      sum += p.hold;
     }
-    sweep = end >= n ? 0 : end;
-
-    /* integrity */
-    var sum = 0;
-    for (var m = 0; m < n; m++) sum += chars[m].h;
-    var pct = (sum / n) * 100;
-    integrityEl.textContent = pct.toFixed(1);
-    var meterCls, statusTxt;
-    if (pct >= 80) { meterCls = 'ok'; statusTxt = pct >= 95 ? 'HELD' : 'ERODING'; }
-    else if (pct >= 40) { meterCls = 'warn'; statusTxt = 'DECAYING'; }
-    else { meterCls = 'bad'; statusTxt = pct < 15 ? 'DOUBT PREVAILS' : 'CRITICAL'; }
-    if (meterEl.className !== meterCls) meterEl.className = meterCls;
-    if (statusEl.textContent !== statusTxt) statusEl.textContent = statusTxt;
+    lossNow = 1 - sum / chars.length;
+    loss += (lossNow - loss) * Math.min(1, dt * 1.6);
+    worst = Math.max(worst, loss);
+    if (!fallen && loss > 0.92 && lossNow > 0.92) { fallen = true; lastCatch = now; }
+    if (fallen && lossNow < 0.5) release();
   }
 
-  function start() {
-    cachePositions();
-    if (reduced) {
-      statusEl.textContent = 'FROZEN';
+  function put(ch, x, y, s, rot) {
+    if (y < scrollY - 60 || y > scrollY + H + 60) return;
+    var c = Math.cos(rot) * s * DPR, n = Math.sin(rot) * s * DPR;
+    ctx.setTransform(c, n, -n, c, x * DPR, (y - scrollY) * DPR);
+    ctx.fillText(ch, 0, 0);
+  }
+
+  /* torn letters tumble at any angle, and text drawn at a fresh angle is
+     rasterised from scratch every time. stamp pictures of them instead. */
+  var stamps = {}, stampFS = 0;
+  function stamp(ch, tint) {
+    if (stampFS !== FS * DPR) { stamps = {}; stampFS = FS * DPR; }
+    var key = ch + tint, c = stamps[key];
+    if (c) return c;
+    c = stamps[key] = document.createElement('canvas');
+    c.width = c.height = Math.ceil(FS * DPR * 1.5);
+    var g = c.getContext('2d');
+    g.font = FS * DPR * 1.25 + "px VT323, 'Courier New', monospace";
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillStyle = ['#745a8e', '#9a78b4', '#c39cd4'][tint];
+    g.fillText(ch, c.width / 2, c.height / 2);
+    return c;
+  }
+
+  function adrift(p) {
+    if (p.y < scrollY - 60 || p.y > scrollY + H + 60) return;
+    var z = Math.sin(p.a) * 0.5 + 0.5;             /* 1 = near side of the orbit */
+    var im = stamp(p.wrong, Math.min(2, z * 3 | 0));
+    var s = (1 + (z - 0.5) * 0.7 * loss + (p.scale - 1) * (1 - loss)) / 1.25 * (W < 600 ? 1 - 0.3 * loss : 1);
+    var c = Math.cos(p.rot) * s, n = Math.sin(p.rot) * s;
+    ctx.globalAlpha = (0.25 + 0.7 * z) * (0.45 + 0.55 * loss);
+    ctx.setTransform(c, n, -n, c, (p.x + sway(p.y)) * DPR, (p.y - scrollY) * DPR);
+    ctx.drawImage(im, -im.width / 2, -im.height / 2);
+  }
+
+  function letter(p) {
+    if (p.torn) { adrift(p); return; }
+    var r = p.base[0], g = p.base[1], b = p.base[2], ch = p.ch, x = p.x, y = p.y;
+    var sick = 1 - p.hold;
+    if (sick > 0.02) {
+      r += (214 - r) * sick; g += (92 - g) * sick; b += (92 - b) * sick;
+      x += (Math.random() - 0.5) * sick * 7;
+      y += (Math.random() - 0.5) * sick * 5;
+      if (Math.random() < sick * 0.3) ch = glyph();
+    }
+    if (p.fear > 0.02) {
+      var f = p.fear * p.fear * (1 - p.flash);
+      x += (Math.random() - 0.5) * 3.6 * f;
+      y += (Math.random() - 0.5) * 2.6 * f;
+    }
+    if (p.flash > 0.02) {
+      r += (232 - r) * p.flash; g += (255 - g) * p.flash; b += (176 - b) * p.flash;
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = 'rgb(' + (r | 0) + ',' + (g | 0) + ',' + (b | 0) + ')';
+    put(ch, x, y, p.scale, 0);
+  }
+
+  function draw() {
+    var q = qPos(), i;
+    paintField(now);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = '#160121';
+    ctx.fillRect(0, 0, W, H);
+    if (loss < 0.35 && !fallen) ctx.drawImage(plate, 0, -scrollY, gw * CELL, gh * CELL);
+    else for (i = Math.max(0, scrollY / CELL | 0); i < Math.min(gh, (scrollY + H) / CELL + 1); i++) {
+      /* oversized a little so the sway never uncovers an edge */
+      ctx.drawImage(plate, 0, i, gw, 1, sway(i * CELL) - 16, i * CELL - scrollY, gw * CELL + 32, CELL);
+    }
+
+    ctx.font = FS + "px VT323, 'Courier New', monospace";
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    /* far side of the orbit, then the question, then everything nearer */
+    for (i = 0; i < chars.length; i++) if (chars[i].torn && Math.sin(chars[i].a) < 0) letter(chars[i]);
+
+    ctx.globalAlpha = 1 - q.k;
+    for (i = 0; i < scars.length; i++) {
+      ctx.fillStyle = Math.random() < 0.06 + beat * 0.3 ? '#ff9a80' : '#ef5148';
+      put(Math.random() < 0.08 ? glyph() : scars[i].ch, scars[i].hx + (Math.random() - 0.5) * (1 + beat * 5),
+        scars[i].hy + (Math.random() - 0.5) * (1 + beat * 4), 1 + beat * 0.15, 0);
+    }
+
+    var size = 1 + beat * 0.12;
+    ctx.globalAlpha = 1 - smooth(0.02, 0.3, q.k);
+    ctx.fillStyle = '#c8f58e';
+    put('?', q.x, q.y, size, 0);
+
+    for (i = 0; i < chars.length; i++) if (!chars[i].torn || Math.sin(chars[i].a) >= 0) letter(chars[i]);
+
+    /* the quotations */
+    quotes.forEach(function (o) {
+      var out = clamp((o.end - now) * 3, 0, 1);
+      o.q.forEach(function (c, i) {
+        var age = now - o.t - i * 0.05;
+        if (age < 0 || !c.torn) return;
+        ctx.globalAlpha = out * Math.min(1, age * 6);
+        ctx.fillStyle = age < 0.12 ? '#cabea8' : '#ef5148';
+        put(c.ch, c.hx + Math.sin(now * 23 + i * 2) * 0.8, c.hy + Math.sin(now * 3 + i * 0.6) * 1.6, c.scale * 1.12, 0);
+      });
+    });
+
+    if (tunnel > 0.02) {
+      var tx = lamp.at > 0 ? lamp.x : W / 2, ty = lamp.at > 0 ? lamp.y - scrollY : H / 2;
+      var hood = ctx.createRadialGradient(tx, ty, FS * (9 - 6 * tunnel), tx, ty, FS * (34 - 14 * tunnel));
+      hood.addColorStop(0, 'rgba(4,0,8,0)');
+      hood.addColorStop(1, 'rgba(4,0,8,' + 0.86 * tunnel + ')');
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = hood;
+      ctx.fillRect(0, 0, W, H);
+    }
+    canvas.style.transform = shake > 0.03 ? 'translate(' + (Math.sin(now * 61) * 7 * shake).toFixed(1) + 'px,' + (Math.sin(now * 47) * 5 * shake).toFixed(1) + 'px)' : '';
+
+    /* each beat knocks the picture sideways, harder the more is lost */
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    if (beat > 0.35 && loss > 0.06) for (i = 0; i < 5; i++) {
+      var sy = Math.random() * canvas.height | 0, sh = (6 + Math.random() * 40) * DPR | 0;
+      sh = Math.min(sh, canvas.height - sy);
+      if (sh > 0) ctx.drawImage(canvas, 0, sy, canvas.width, sh, (Math.random() - 0.5) * 60 * loss * beat * DPR, sy, canvas.width, sh);
+    }
+  }
+
+  /* --------------------------------------------------------------- words */
+  var TAUNTS = ['ARE YOU SURE?', 'WHO IS ASKING?', 'NOTHING IS HELD'], taunt = '', tauntUntil = 0;
+
+  function readout() {
+    var pct = (1 - lossNow) * 100, bad = pct < 40, warn = pct < 80;
+    $('integrity').textContent = pct.toFixed(1);
+    if (now > tauntUntil + 3 && loss > 0.05 && Math.random() < 0.012 + 0.03 * loss) {
+      taunt = TAUNTS[Math.random() * TAUNTS.length | 0];
+      tauntUntil = now + 1.3;
+    }
+    $('status').textContent = now < tauntUntil ? taunt : pct >= 95 ? 'HELD' : pct >= 80 ? 'ERODING' : pct >= 40 ? 'DECAYING' : pct >= 15 && !fallen ? 'CRITICAL' : 'DOUBT PREVAILS';
+    chromeEl.className = bad ? 'bad' : warn ? 'warn' : '';
+    $('line').style.transform = 'scaleX(' + (pct / 100).toFixed(4) + ')';
+    if (now > 9) hintEl.className = 'gone';
+  }
+
+  function frame(ts) {
+    var dt = Math.min(0.05, (ts - last) / 1000 || 0);
+    last = ts;
+    scrollY = window.pageYOffset;
+    simulate(dt);
+    draw();
+    if (now > meterAt) { meterAt = now + 0.15; readout(); }
+    sfx.mood(loss);
+    requestAnimationFrame(frame);
+  }
+
+  /* ------------------------------------------- sound, only if asked for */
+  var sfx = (function () {
+    var ac = null, out, low, hiss, saws = [], on = false, tearAt = 0, homeAt = 0;
+    var SCALE = [0, 3, 5, 7, 10, 12, 15, 17, 19, 22];
+    function tone(type, f0, f1, len, vol, wait) {
+      if (!on) return;
+      var t = ac.currentTime + (wait || 0), o = ac.createOscillator(), g = ac.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(f0, t);
+      o.frequency.exponentialRampToValueAtTime(f1, t + len);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      o.connect(g); g.connect(out);
+      o.start(t); o.stop(t + len + 0.02);
+    }
+    function build() {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      out = ac.createGain();
+      out.gain.value = 0;
+      out.connect(ac.destination);
+      low = ac.createBiquadFilter();
+      low.type = 'lowpass';
+      low.frequency.value = 120;
+      var dg = ac.createGain();
+      dg.gain.value = 0.16;
+      low.connect(dg); dg.connect(out);
+      [55, 55.35, 82.2].forEach(function (f) {
+        var o = ac.createOscillator();
+        o.type = 'sawtooth';
+        o.frequency.value = f;
+        o.connect(low);
+        saws.push(o);
+        o.start();
+      });
+      var buf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), data = buf.getChannelData(0);
+      for (var i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      var src = ac.createBufferSource(), bp = ac.createBiquadFilter();
+      src.buffer = buf;
+      src.loop = true;
+      bp.type = 'bandpass';
+      bp.frequency.value = 700;
+      hiss = ac.createGain();
+      hiss.gain.value = 0;
+      src.connect(bp); bp.connect(hiss); hiss.connect(out);
+      src.start();
+    }
+    return {
+      toggle: function () {
+        if (!ac) build();
+        on = !on;
+        ac.resume();
+        out.gain.setTargetAtTime(on ? 0.8 : 0, ac.currentTime, 0.15);
+        return on;
+      },
+      mood: function (l) {
+        if (!on) return;
+        low.frequency.setTargetAtTime(110 + 520 * l, ac.currentTime, 0.3);
+        hiss.gain.setTargetAtTime(0.07 * l * l, ac.currentTime, 0.3);
+        saws.forEach(function (o, i) {
+          o.detune.setTargetAtTime(Math.sin(now * (0.5 + i * 0.23) + i * 2) * 260 * l * l, ac.currentTime, 0.1);
+        });
+      },
+      thud: function (l) { tone('sine', 84, 32, 0.5, 0.25 + 0.35 * l); },
+      tear: function () {
+        if (now < tearAt) return;
+        tearAt = now + 0.05;
+        tone('square', 160 + Math.random() * 500, 50, 0.07, 0.025);
+      },
+      home: function (x) {
+        if (now < homeAt) return;
+        homeAt = now + 0.06;
+        var f = 220 * Math.pow(2, SCALE[clamp(x * SCALE.length | 0, 0, SCALE.length - 1)] / 12);
+        tone('triangle', f, f, 0.5, 0.07);
+      },
+      laugh: function () { for (var i = 0; i < 6; i++) tone('sawtooth', 132 - i * 9, 92 - i * 8, 0.13, 0.05, i * 0.17 + (i > 2 ? 0.08 : 0)); },
+      reach: function () { tone('sawtooth', 61, 118, 1.8, 0.05); tone('sawtooth', 65, 131, 1.8, 0.04); },
+      whisper: function () { for (var i = 0; i < 7; i++) tone('sine', 1900 + Math.random() * 1700, 900 + Math.random() * 900, 0.08, 0.012, i * 0.09 + Math.random() * 0.05); },
+      pulse: function (v) { tone('sine', 150 + 90 * v, 300 + 220 * v, 0.4, 0.05 + 0.08 * v); },
+      close: function () { [330, 440, 659.25].forEach(function (f) { tone('triangle', f, f * 1.5, 0.7, 0.09); }); },
+      answer: function () {
+        [110, 220, 330, 440, 523.25, 659.25].forEach(function (f) { tone('triangle', f, f * 1.002, 3.5, 0.11); });
+      }
+    };
+  })();
+  $('sound').addEventListener('click', function () {
+    var on = sfx.toggle();
+    this.textContent = on ? 'SOUND ON' : 'SOUND OFF';
+    this.setAttribute('aria-pressed', on);
+  });
+
+  /* ---------------------------------------------------------------- begin */
+  function begin() {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      $('status').textContent = 'FROZEN';
+      $('sound').hidden = true;
       hintEl.textContent = 'the document holds, for now.';
       return;
     }
-    setInterval(decayTick, TICK);
+    collect();
+    resize();
+    chars.forEach(function (c) { c.x = c.hx; c.y = c.hy; });
+    findQuotes();
+    var timer;
+    window.addEventListener('resize', function () { clearTimeout(timer); timer = setTimeout(resize, 120); });
+    document.documentElement.classList.add('live');
+    requestAnimationFrame(function (ts) { last = ts; frame(ts); });
   }
-
-  /* wait for the font so cached positions are accurate */
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(function () { setTimeout(start, 50); });
-  } else {
-    window.addEventListener('load', function () { setTimeout(start, 300); });
-  }
+  /* the font decides where every letter lives, so wait for it */
+  if (document.fonts && document.fonts.load) document.fonts.load('24px VT323').then(begin, begin);
+  else window.addEventListener('load', begin);
 })();
 </script>
 </body>
