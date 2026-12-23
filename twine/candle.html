@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{STORY_NAME}}</title>
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Josefin+Sans&family=Libre+Barcode+39+Text&family=Marcellus&family=New+Rocker&family=VT323&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #000; color: #fff; }
+  body { font: max(19px, min(2.05vw, 3.6vh))/1.5 'Josefin Sans', sans-serif; }
+
+  /* when nothing should move this is still the whole story: one passage at a time, by plain links */
+  section { display: none; max-width: 30em; margin: 0 auto; padding: 12vh 1.2em 6em; white-space: pre-line; outline: 0; }
+  section:target, main:not(:has(:target)) .start { display: block; }
+  section a { color: #ffce00; text-decoration: none; }
+  section a:visited { color: #c4342d; }
+  section a:hover, section a:focus-visible { text-decoration: underline; }
+  [data-tag="dirt"] { font-family: 'New Rocker', cursive; color: #dfdac7; }
+  [data-tag="idle"] { font-family: 'Libre Barcode 39 Text', cursive; font-size: 1.7em; }
+  [data-tag="cathedral"] { font-family: 'Marcellus', serif; }
+  [data-tag="data"] { font-family: 'VT323', monospace; color: #63b521; font-size: 1.15em; }
+
+  #_foot { position: fixed; z-index: 3; left: 0; right: 0; bottom: 1.1em; display: flex; justify-content: center; gap: 2em; font-size: max(17px, .5em); pointer-events: none; }
+  #_foot a, #_foot button { pointer-events: auto; font: inherit; color: #ffce00; background: none; border: 0; padding: 0; text-decoration: none; opacity: .4; cursor: inherit; }
+  #_foot a:hover, #_foot button:hover { opacity: 1; }
+  #_foot :focus-visible { opacity: 1; outline: 2px solid #ffce00; outline-offset: 4px; }
+  #_sound { display: none; }
+
+  canvas { display: none; }
+  .live, .live body { height: 100%; overflow: hidden; cursor: none; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .live canvas { display: block; position: fixed; inset: 0; width: 100%; height: 100%; }
+  .live #_sound { display: block; }
+  .live main { position: fixed; inset: 0; z-index: 2; }
+  .live section { display: none !important; position: absolute; left: 0; right: 0; top: 0; padding: 0 1.2em; }
+  .live section.on { display: block !important; }
+  .live section, .live section a { color: transparent !important; text-decoration: none !important; }
+  .live a:focus-visible { outline: 2px solid #ffce00; outline-offset: 4px; }
+  .live a { cursor: none; }
+</style>
+</head>
+<body>
+<canvas id="_world" aria-hidden="true"></canvas>
+<canvas id="_ink" aria-hidden="true"></canvas>
+<main></main>
+<noscript>JavaScript needs to be enabled to play {{STORY_NAME}}.</noscript>
+{{STORY_DATA}}
+<div id="_foot"><a href="index.html">&lt;&lt; return</a><button id="_sound" type="button" aria-pressed="false">sound</button></div>
+
+<script id="_frag" type="x-shader/x-fragment">
+precision highp float;
+uniform vec2 R; uniform float T, beat; uniform vec3 F, FC, amb, alb; uniform vec4 box;
+uniform float sky, hor, scl, bmp, wet, ribs, neb, crowd, scan, dawn, roads, sun, ember, veins, arch, hue;
+
+float h1(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
+  return mix(mix(h1(i), h1(i+vec2(1,0)), f.x), mix(h1(i+vec2(0,1)), h1(i+vec2(1,1)), f.x), f.y); }
+float fbm(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 5; i++) { s += a * ns(p); p = mat2(1.6,1.2,-1.2,1.6) * p; a *= .5; } return s; }
+vec3 spec(float x){ return .5 + .5 * cos(6.283 * (x + vec3(0., .33, .67))); }
+
+float ground(vec2 u){
+  float h = fbm(u * scl);
+  if (veins > .01) h = mix(h, 1. - abs(2. * fbm(u * scl * .55 + 7.) - 1.) + .05 * beat, veins);
+  if (ribs > .01) h += ribs * pow(abs(cos(u.x * 9.42)), .35) * .9;
+  return h;
+}
+
+void main(){
+  vec2 c = vec2(gl_FragCoord.x, R.y - gl_FragCoord.y), p = c / R.y, f = F.xy / R.y;
+  float asp = R.x / R.y, fr = F.z / R.y, mid = asp * .5;
+  float persp = smoothstep(.02, .4, hor);
+  float line = hor + (ns(vec2(p.x * 2.3, 4.)) - .5) * .07 * persp + (ns(vec2(p.x * 17., 9.)) - .5) * .012 * persp;
+  float g = mix(1., smoothstep(line - .003, line + .003, p.y), persp);
+
+  /* the sky keeps quiet behind the words */
+  vec2 bq = max(max(box.xy - p, p - box.zw), 0.); float hush = exp(-dot(bq, bq) * 260.);
+
+  /* what is far away */
+  vec3 far = amb * (1.25 - .7 * p.y);
+  if (sky > .01) {
+    /* a long stroke of stars */
+    vec2 q = p - vec2(mid, .26); q = mat2(.94, .34, -.34, .94) * q;
+    float w = q.y + .05 * sin(q.x * 3.) , band = exp(-w * w * 55.), dust = fbm(q * vec2(5., 11.) + 3.);
+    far += sky * band * (vec3(.20, .21, .34) * dust + vec3(.22, .15, .12) * pow(dust, 3.)) * smoothstep(.75, .3, abs(q.x) / asp);
+    for (int i = 0; i < 3; i++) {
+      float k = 38. + 34. * float(i); vec2 id = floor(p * k), o = fract(p * k) - .5;
+      float r = h1(id + float(i) * 19.), on = step(.965 - .11 * band, r);
+      vec2 j = vec2(h1(id + 3.), h1(id + 7.)) - .5;
+      float tw = .6 + .4 * sin(T * (1. + 3. * h1(id + 1.)) + r * 90.);
+      far += (1. - .88 * hush) * sky * on * tw * smoothstep(.17, .0, length(o - j * .6)) * mix(vec3(1., .86, .7), vec3(.75, .85, 1.), h1(id + 5.)) * (1. - .75 * dawn);
+    }
+  }
+  if (neb > .01) {
+    vec2 q = p - vec2(mid, .5); float r = length(q), a = r * 3.2 - T * .02; q = mat2(cos(a), sin(a), -sin(a), cos(a)) * q;
+    float n = fbm(q * 3. + 5.), m = fbm(q * 6. - 2.);
+    far += neb * (vec3(.30, .10, .42) * pow(n, 2.2) + vec3(.06, .16, .44) * pow(m, 2.5)) * 1.1 + neb * vec3(.5, .42, .3) * exp(-r * r * 40.) * .35;
+  }
+  if (hue > .01) { vec2 q = p - vec2(mid, .5); far += hue * spec(atan(q.y, q.x) / 6.283 + T * .012) * .16 * exp(-length(q) * 1.6) * (.6 + .8 * fbm(q * 4. + T * .03)); }
+  far *= 1. - .38 * hush * neb;
+  if (dawn > .01) {
+    float e = max(line - p.y, 0.);
+    far += dawn * (vec3(1., .5, .22) * exp(-e * 5.5) * .75 + vec3(.42, .24, .36) * exp(-e * 2.) * .5 + vec3(.05, .09, .2));
+  }
+  if (sun > .01) {
+    /* the sun that died out */
+    vec2 q = p - vec2(mid, .34); float r = length(q), a = atan(q.y, q.x);
+    far += sun * vec3(.5, .2, .07) * exp(-abs(r - .17) * 34.) * (.35 + .5 * fbm(vec2(a * 3., T * .05 + r * 8.)));
+    far += sun * vec3(.10, .06, .05) * smoothstep(.17, .6, r) * exp(-r * 3.) * pow(.5 + .5 * cos(a * 24.), 6.);
+    far *= mix(1., smoothstep(.160, .170, r), sun);
+  }
+  if (arch > .01) {
+    /* one high window */
+    vec2 q = vec2(abs(p.x - mid), p.y - .27); float w = .115;
+    float in1 = step(q.x, w) * step(0., q.y) * step(q.y, .26) + step(length(vec2(q.x + w * .8, q.y)), w * 1.8) * step(q.y, 0.);
+    float bar = smoothstep(.003, .006, abs(q.x)) * smoothstep(.003, .006, abs(mod(q.y + .5, .065) - .032));
+    vec3 pane = spec(h1(floor(vec2(p.x - mid, q.y + .5) / vec2(.115, .065))) * .5 + .55);
+    far += arch * min(in1, 1.) * bar * (pane * .16 + vec3(.05, .06, .12));
+    float beam = p.x - mid - (p.y - .3) * .42; 
+    far += arch * vec3(.10, .10, .17) * exp(-beam * beam * 60.) * smoothstep(.25, .5, p.y) * (.5 + .7 * fbm(vec2(beam * 24., T * .04)));
+  }
+
+  /* what is near enough for a candle */
+  float q = max(p.y - line, 0.) + .11;
+  vec2 u = mix(p, vec2((p.x - mid) / q * .22, .15 / q), persp);
+  vec2 e = vec2(.004, 0.) * mix(1., 1. / (q * 5.), persp);
+  float hh = ground(u), hx = ground(u + e.xy), hy = ground(u + e.yx);
+  vec3 n = normalize(vec3((hh - hx) / e.x * bmp * .06, (hh - hy) / e.x * bmp * .06, 1.));
+  vec3 l = vec3(f - p, .13); float d = length(l.xy); l = normalize(l);
+  float att = exp(-d * d / (fr * fr) * 1.5) * 1.15 + .10 * exp(-d / fr * 1.4);
+  float dif = max(dot(n, l), 0.);
+  vec3 near = alb * (.25 + 1.1 * hh) * dif * att * FC;
+  near += wet * FC * pow(max(dot(n, normalize(l + vec3(0., 0., 1.))), 0.), 38.) * att * .75;
+  near += alb * amb * 2. * hh;
+  if (roads > .01) {
+    vec2 k = p - vec2(mid, line + .13); float s = k.x > 0. ? .035 * sin(k.x * 22.) : 0.;
+    float path = max(exp(-pow((k.y + s) / .022, 2.)), exp(-pow(k.x / (.05 + max(k.y, 0.) * .5), 2.)) * step(0., k.y));
+    near *= 1. + roads * path * 1.6;
+  }
+  near += dawn * alb * vec3(.55, .36, .26) * (.3 + .9 * hh) * .5;
+  vec3 col = mix(far, near, g);
+
+  if (roads > .01) {
+    /* the sign must be right */
+    vec2 k = p - vec2(mid + .30, line - .02);
+    float post = step(abs(k.x), .006) * step(-.20, k.y) * step(k.y, .09);
+    float b1 = step(abs(k.x + .045), .055) * step(abs(k.y + .17), .016), b2 = step(abs(k.x - .045), .055) * step(abs(k.y + .125), .016), b3 = step(abs(k.x), .018) * step(abs(k.y + .07), .024);
+    float m = min(post + b1 + b2 + b3, 1.) * roads;
+    col = mix(col, vec3(.42, .30, .19) * (.5 + .6 * fbm(p * vec2(40., 160.))) * att * FC, m);
+  }
+  if (crowd > .01) for (int r = 0; r < 3; r++) {
+    /* they have their backs to you; only the edges take the light */
+    float row = float(r), k = 4.6 - row * 1.15, cell = floor(p.x * k + row * .5);
+    for (int i = -1; i <= 1; i++) {
+      float id = cell + float(i), j = h1(vec2(id, row)), rad = (.185 + .03 * j) / k;
+      vec2 o = vec2((id + .5 - row * .5 + (j - .5) * .25) / k, .60 + row * .14 + (h1(vec2(id, row + 5.)) - .5) * .06 + .004 * sin(T * .5 + j * 40.));
+      vec2 v = (p - o) / rad; v.y *= .78; v.x *= 1. + .16 * smoothstep(0., 1., v.y);
+      float hd = length(v);
+      vec2 b = p - o - vec2(0., rad * 1.35); float sh = rad * (.62 + 1.45 * smoothstep(0., rad * 1.25, b.y) + .5 * smoothstep(rad * .6, rad * 4., b.y)), bd = b.y > 0. ? abs(b.x) / sh : 9.;
+      if (hd < 1. || bd < 1.) {
+        float e = hd < 1. ? hd : bd; vec2 dir = hd < 1. ? v / max(hd, .01) : vec2(sign(b.x), -.7);
+        float facing = max(dot(normalize(dir), normalize(f - p)), 0.);
+        vec3 skin = vec3(.62, .42, .30) * pow(e, 7.) * facing * (att * 1.5 + .05) * FC + vec3(.010, .010, .015) * (1. + row * .3);
+        col = mix(col, skin, crowd);
+      }
+    }
+  }
+  if (ember > .01) { vec2 k = (p - vec2(mid, 1.03)) * vec2(.8, 2.); col += ember * vec3(.55, .13, .05) * exp(-dot(k, k) * 9.) * (.7 + .3 * sin(T * .8)); }
+  if (scan > .01) {
+    vec2 k = fract(p * 26.); float grid = max(step(.965, k.x), step(.965, k.y));
+    col += scan * vec3(.12, .42, .07) * (grid * .5 * (att + .06) + .10 * exp(-p.y * 3.)) ;
+    col *= 1. - scan * .45 * step(.5, fract(c.y / 4.));
+  }
+  /* air catching the light */
+  col += FC * exp(-d / fr * 3.2) * .10;
+  col += (h1(c + fract(T) * 91.) - .5) * .012;
+  gl_FragColor = vec4(col, 1.);
+}
+</script>
+<script>
+(function () {
+  'use strict';
+
+  const $ = id => document.getElementById(id), root = document.documentElement;
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, k) => a + (b - a) * k;
+  const smooth = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
+  const ink = $('_ink'), ctx = ink.getContext('2d'), foot = $('_foot');
+
+  /* ------------------------------------------------------------- the worlds
+     a tag on a passage is a place. numbers not given are zero.
+     flame: how the candle does there. */
+  const NONE = { sky: 0, hor: 0, scl: 5, bmp: 1, wet: 0, ribs: 0, neb: 0, crowd: 0, scan: 0, dawn: 0, roads: 0, sun: 0, ember: 0, veins: 0, arch: 0, hue: 0, beat: 0,
+                 amb: [0, 0, 0], alb: [.3, .27, .25], fc: [1, .62, .3], wind: 0, paint: 0, show: 0 };
+  const WORLDS = {
+    '':          { hor: .80, scl: 4, bmp: .8, alb: [.36, .33, .35], amb: [.008, .008, .015] },
+    stars:       { flame: 1, sky: 1, hor: .74, scl: 5, bmp: 1.3, alb: [.52, .36, .24], amb: [.012, .017, .045] },
+    dirt:        { scl: 7, bmp: 1.9, alb: [.62, .40, .23], amb: [.006, .004, .002] },
+    crossroad:   { sky: .35, hor: .56, scl: 6, bmp: 1.1, alb: [.50, .40, .27], amb: [.02, .02, .032], roads: 1 },
+    universe:    { sky: .8, hor: 1.6, neb: 1, amb: [.012, .006, .03] },
+    cathedral:   { flame: 0.95, scl: 3, bmp: .8, ribs: .5, hor: .86, alb: [.42, .38, .40], amb: [.012, .011, .022], arch: 1 },
+    crowd:       { hor: 1.6, crowd: 1, amb: [.018, .018, .026] },
+    create:      { flame: 1.2, hor: 1.6, hue: 1, amb: [.012, .008, .022], paint: 1 },
+    power:       { hor: .88, sun: 1, scl: 6, bmp: 1.2, alb: [.34, .29, .30], amb: [.010, .010, .018] },
+    rot:         { flame: 0.46, scl: 9, bmp: 1.6, wet: .25, veins: .4, alb: [.22, .30, .14], amb: [.004, .008, .003], wind: 1, fc: [.9, .72, .36] },
+    over:        { hor: 1.6, ember: 1, amb: [.012, .013, .016], fc: [.5, .66, 1] },
+    blood:       { flame: 0.7, scl: 4, bmp: 1.7, wet: .8, veins: .85, beat: 1, alb: [.50, .055, .045], amb: [.016, .002, .002], fc: [1, .5, .3] },
+    data:        { hor: 1.6, scan: 1, amb: [.002, .008, .002], fc: [.55, 1, .4] },
+    idle:        { hor: 1.6, fc: [.8, .86, 1] }
+  };
+  /* more tags, to go with a place (or alone, in the dark): what happens there.
+     and candle-NN: how much candle is left, out of a hundred */
+  const FEELS = {
+    'first-light': { flame: 1.25, world: { dawn: .22 }, music: { v: [43, 50, 59, 62, 66], cut: 1100, each: 6, bell: [55, 62, 66, 69], chimes: [78, 81, 83, 86, 90], every: 7 } },
+    dawn:  { flame: 1.5, world: { dawn: 1, paint: 1, show: 1, hor: .80 }, music: { v: [38, 50, 57, 64, 66], cut: 2000, each: 5, bell: [50, 57, 62, 66, 69], chimes: [78, 81, 83, 86, 88, 90, 93], every: 2.8, horns: 24 } },
+    dusk:  { flame: .72, world: { sky: .3, hor: .80 }, music: { cut: 420 } },
+    tears: { flame: .56, world: { wind: .15 }, music: { v: [36, 43, 44, 51, 55], cut: 280, bell: [68, 67, 63], each: 5 } },
+    hope:  { flame: 1.1, music: { v: [43, 50, 55, 59, 66], cut: 800 } },
+    paint: { flame: 1.1, world: { paint: 1, neb: .35, sky: .3 } }
+  };
+
+  /* --------------------------------------------------------------- the story
+     twine hands over raw passages, written the way harlowe writes them.
+     understood: [[links]], ''bold'', //italics//, (live:) and (after:), (alert:),
+     (link:) with a (goto:). any other macro is left on the page as typed, so
+     that whoever is writing sees it. */
+  /* <reader> */
+  function read(src, find) {
+    const esc = s => s.replace(/[&<>"]/g, c => '&' + { '&': 'amp', '<': 'lt', '>': 'gt', '"': 'quot' }[c] + ';');
+    const strings = s => (s.match(/"[^"]*"|'[^']*'/g) || []).map(x => x.slice(1, -1));
+    const link = (text, name) => { const id = find(name.trim()); return id ? '<a href="#' + esc(id) + '">' + esc(text) + '</a>' : esc(text); };
+    function macro(t, p) {
+      const head = /^\(([\w-]+):/.exec(t.slice(p, p + 40));
+      if (!head) return null;
+      for (let i = p + head[0].length, deep = 1, q = ''; i < t.length; i++) {
+        const c = t[i];
+        if (q) { if (c === q) q = ''; }
+        else if (c === '"' || (c === "'" && !/[\w)]/.test(t[i - 1]))) q = c;
+        else if (c === '(') deep++;
+        else if (c === ')' && !--deep) return { name: head[1].toLowerCase().replace(/[-_]/g, ''), args: t.slice(p + head[0].length, i), end: i + 1 };
+      }
+      return null;
+    }
+    function hook(t, p) {
+      if (t[p] !== '[') return null;
+      for (let i = p, deep = 0; i < t.length; i++) if (t[i] === '[') deep++; else if (t[i] === ']' && !--deep) return { body: t.slice(p + 1, i), end: i + 1 };
+      return null;
+    }
+    function call(t, p, at) {
+      const all = [];
+      let m = macro(t, p), end = p;
+      while (m) { all.push(m); end = m.end; const plus = /^\s*\+\s*/.exec(t.slice(end)); m = plus && macro(t, end + plus[0].length); }
+      const one = all.length === 1 && all[0], h = all.length && hook(t, end + /^\s*/.exec(t.slice(end))[0].length);
+      if (one && one.name === 'alert') return { html: '<span data-flash>' + esc(strings(one.args)[0] || '') + '</span>', end };
+      if (one && one.name === 'linkgoto') { const s = strings(one.args); return s[0] ? { html: link(s[0], s[1] || s[0]), end } : null; }
+      if (!h) return null;
+      if (one && one.name === 'link') {
+        const go = macro(h.body.trim(), 0), text = strings(one.args)[0];
+        if (!go || go.name !== 'goto' || !text) return null;
+        return { end: h.end, html: /history:/.test(go.args) ? '<a href="#" data-back>' + esc(text) + '</a>' : link(text, strings(go.args)[0] || '') };
+      }
+      let wait = 0;
+      for (const { name, args } of all) {
+        if (name === 'live' || name === 'after') { const n = /([\d.]+)\s*(ms|s)/.exec(args); if (!n) return null; wait += n[1] / (n[2] === 'ms' ? 1000 : 1); }
+        else if (!/^(t8n|transition|replace$)/.test(name)) return null;
+      }
+      const inner = write(h.body, at + wait);
+      return { html: wait ? '<span data-at="' + (at + wait) + '">' + inner + '</span>' : inner, end: h.end };
+    }
+    function write(t, at) {
+      let out = '', p = 0, bold = false, slant = false;
+      while (p < t.length) {
+        const two = t.substr(p, 2), shut = two === '[[' ? t.indexOf(']]', p) : -1;
+        let m;
+        if (shut > 0) {
+          const s = t.slice(p + 2, shut), r = s.lastIndexOf('->'), l = s.indexOf('<-');
+          out += r >= 0 ? link(s.slice(0, r).replace(/\n+$/, ''), s.slice(r + 2)) : l >= 0 ? link(s.slice(l + 2), s.slice(0, l)) : link(s, s);
+          p = shut + 2;
+        } else if (t[p] === '(' && (m = call(t, p, at))) { out += m.html; p = m.end; }
+        else if (t[p] === '|' && (m = /^\|[\w-]+>(?=\[)/.exec(t.slice(p, p + 40))) && (m = hook(t, p + m[0].length))) { out += write(m.body, at); p = m.end; }
+        else if (two === "''") { out += (bold = !bold) ? '<b>' : '</b>'; p += 2; }
+        else if (two === '//' && t[p - 1] !== ':') { out += (slant = !slant) ? '<i>' : '</i>'; p += 2; }
+        else out += esc(t[p++]);
+      }
+      return out + (slant ? '</i>' : '') + (bold ? '</b>' : '');
+    }
+    return write(src.replace(/^[ \t]*(=+>|<=+>?|=+><=+)[ \t]*$/gm, '').replace(/^\s*\n|\s+$/g, ''), 0).replace(/^\s+/, '');
+  }
+  /* </reader> */
+
+  const pages = {}, story = document.querySelector('tw-storydata');
+  let start = null;
+  (function () {
+    const ids = {}, all = Array.from(story.querySelectorAll('tw-passagedata'));
+    for (const p of all) {
+      const id = p.getAttribute('name').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'p' + p.getAttribute('pid');
+      ids[p.getAttribute('name')] = Object.values(ids).includes(id) ? id + '-' + p.getAttribute('pid') : id;
+    }
+    for (const p of all) {
+      /* players and markup stay behind; only the words come through */
+      const t = document.createElement('template'), s = document.createElement('section');
+      t.innerHTML = p.textContent;
+      t.content.querySelectorAll('iframe, audio, video, style, script, object').forEach(e => e.remove());
+      t.content.querySelectorAll('div').forEach(d => { const c = d.cloneNode(true); c.querySelectorAll('a').forEach(a => a.remove()); if (!/[\p{L}\p{N}]/u.test(c.textContent)) d.remove(); });
+      const tags = (p.getAttribute('tags') || '').toLowerCase().split(/\s+/).filter(Boolean);
+      s.id = ids[p.getAttribute('name')];
+      s.tabIndex = -1;
+      s.dataset.tag = tags.find(k => k in WORLDS) || '';
+      s.dataset.feel = tags.join(' ');
+      s.innerHTML = read(t.content.textContent, name => Object.hasOwn(ids, name) ? ids[name] : '');
+      pages[s.id] = s;
+      document.querySelector('main').append(s);
+      if (!start || p.getAttribute('pid') === story.getAttribute('startnode')) start = s;
+    }
+    if (!start) return;
+    start.classList.add('start');
+    document.querySelectorAll('[data-back]').forEach(a => a.setAttribute('href', '#' + start.id));
+  })();
+  const idOf = hash => { try { return decodeURIComponent(hash.slice(1)); } catch (e) { return ''; } };
+  if (!start || matchMedia('(prefers-reduced-motion: reduce)').matches) return;   /* the plain story stands on its own */
+
+  let W = 0, H = 0, DPR = 1, FS = 24, now = 0;
+  const world = JSON.parse(JSON.stringify(NONE));
+  let goal = NONE, here = null, section = null, tears = false;
+
+  /* -------------------------------------------------------------- the light */
+  const flame = { x: 0, y: 0, tx: 0, ty: 0, vx: 0, r: 200, lean: 0, power: .2, want: 1, gust: 0, wax: 1, moved: -9, hold: 0 };
+  function aim(x, y, touch) {
+    flame.tx = clamp(x, 0, W);
+    flame.ty = clamp(y - (touch ? 64 : 0), 0, H);     /* above the finger, where you can see it */
+    flame.moved = now;
+  }
+  addEventListener('pointermove', e => aim(e.clientX, e.clientY, e.pointerType === 'touch'));
+  addEventListener('pointerdown', e => aim(e.clientX, e.clientY, e.pointerType === 'touch'));
+  addEventListener('wheel', e => { cam.to = clamp(cam.to + e.deltaY, 0, cam.max); }, { passive: true });
+
+  /* -------------------------------------------------------------- the words */
+  let glyphs = [], links = [], cam = { y: 0, to: 0, max: 0, top: 0 };
+  const seen = new Set(), segment = window.Intl && Intl.Segmenter ? new Intl.Segmenter() : null;
+  const split = s => segment ? Array.from(segment.segment(s), p => [p.segment, p.index]) : Array.from(s).map((ch, i) => [ch, i]);
+  const rgbOf = s => (s.match(/\d+/g) || [255, 255, 255]).slice(0, 3).map(Number);
+  const INK = { dirt: [223, 218, 199], data: [99, 181, 33], blood: [237, 236, 230] };
+
+  function lay(fresh) {
+    const old = glyphs;
+    glyphs = [];
+    links = Array.from(section.querySelectorAll('a')).map((a, i) => ({ a, i, heat: fresh || !links[i] ? 0 : links[i].heat, armed: false, boxes: [], old: seen.has(a.hash) }));
+    const col = INK[section.dataset.tag] || [255, 255, 255], tall = section.offsetHeight, room = H - FS * 5;
+    cam.top = tall < room ? (H - tall) * (section.dataset.tag === 'stars' ? .36 : .46) : FS * 3.2;
+    cam.max = Math.max(0, tall - room + FS * 1.2);
+    if (fresh) cam.y = cam.to = 0;
+    section.style.transform = 'translateY(' + (cam.top - cam.y) + 'px)';
+    const walk = document.createTreeWalker(section, NodeFilter.SHOW_TEXT), range = document.createRange();
+    let node, k = 0;
+    while ((node = walk.nextNode())) {
+      const box = node.parentElement, a = box.closest('a'), li = a ? links.findIndex(l => l.a === a) : -1, timed = box.closest('[data-at]'), flash = box.closest('[data-flash]');
+      const cs = getComputedStyle(box), font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+      for (const [ch, i] of split(node.data)) {
+        if (!ch.trim()) continue;
+        range.setStart(node, i); range.setEnd(node, i + ch.length);
+        const r = range.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2 - (cam.top - cam.y);
+        const g = fresh || !old[k] ? { seed: Math.random(), born: now + (timed ? +timed.dataset.at : 0), burn: 0, drip: 0 } : old[k];
+        Object.assign(g, { ch, x, y, li, font, col, first: li >= 0 && !links[li].boxes.length, flash: !!flash, slow: !!timed });
+        glyphs.push(g); k++;
+        if (li >= 0) {
+          const b = links[li].boxes, l = b[b.length - 1];
+          if (l && Math.abs(l.y - y) < 4) { l.x1 = r.right; } else b.push({ x0: r.left, x1: r.right, y, h: r.height });
+        }
+      }
+    }
+  }
+
+  const near = (l, pad) => l.boxes.some(b => flame.x > b.x0 - pad && flame.x < b.x1 + pad && Math.abs(flame.y - (b.y + cam.top - cam.y)) < b.h * .5 + pad * .7);
+
+  /* ------------------------------------------------------------ moving on */
+  let fire = null, sparks = [], travel = 0;
+  function ignite(l) {
+    if (fire) return;
+    const back = l.a.hasAttribute('data-back');
+    fire = { x: flame.x, y: flame.y - cam.top + cam.y, t: now, to: idOf(l.a.hash), back, done: false };
+    seen.add(l.a.hash);
+    music.burn();
+  }
+  section = start;
+  document.addEventListener('click', e => {
+    const a = e.target.closest('section a');
+    if (!a) return;
+    e.preventDefault();
+    if (e.detail === 0) ignite(links.find(l => l.a === a));   /* the keyboard; a mouse has the flame */
+  });
+  function arrive() {
+    const f = fire;
+    if (f.back && history.state) { history.back(); return; }
+    history.pushState({ from: here }, '', '#' + encodeURIComponent(f.to));
+    show(f.to);
+  }
+  addEventListener('popstate', () => { show(idOf(location.hash)); });
+
+  async function show(id) {
+    const next = Object.hasOwn(pages, id) ? pages[id] : start, moving = !!fire;
+    here = next.id;
+    if (section) section.classList.remove('on');
+    section = next;
+    section.classList.add('on');
+    const tags = section.dataset.feel.split(' '), feels = tags.filter(k => Object.hasOwn(FEELS, k)).map(k => FEELS[k]), left = tags.map(k => /^candle-(\d+)$/.exec(k)).find(Boolean);
+    goal = Object.assign({}, NONE, WORLDS[section.dataset.tag], ...feels.map(f => f.world));
+    flame.want = left ? clamp(left[1] / 100, .2, 1.6) : feels.reduce((v, f) => f.flame || v, WORLDS[section.dataset.tag].flame || .85);
+    tears = tags.includes('tears');
+    glyphs = []; links = [];
+    const cs = getComputedStyle(section);
+    await document.fonts.load(cs.fontSize + ' ' + cs.fontFamily, 'Aa').catch(() => {});
+    if (section !== next) return;
+    lay(true);
+    fire = null; travel = 0;
+    if (moving) section.focus({ preventScroll: true });
+    paint.fade = goal.paint ? 0 : 1;
+    music.mood(section.dataset.tag, feels);
+  }
+
+  /* -------------------------------------------- colour, where you may paint */
+  const paint = { c: document.createElement('canvas'), fade: 1, px: 0, py: 0, ink: 0 };
+  function stroke(dt) {
+    const c = paint.c, g = c.getContext('2d');
+    paint.ink += ((world.paint > .4 ? 1 : 0) - paint.ink) * Math.min(1, dt * 1.5);
+    if (paint.ink < .01) { paint.px = flame.x; paint.py = flame.y; return; }
+    g.globalCompositeOperation = 'destination-out';
+    g.fillStyle = 'rgba(0,0,0,' + (paint.fade ? .05 : .0035) + ')';
+    g.fillRect(0, 0, c.width, c.height);
+    const d = Math.hypot(flame.x - paint.px, flame.y - paint.py);
+    if (d > 2 && !paint.fade) {
+      g.globalCompositeOperation = 'source-over';
+      /* a dry brush: loose hairs, each with its own colour and its own nerve */
+      const a = Math.atan2(flame.y - paint.py, flame.x - paint.px) + Math.PI / 2, last = paint.a === undefined || d > 90 ? a : paint.a;
+      for (let i = 0; i < 22; i++) {
+        const o = (i - 10.5) * 1.5 * (1 + .35 * Math.sin(now * 1.7)), load = clamp(Math.sin(i * 12.9 + now * 1.9) * .4 + Math.sin(i * 4.7 - now * 2.7) * .3 + .5, 0, 1);
+        if (load < .15) continue;
+        g.strokeStyle = 'hsla(' + ((now * 26 + i * 5) % 360) + ',80%,' + (50 + (i * 7) % 22) + '%,' + load * .75 + ')';
+        g.lineWidth = .5 + load * 1.1;
+        g.beginPath();
+        g.moveTo(paint.px / 2 + Math.cos(last) * o, paint.py / 2 + Math.sin(last) * o);
+        g.lineTo(flame.x / 2 + Math.cos(a) * o, flame.y / 2 + Math.sin(a) * o);
+        g.stroke();
+      }
+      paint.a = a;
+      paint.px = flame.x; paint.py = flame.y;
+    }
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = .55 * paint.ink;
+    ctx.drawImage(c, 0, 0, W, H);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  /* ------------------------------------------------------------ simulation */
+  function step(dt) {
+    now += dt;
+    const k = 1 - Math.exp(-dt * 1.7);
+    for (const n in NONE) {
+      if (Array.isArray(NONE[n])) for (let i = 0; i < 3; i++) world[n][i] = mix(world[n][i], goal[n][i], k);
+      else world[n] = mix(world[n], goal[n], k);
+    }
+    /* nobody holding it: it wanders a little by itself */
+    const idle = smooth(4, 9, now - flame.moved);
+    const gx = flame.tx + Math.sin(now * .31) * FS * 3 * idle, gy = flame.ty + Math.sin(now * .47) * FS * 1.4 * idle;
+    const px = flame.x;
+    flame.x = mix(flame.x, gx, 1 - Math.exp(-dt * 11));
+    flame.y = mix(flame.y, gy, 1 - Math.exp(-dt * 11));
+    travel += Math.abs(flame.x - px);
+    flame.vx = mix(flame.vx, (flame.x - px) / Math.max(dt, .001), 1 - Math.exp(-dt * 9));
+    const wind = world.wind * (Math.sin(now * 1.1) + Math.sin(now * 2.7 + 1) * .6 + Math.sin(now * .43) * .8);
+    flame.gust = Math.max(0, wind - .9);
+    flame.lean = mix(flame.lean, clamp(-flame.vx * .0011 + wind * .42, -1.1, 1.1), 1 - Math.exp(-dt * 10));
+    const flicker = 1 + .035 * Math.sin(now * 9.3) + .03 * Math.sin(now * 23.7 + 2) + .025 * Math.sin(now * 41);
+    const want = flame.want * (1 - .8 * Math.min(1, flame.gust * 1.6)) * flicker * (fire ? 1.25 : 1);
+    flame.power = mix(flame.power, want, 1 - Math.exp(-dt * (now < 3 ? 1.2 : 7)));
+    flame.r = Math.max(Math.min(W * .55, H * .36), 150) * flame.power;
+    flame.wax = mix(flame.wax, flame.want, 1 - Math.exp(-dt * .5));
+
+    /* long passages follow the light */
+    if (cam.max > 0 && !fire) {
+      const v = smooth(.76, .95, flame.y / H) - smooth(.22, .06, flame.y / H);
+      cam.to = clamp(cam.to + v * dt * FS * 7, 0, cam.max);
+      cam.y = mix(cam.y, cam.to, 1 - Math.exp(-dt * 8));
+      section.style.transform = 'translateY(' + (cam.top - cam.y) + 'px)';
+    }
+
+    /* hold the flame to a word and it catches */
+    let hot = 0;
+    for (const l of links) {
+      const on = !fire && now - flame.moved < 4 && near(l, FS * .32);   /* it never burns what you are still reading */
+      if (!on || travel > FS * 2) l.armed = true;       /* a word the light merely arrived on waits for a hand */
+      l.heat = clamp(l.heat + (on && l.armed ? dt / 1.15 : -dt * 1.6), 0, 1);
+      hot = Math.max(hot, l.heat);
+      if (l.heat >= 1) { ignite(l); break; }
+    }
+    flame.hold = hot;
+    if (fire && !fire.done && now - fire.t > 2.1) { fire.done = true; arrive(); }
+
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const s = sparks[i];
+      s.life -= dt;
+      if (s.life <= 0) { sparks.splice(i, 1); continue; }
+      if (s.tear) { s.vy += dt * 260; } else { s.vx += (Math.sin(now * 2 + s.y * .02) * 26 + wind * 60 - s.vx * .6) * dt; s.vy -= dt * 14; }
+      s.x += s.vx * dt; s.y += s.vy * dt;
+    }
+  }
+
+  function spark(x, y, heat) {
+    if (sparks.length < 420) sparks.push({ x, y, vx: (Math.random() - .5) * 50, vy: -20 - Math.random() * 70, life: .6 + Math.random() * 1.6 * heat, max: 2.2, s: 1 + Math.random() * 2 });
+  }
+
+  /* ---------------------------------------------------------------- drawing */
+  function words() {
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const oy = cam.top - cam.y, R = flame.r, warm = world.fc;
+    let font = '';
+    for (const g of glyphs) {
+      const x = g.x, y = g.y + oy;
+      if (y < -60 || y > H + 60) continue;
+      const age = now - g.born;
+      if (age < 0) continue;
+      const d = Math.hypot(x - flame.x, y - flame.y), q = d / R;
+      /* always readable; solid where the light is */
+      const low = g.col[0] < 120 ? .82 : .62;
+      let a = low + (1 - low) * Math.min(1, 1.5 * Math.exp(-q * q * 1.3)), r = g.col[0], gr = g.col[1], b = g.col[2], dx = 0, dy = 0;
+      a = Math.max(a, world.show * .92) * smooth(0, g.slow ? 1.6 : .9, age);
+      if (g.flash) a = Math.max(a, 1 - smooth(1.8, 2.8, age)) * (1 - smooth(1.8, 2.8, age)) * (Math.sin(now * 31) > -.4 ? 1 : .35);
+      /* the closer, the more it takes the colour of the flame */
+      const t = Math.exp(-q * 3) * .55;
+      r = mix(r, 255, t); gr = mix(gr, 150 + 105 * warm[1], t); b = mix(b, 120 + 130 * warm[2], t);
+      if (g.li >= 0) {
+        const l = links[g.li], h = l.heat;
+        r = l.old ? 244 : 255; gr = l.old ? 104 : 206; b = l.old ? 78 : 0;
+        /* embers, breathing */
+        a = Math.max(a, (.80 + .08 * Math.sin(now * 1.3 + g.li * 1.9 + x * .01)) * smooth(0, .9, age));
+        if (h > 0) {
+          r = mix(r, 255, h); gr = mix(gr, 244, h * h); b = mix(b, 205, h * h); a = Math.max(a, h);
+          dx = (Math.random() - .5) * h * 2.4; dy = (Math.random() - .5) * h * 2;
+          if (Math.random() < h * h * .05) spark(x, y - 4, h);
+        }
+        if (tears && g.first && a > .5 && Math.random() < .012) sparks.push({ x, y: y + 8, vx: 0, vy: 10, life: 1.3, max: 1.3, s: 2, tear: true });
+      }
+      if (fire) {
+        const at = fire.t + Math.hypot(x - fire.x, g.y - fire.y) / 780 + g.seed * .22, f = now - at;
+        if (f > 0) {
+          if (!g.burn) { g.burn = 1; for (let i = 0; i < 2; i++) spark(x, y, 1); }
+          const c = clamp(f / .75, 0, 1);
+          r = mix(255, 60, c * c); gr = mix(236, 22, Math.pow(c, .6)); b = mix(180, 14, Math.pow(c, .35));
+          a = 1 - c * c;
+          dx = Math.sin(f * 7 + g.seed * 9) * 9 * c; dy = -46 * c * c * (.5 + g.seed);
+        }
+      }
+      if (cam.max > 0) a *= smooth(H - FS * 1.5, H - FS * 2.9, y) * smooth(-FS * .2, FS * 1.2, y);
+      if (a < .02) continue;
+      if (g.font !== font) ctx.font = font = g.font;
+      ctx.globalAlpha = a;
+      ctx.fillStyle = 'rgb(' + (r | 0) + ',' + (gr | 0) + ',' + (b | 0) + ')';
+      ctx.fillText(g.ch, x + dx, y + dy);
+    }
+    ctx.globalCompositeOperation = 'lighter';
+    for (const s of sparks) {
+      const k = clamp(s.life / s.max, 0, 1);
+      ctx.globalAlpha = s.tear ? k * .8 : k;
+      ctx.fillStyle = s.tear ? '#8fb4ff' : k > .5 ? '#ffd27a' : '#ff6a22';
+      ctx.fillRect(s.x, s.y, s.s * FS / 28, (s.tear ? s.s * 3 : s.s) * FS / 28);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+  }
+
+  function candle(lit) {
+    const u = Math.max(FS * .042, .8), p = flame.power, x = flame.x, y = flame.y, w = 7.5 * u, c = world.fc.map(v => Math.round(v * 255));
+    const tall = (24 + 92 * clamp(flame.wax, .3, 1.3)) * u, top = y + 15 * u;
+    if (!lit) {
+    /* wax, lit from within near the top and lost in the dark below */
+    const wax = ctx.createLinearGradient(0, top, 0, top + tall);
+    wax.addColorStop(0, 'rgba(255,214,150,' + clamp(.95 * p, 0, 1) + ')');
+    wax.addColorStop(.18, 'rgba(206,150,98,' + clamp(.75 * p, 0, 1) + ')');
+    wax.addColorStop(1, 'rgba(40,26,20,0)');
+    ctx.fillStyle = wax;
+    ctx.beginPath();
+    ctx.moveTo(x - w, top + 2 * u);
+    ctx.quadraticCurveTo(x, top + 5 * u, x + w, top);
+    ctx.lineTo(x + w, top + tall); ctx.lineTo(x - w, top + tall);
+    ctx.fill();
+    ctx.fillRect(x - w - 2 * u, top + 3 * u, 3.4 * u, 17 * u);
+    ctx.strokeStyle = '#1a0e08'; ctx.lineWidth = 1.6 * u;
+    ctx.beginPath(); ctx.moveTo(x, top + 3 * u); ctx.quadraticCurveTo(x, y + 9 * u, x + flame.lean * 3 * u, y + 5 * u); ctx.stroke();
+    return;
+    }
+
+    const h = (30 + 9 * flame.hold + Math.sin(now * 13) * 1.6 + Math.sin(now * 29) * 1.1) * u * clamp(p, .12, 1.35), lean = flame.lean * h * .9;
+    ctx.globalCompositeOperation = 'lighter';
+    const halo = ctx.createRadialGradient(x, y - h * .3, 0, x, y - h * .3, 74 * u * p + 1);
+    halo.addColorStop(0, 'rgba(' + c + ',.50)'); halo.addColorStop(.25, 'rgba(' + c + ',.15)'); halo.addColorStop(1, 'rgba(' + c + ',0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(x - 130 * u, y - 140 * u, 260 * u, 270 * u);
+    const tongue = (s, col, a) => {
+      const hh = h * s, ww = 7.4 * u * s * clamp(.55 + p * .5, .4, 1.15), by = y + 9 * u;
+      ctx.globalAlpha = a; ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(x, by);
+      ctx.bezierCurveTo(x - ww * 1.35, by - hh * .12, x - ww + lean * .35 * s, by - hh * .6, x + lean * s, by - hh * 1.12);
+      ctx.bezierCurveTo(x + ww + lean * .35 * s, by - hh * .6, x + ww * 1.35, by - hh * .12, x, by);
+      ctx.fill();
+    };
+    tongue(1, 'rgb(' + c + ')', .62);
+    tongue(.76, 'rgb(' + c.map(v => Math.min(255, v + 70)) + ')', .8);
+    tongue(.46, '#fff', .85);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  /* ------------------------------------------------------------- the ground */
+  const gl = $('_world').getContext('webgl', { antialias: false, alpha: false });
+  let U = null, scale = .85;
+  if (gl) {
+    const prog = gl.createProgram();
+    [[gl.VERTEX_SHADER, 'attribute vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }'], [gl.FRAGMENT_SHADER, $('_frag').textContent]].forEach(([type, code]) => {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, code); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
+      gl.attachShader(prog, s);
+    });
+    gl.linkProgram(prog);
+    if (gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      gl.useProgram(prog);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0); gl.bindAttribLocation(prog, 0, 'a');
+      gl.vertexAttribPointer(gl.getAttribLocation(prog, 'a'), 2, gl.FLOAT, false, 0, 0);
+      U = n => gl.getUniformLocation(prog, n);
+      const cache = {}, find = U;
+      U = n => n in cache ? cache[n] : (cache[n] = find(n));
+    }
+  }
+  const SCALARS = ['sky', 'hor', 'scl', 'bmp', 'wet', 'ribs', 'neb', 'crowd', 'scan', 'dawn', 'roads', 'sun', 'ember', 'veins', 'arch', 'hue'];
+  function ground() {
+    if (!U) return;
+    const c = gl.canvas, k = c.height / H;
+    gl.viewport(0, 0, c.width, c.height);
+    gl.uniform2f(U('R'), c.width, c.height);
+    gl.uniform1f(U('T'), now % 600);
+    gl.uniform1f(U('beat'), world.beat * Math.pow(Math.max(0, Math.sin(now * 3.4)), 6));
+    gl.uniform3f(U('F'), flame.x * k, flame.y * k, Math.max(flame.r * 1.15, 1) * k);
+    gl.uniform3fv(U('FC'), world.fc.map(v => v * clamp(flame.power * 1.5, 0, 1.7)));
+    const bx = Math.min(section.offsetWidth, W) - FS * 2.4, bl = (W - bx) / 2, bt = cam.top - cam.y;
+    gl.uniform4f(U('box'), bl / H, bt / H, (bl + bx * .92) / H, (bt + section.offsetHeight) / H);
+    gl.uniform3fv(U('amb'), world.amb);
+    gl.uniform3fv(U('alb'), world.alb);
+    for (const s of SCALARS) gl.uniform1f(U(s), world[s]);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  /* -------------------------------------------------------------- the music
+     one instrument, always sounding, that leans from chord to chord as you go.
+     v: the chord (midi). cut: how open it is. bell: notes that may fall, every
+     `each` seconds or so. */
+  const MOODS = {
+    '':        { v: [36, 43, 48, 51, 55], cut: 340, bell: [48, 55, 60, 63], each: 11, wind: .10 },
+    stars:     { v: [38, 45, 53, 57, 64], cut: 620, bell: [50, 57, 62, 64, 69], each: 8, wind: .14, ting: 31 },
+    dirt:      { v: [31, 38, 43, 46, 50], cut: 260, bell: [38, 43, 50], each: 9, wind: .05, chant: .35 },
+    crossroad: { v: [40, 47, 52, 59, 64], cut: 520, bell: [52, 59, 64], each: 13, wind: .34, chimes: [76, 78, 83, 85, 88, 90], every: 5 },
+    universe:  { v: [36, 48, 55, 62, 66], cut: 1100, bell: [60, 62, 66, 67, 72, 74], each: 4.5, wind: .08, ting: 23 },
+    cathedral: { v: [38, 50, 57, 62, 65], cut: 1500, organ: 1, turn: [[38, 50, 57, 62, 65], [34, 50, 58, 62, 65], [43, 50, 55, 62, 67], [45, 49, 57, 61, 64]], bell: [38, 50], each: 15, wind: .03 },
+    crowd:     { v: [41, 48, 53, 56, 60], cut: 420, bell: [53, 60], each: 16, wind: .06, chant: 1, ting: 27 },
+    create:    { v: [45, 52, 57, 61, 64], cut: 1500, bell: [57, 64, 69, 73], each: 6, wind: .04, chimes: [81, 83, 85, 88, 90, 93], every: 2.6 },
+    power:     { v: [33, 45, 52, 57, 60], cut: 820, bell: [45, 52, 57], each: 12, sub: 1, wind: .06, horns: 14 },
+    rot:       { v: [29, 30, 36, 41, 42], cut: 210, bell: [42, 47], each: 17, sub: 1, wind: .85, horns: 19, chant: .5 },
+    over:      { v: [48, 55, 59, 66, 71], cut: 1300, bell: [66, 71, 74], each: 7, wind: .10, ting: 13 },
+    blood:     { v: [31, 32, 38, 43, 44], cut: 420, bell: [], each: 9, sub: 1, heart: 1, wind: .10, horns: 11, chant: .6 },
+    data:      { v: [40, 47, 52, 59, 64], cut: 460, bell: [64, 67, 71, 76, 79, 88], each: .17, blip: 1, wind: 0 },
+    idle:      { v: [57, 57, 69, 69, 76], cut: 900, quiet: 1, bell: [57], each: 24, wind: 0, ting: 16 }
+  };
+  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+
+  const music = (function () {
+    let ac = null, on = true, out, pad, lp, room, sub, windG, windF, vowel, dry, rim, rimG, chantG, chantO, voices = [], m = MOODS.stars, next = 0, ringAt = 0, hornAt = 0, tingAt = 0, pulse = 0, turnAt = 0, turn = 0, tick = 0;
+    const set = (p, v, t) => p.setTargetAtTime(v, ac.currentTime, t);
+    const gain = (v, to) => { const g = ac.createGain(); g.gain.value = v; if (to) g.connect(to); return g; };
+    function noise(sec) {
+      const b = ac.createBuffer(1, ac.sampleRate * sec, ac.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      return b;
+    }
+    function build() {
+      const limit = ac.createDynamicsCompressor();
+      limit.threshold.value = -14; limit.ratio.value = 8;
+      limit.connect(ac.destination);
+      out = gain(0, limit);
+      /* a large dark room, made of decaying noise */
+      room = ac.createConvolver();
+      const len = ac.sampleRate * 5, ir = ac.createBuffer(2, len, ac.sampleRate);
+      for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let l = 0; for (let i = 0; i < len; i++) { const k = i / len; l += ((Math.random() * 2 - 1) - l) * (.55 - .45 * k); d[i] = l * Math.pow(1 - k, 2.6); } }
+      room.buffer = ir;
+      const wet = gain(.9, out); room.connect(wet);
+      dry = gain(.55, out);
+      lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 200; lp.Q.value = .8;
+      vowel = ac.createBiquadFilter(); vowel.type = 'peaking'; vowel.frequency.value = 640; vowel.Q.value = 4; vowel.gain.value = 0;
+      pad = gain(.34); lp.connect(vowel); vowel.connect(pad); pad.connect(dry); pad.connect(room);
+      for (let i = 0; i < 5; i++) {
+        const g = gain(i ? .15 : .22, lp), a = ac.createOscillator(), b = ac.createOscillator(), c = ac.createOscillator(), cg = gain(0, g);
+        a.type = 'sawtooth'; b.type = 'triangle'; c.type = 'sine';
+        a.detune.value = -6 - i; b.detune.value = 6 + i;
+        a.connect(g); b.connect(g); c.connect(cg);
+        const slow = ac.createOscillator(), sg = gain(.05, g.gain);
+        slow.frequency.value = .05 + i * .023; slow.connect(sg); slow.start();
+        [a, b, c].forEach(o => { o.frequency.value = hz(38); o.start(); });
+        voices.push({ a, b, c, cg });
+      }
+      const so = ac.createOscillator(); so.frequency.value = 38; sub = gain(0, dry); so.connect(sub); so.start();
+      const air = ac.createBufferSource(); air.buffer = noise(4); air.loop = true;
+      windF = ac.createBiquadFilter(); windF.type = 'bandpass'; windF.frequency.value = 380; windF.Q.value = 1.6;
+      windG = gain(0, dry); windG.connect(room); air.connect(windF); windF.connect(windG); air.start();
+      /* the rim of a bowl, waiting to be rubbed */
+      rimG = gain(0, room); rimG.connect(dry);
+      rim = [[1, 0, .6], [1, 1.3, .6], [2.71, 0, .22], [2.71, 2.1, .2]].map(([k, off, v]) => { const o = ac.createOscillator(); o.connect(gain(v, rimG)); o.start(); return { o, k, off }; });
+      /* a few low voices, far down in the throat */
+      chantG = gain(0, room); chantG.connect(gain(.5, dry));
+      const mouths = [[260, 7, 1], [620, 9, .7], [1250, 14, .5]].map(([f, q, v], i) => {
+        const b = ac.createBiquadFilter(), l = ac.createOscillator(), lg = gain(f * .22, b.frequency);
+        b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; b.connect(gain(v, chantG));
+        l.frequency.value = .07 + i * .045; l.connect(lg); l.start();
+        return b;
+      });
+      chantO = [-9, 0, 7].map(c => { const o = ac.createOscillator(); o.type = 'sawtooth'; o.detune.value = c; mouths.forEach(b => o.connect(b)); o.start(); return o; });
+      apply();
+    }
+    function chord(v, t) { voices.forEach((o, i) => { const f = hz(v[i]); set(o.a.frequency, f, t); set(o.b.frequency, f, t); set(o.c.frequency, f * 2, t); }); }
+    function apply() {
+      if (!ac || !out) return;
+      chord(m.v, .9);
+      set(lp.frequency, m.cut, 1.4);
+      set(pad.gain, m.quiet ? .06 : .34, 1.2);
+      set(vowel.gain, m.vowel ? 13 : 0, 1);
+      set(sub.gain, m.sub ? .20 : .05, 1);
+      voices.forEach(o => set(o.cg.gain, m.organ ? 1.1 : 0, 1));
+      set(chantG.gain, (m.chant || 0) * 1.5, 2.2);
+      const root = m.v[0] > 38 ? m.v[0] - 12 : m.v[0];
+      chantO.forEach(o => set(o.frequency, hz(root), .6));
+      const t = ac.currentTime;
+      next = t + 3 + Math.random() * m.each * .5; ringAt = t + 1.5; hornAt = t + 2.5; tingAt = t + (m.quiet ? 3 : 6); turnAt = ac.currentTime + 7; turn = 0;
+    }
+    function strike(f, type, len, vol, to) {
+      const t = ac.currentTime + .01, o = ac.createOscillator(), g = gain(0, to || room);
+      o.type = type; o.frequency.value = f;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+      o.connect(g); o.start(t); o.stop(t + len + .05);
+      return o;
+    }
+    /* struck metal: every overtone is a pair that disagrees slightly, so it shimmers as it dies */
+    function metal(f, vol, len, parts, soft) {
+      const t = ac.currentTime + .01;
+      for (const [k, v, l, beat] of parts) {
+        if (f * k > 12000) continue;
+        const g = gain(0, room), d = gain(.5, dry); g.connect(d);
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * v, t + soft); g.gain.setTargetAtTime(0, t + soft, len * l / 4);
+        for (const off of [0, beat]) { const o = ac.createOscillator(); o.frequency.value = f * k + off; o.connect(g); o.start(t); o.stop(t + len * l * 1.6); }
+      }
+    }
+    const bowl = (n, vol) => metal(hz(n), vol, 13 - n * .08, [[1, .5, 1, .8], [2.71, .30, .62, 1.7], [5.15, .13, .34, 2.6], [8.2, .05, .16, 4]], n < 52 ? .03 : .012);
+    const tingsha = vol => metal(2150 + Math.random() * 90, vol, 7, [[1, .5, 1, 6.5], [2.61, .16, .5, 9], [4.3, .05, .25, 13]], .003);
+    function chimes(notes, vol) {
+      let at = 0;
+      for (let i = 0, n = 2 + Math.random() * 5 | 0; i < n; i++) {
+        const f = hz(notes[Math.random() * notes.length | 0]), v = vol * (.4 + Math.random() * .6);
+        setTimeout(() => { if (on && ac.state === 'running') metal(f, v, 3.2, [[1, .5, 1, 1.1], [2.76, .18, .45, 2], [5.4, .06, .2, 3]], .003); }, at * 1000);
+        at += .06 + Math.random() * .32;
+      }
+    }
+    /* two long horns, never quite agreeing, from the other side of the valley */
+    function horns(n, vol) {
+      const t = ac.currentTime, len = 6 + Math.random() * 2;
+      [[0, 0], [.35, 14]].forEach(([wait, cents]) => {
+        const o = ac.createOscillator(), f = ac.createBiquadFilter(), g = gain(0, room), T = t + wait;
+        g.connect(dry); o.type = 'sawtooth'; o.detune.value = cents; f.type = 'lowpass'; f.Q.value = 2;
+        o.frequency.setValueAtTime(hz(n) * .94, T); o.frequency.exponentialRampToValueAtTime(hz(n), T + 1.1); o.frequency.setValueAtTime(hz(n), T + len * .75); o.frequency.exponentialRampToValueAtTime(hz(n) * .955, T + len);
+        f.frequency.setValueAtTime(90, T); f.frequency.linearRampToValueAtTime(560, T + len * .45); f.frequency.linearRampToValueAtTime(110, T + len);
+        g.gain.setValueAtTime(0, T); g.gain.linearRampToValueAtTime(vol, T + 1.6); g.gain.setValueAtTime(vol, T + len * .7); g.gain.linearRampToValueAtTime(0, T + len);
+        o.connect(f); f.connect(g); o.start(T); o.stop(T + len + .1);
+      });
+    }
+    function hiss(len, vol, f0, f1) {
+      const t = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = gain(0, dry);
+      s.buffer = hiss.b || (hiss.b = noise(2)); f.type = 'bandpass'; f.Q.value = .9;
+      f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + len);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(.12, len * .2)); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+      s.connect(f); f.connect(g); g.connect(room); s.start(t, Math.random()); s.stop(t + len + .05);
+    }
+    const label = () => { const b = $('_sound'); b.textContent = on ? 'sound' : 'silence'; b.setAttribute('aria-pressed', on); };
+    function wake() {
+      if (!on) return;
+      if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = new A(); build(); }
+      if (ac.state === 'suspended') ac.resume();
+      set(out.gain, .62, 1.6);
+    }
+    /* browsers hold sound back until the page is touched; arriving from the index counts */
+    ['pointerdown', 'pointerup', 'touchend', 'keydown'].forEach(e => addEventListener(e, ev => { if (!(ev.target.closest && ev.target.closest('#_sound'))) wake(); }));
+    $('_sound').addEventListener('click', () => {
+      if (on && ac && ac.state === 'running') { on = false; set(out.gain, 0, .25); } else { on = true; wake(); }
+      label();
+    });
+    document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : on && ac.resume(); });
+    label();
+    return {
+      start: wake,
+      level: () => ac && ac.state,
+      tap: f => ac && f(ac, out),
+      mood(tag, feels) {
+        m = Object.assign({}, MOODS[tag], ...feels.map(f => f.music)); apply();
+        if (ac && on && ac.state === 'running' && !m.blip) m.quiet ? tingsha(.13) : bowl(m.v[1] < 46 ? m.v[1] + 12 : m.v[1], .34);   /* each place is entered on a bowl */
+      },
+      burn() { if (ac && on) { hiss(1.9, .5, 300, 2600); bowl(m.v[0] + 12, .30); } },
+      frame() {
+        if (!ac || !on || ac.state !== 'running') return;
+        const t = ac.currentTime;
+        if (t > tick) {
+          tick = t + .08;
+          const g = m.wind * (.55 + .45 * Math.sin(now * .9) * Math.sin(now * .37 + 1)) * (1 + flame.gust);
+          set(windG.gain, g * .5, .15); set(windF.frequency, 260 + 420 * m.wind + 260 * Math.sin(now * .7) * m.wind, .2);
+          const rub = hz(m.v[1] < 46 ? m.v[1] + 12 : m.v[1]);
+          set(rimG.gain, Math.pow(flame.hold, 1.4) * .26, flame.hold > .02 ? .09 : .7); rim.forEach(r => set(r.o.frequency, rub * r.k + r.off, .05));
+          /* the candle itself */
+          if (Math.random() < .16 * clamp(flame.power, 0, 1) + flame.hold * .5) hiss(.02 + Math.random() * .03, .05 + Math.random() * .10, 2600 + Math.random() * 3000, 1800);
+        }
+        if (m.bell && m.bell.length && t > next) {
+          next = t + m.each * (m.blip ? 1 : .5 + Math.random());
+          const f = hz(m.bell[Math.random() * m.bell.length | 0]);
+          if (m.blip) { if (Math.random() < .6) strike(f, 'square', .07, .018); }
+          else bowl(m.bell[Math.random() * m.bell.length | 0], .17 + Math.random() * .09);
+        }
+        if (m.chimes && t > ringAt) { ringAt = t + m.every * (.5 + Math.random()); chimes(m.chimes, .10); }
+        if (m.horns && t > hornAt) { hornAt = t + m.horns * (.8 + Math.random() * .5); horns(m.v[0] < 34 ? m.v[0] + 12 : m.v[0], .20); }
+        if (m.ting && t > tingAt) { tingAt = t + m.ting * (.7 + Math.random() * .6); tingsha(.10); }
+        if (m.heart && t > pulse) { pulse = t + 1.85; [0, .27].forEach((d, i) => setTimeout(() => { if (ac.state === 'running') strike(i ? 44 : 52, 'sine', .38, .7, dry); }, d * 1000)); }
+        if (m.turn && t > turnAt) { turnAt = t + 7.5; turn = (turn + 1) % m.turn.length; chord(m.turn[turn], .35); }
+      }
+    };
+  })();
+
+  /* ------------------------------------------------------------------ begin */
+  function resize() {
+    W = innerWidth; H = innerHeight; DPR = Math.min(devicePixelRatio || 1, 2);
+    ink.width = Math.round(W * DPR); ink.height = Math.round(H * DPR);
+    const g = $('_world'); g.width = Math.round(W * scale); g.height = Math.round(H * scale);
+    paint.c.width = W >> 1; paint.c.height = H >> 1;
+    FS = parseFloat(getComputedStyle(document.body).fontSize);
+    if (here && section) lay(false);
+  }
+  let last = 0, slow = 0, coarse = 0;
+  function frame(ts) {
+    const raw = (ts - last) / 1000, dt = clamp(raw || 0, 0, .05);
+    last = ts;
+    /* a struggling machine gets a coarser world, never a slower candle. if that does
+       not help, it is the screen that is slow (saving battery, say): give most of it back */
+    slow = mix(slow, raw > .024 && raw < .2 ? 1 : 0, .02);
+    if (slow > .7 && coarse < 2) { scale = coarse++ ? .7 : .45; slow = 0; const g = $('_world'); g.width = Math.round(W * scale); g.height = Math.round(H * scale); }
+    step(dt);
+    ground();
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    stroke(dt);
+    candle(false);
+    words();
+    candle(true);
+    music.frame();
+    requestAnimationFrame(frame);
+  }
+  root.classList.add('live');
+  resize();
+  flame.x = flame.tx = Math.max(W * .5 - FS * 9, FS * 3); flame.y = flame.ty = H * .52;
+  let timer; addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(resize, 120); });
+  if (navigator.userActivation && navigator.userActivation.hasBeenActive) music.start(); else { try { music.start(); } catch (e) { /* later, then */ } }
+  show(idOf(location.hash)).then(() => requestAnimationFrame(ts => { last = ts; frame(ts); }));
+})();
+
+</script>
+</body>
+</html>

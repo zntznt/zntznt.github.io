@@ -1,0 +1,540 @@
+<tw-storydata name="Question" startnode="1" creator="Twine" creator-version="2.3.13" ifid="B5C9B4E0-5D30-4745-833D-95C41E2175D4" zoom="0.6" format="Candle" format-version="1.0.0" options="" hidden><style role="stylesheet" id="twine-user-stylesheet" type="text/twine-css">
+@import url('https://fonts.googleapis.com/css2?family=Gloria+Hallelujah&family=Josefin+Sans&family=Libre+Barcode+39+Text&family=Marcellus&family=New+Rocker&family=VT323&display=swap'); 
+body, tw-story {
+	font-family: 'Josefin Sans', sans-serif;
+	font-size: 100%;
+  	background-color: #000000;
+	color: #ffffff;
+	font-size: 1.5em;
+  	background-attachment: fixed;
+}
+tw-sidebar {display: none;}
+tw-link, .enchantment-link {
+	color: #4169E1;
+	text-decoration: none;
+}
+tw-passage {
+    max-width: 55em;
+    margin: 0 auto 0 auto;
+}
+.enchantment-link, tw-link, a {
+	color: #ffce00;
+	font-weight: normal;
+}
+.enchantment-link:visited, tw-link:visited, .enchantment-link.visited, tw-link.visited, a:visited {
+	color: #c4342d;
+  	font-weight: normal;
+}
+.enchantment-link:hover, tw-link:hover, a:hover {
+	color: #ffaa00; 
+  	font-weight: normal;
+}
+/*
+@media only screen and (min-width: 401px) and (max-width: 960px) {
+  tw-story {
+	  font-size: 3em;
+	  width: 100%;
+	  margin: 0 auto 0 auto;
+	  padding: 20% 10%;
+  }
+
+  tw-passage {
+	  width: 100%;
+  }  
+
+}	
+@media only screen and (max-device-width: 480px) {
+  tw-story {
+	  font-size: 3em;
+	  width: 100%;
+	  max-width: 95%;
+	  margin: 0 auto 0 auto;
+	  padding: 20% 5%;
+  }
+  tw-passage {
+	  width: 100%;
+  }  
+}
+*/
+tw-story[tags="memory"] {
+	font-family: 'Gloria Hallelujah', cursive;
+  	/* memory: soft warm bokeh — layered radials with a faint conic shimmer drifting through */
+  	background-image:
+  		radial-gradient(circle at 18% 22%, rgba(255, 228, 181, 0.75), transparent 40%),
+  		radial-gradient(circle at 82% 28%, rgba(255, 206, 214, 0.55), transparent 45%),
+  		radial-gradient(circle at 60% 85%, rgba(210, 232, 220, 0.6), transparent 50%),
+  		radial-gradient(circle at 38% 58%, rgba(255, 240, 200, 0.45), transparent 60%),
+  		conic-gradient(from 210deg at 50% 50%, rgba(255, 220, 190, 0.18), rgba(245, 235, 200, 0) 40%, rgba(230, 210, 230, 0.18) 70%, rgba(255, 220, 190, 0) 100%);
+  	background-attachment: fixed;
+	background-color: #f7f2c6;
+	color: #425055;
+}
+tw-story[tags="dirt"] {
+	font-family: 'New Rocker', cursive;
+    /* dirt: mottled earth — repeating-radial speckle and a conic clod of shadow over warm radials */
+    background-image:
+    	radial-gradient(circle at 20% 22%, rgba(120, 85, 50, 0.6), transparent 40%),
+    	radial-gradient(circle at 75% 65%, rgba(54, 38, 22, 0.7), transparent 45%),
+    	repeating-radial-gradient(circle at 40% 40%, rgba(70, 50, 30, 0.15) 0, rgba(70, 50, 30, 0.15) 8px, transparent 8px, transparent 22px),
+    	conic-gradient(from 90deg at 30% 70%, rgba(90, 65, 38, 0.3), rgba(60, 42, 25, 0.1) 50%, rgba(110, 80, 48, 0.3));
+    background-attachment: fixed;
+	background-color: #7a5a38;
+	color: #dfdac7;
+}
+[tags="idle"] {
+	font-family: 'Libre Barcode 39 Text', cursive;
+	background-color: #000000;
+	color: #ffffff;
+}
+tw-story[tags="stars"] {
+ 	/* stars: a hand-scattered starfield (many tiny radials) under a conic galactic haze */
+ 	background-image:
+ 		radial-gradient(1px 1px at 12% 22%, #ffffff, transparent),
+ 		radial-gradient(1px 1px at 28% 67%, rgba(255, 255, 255, 0.8), transparent),
+ 		radial-gradient(2px 2px at 45% 15%, #ffffff, transparent),
+ 		radial-gradient(1px 1px at 62% 48%, rgba(255, 255, 255, 0.7), transparent),
+ 		radial-gradient(1px 1px at 78% 33%, #ffffff, transparent),
+ 		radial-gradient(2px 2px at 88% 72%, rgba(255, 255, 255, 0.9), transparent),
+ 		radial-gradient(1px 1px at 55% 82%, rgba(255, 255, 255, 0.6), transparent),
+ 		radial-gradient(1px 1px at 35% 40%, #ffffff, transparent),
+ 		radial-gradient(1.5px 1.5px at 8% 80%, #ffffff, transparent),
+ 		radial-gradient(1px 1px at 92% 12%, rgba(255, 255, 255, 0.7), transparent),
+ 		conic-gradient(from 200deg at 70% 30%, rgba(70, 90, 160, 0.25), transparent 30%, rgba(120, 70, 140, 0.2) 60%, transparent),
+ 		radial-gradient(ellipse at 50% 50%, rgba(20, 28, 60, 0.5), #04060f 80%);
+ 	background-attachment: fixed;
+	background-color: #04060f;
+}
+tw-story[tags="universe"] {
+ 	/* universe: a conic nebula swirl with a bright stellar core, edges drowned in void */
+ 	background-image:
+ 		conic-gradient(from 120deg at 40% 45%, rgba(150, 60, 200, 0.5), rgba(40, 90, 200, 0.4) 25%, rgba(220, 90, 160, 0.35) 50%, rgba(60, 40, 160, 0.45) 75%, rgba(150, 60, 200, 0.5)),
+ 		radial-gradient(circle at 60% 40%, rgba(255, 240, 210, 0.65), transparent 12%),
+ 		radial-gradient(circle at 30% 70%, rgba(120, 40, 180, 0.4), transparent 45%),
+ 		radial-gradient(ellipse at 50% 50%, transparent 30%, #05030f 85%);
+ 	background-attachment: fixed;
+	background-color: #05030f;
+}
+tw-story[tags="crossroad"] {
+ 	/* crossroad: conic wedges fanning up from a single point — diverging paths, lit at the fork */
+ 	background-image:
+ 		conic-gradient(from 180deg at 50% 100%, rgba(200, 180, 130, 0.18) 0deg, transparent 20deg, transparent 60deg, rgba(200, 180, 130, 0.14) 80deg, transparent 100deg, transparent 140deg, rgba(200, 180, 130, 0.18) 160deg, transparent 180deg),
+ 		radial-gradient(circle at 50% 100%, rgba(230, 210, 160, 0.4), transparent 40%),
+ 		radial-gradient(ellipse at 50% 30%, rgba(30, 30, 40, 0.6), #0e0e14 90%);
+ 	background-attachment: fixed;
+	background-color: #0e0e14;
+}
+tw-story[tags="blood"] {
+ 	/* blood: repeating-radial ripples spreading from a wound, sinking into near-black */
+ 	background-image:
+ 		repeating-radial-gradient(circle at 50% 42%, rgba(120, 18, 18, 0.4) 0, rgba(120, 18, 18, 0.4) 2px, transparent 2px, transparent 40px),
+ 		radial-gradient(circle at 50% 42%, rgba(150, 24, 24, 0.6), transparent 55%),
+ 		radial-gradient(circle at 20% 85%, rgba(70, 6, 6, 0.6), transparent 45%),
+ 		radial-gradient(ellipse at 50% 50%, transparent 20%, #0a0202 85%);
+ 	background-attachment: fixed;
+	background-color: #150404;
+	color: #edece6;
+}
+tw-story[tags="power"] {
+ 	/* power: a repeating-conic sunburst of rays firing from a hot core */
+ 	background-image:
+ 		repeating-conic-gradient(from 0deg at 50% 45%, rgba(90, 190, 255, 0.35) 0deg, rgba(90, 190, 255, 0.35) 4deg, transparent 4deg, transparent 14deg),
+ 		radial-gradient(circle at 50% 45%, rgba(255, 230, 120, 0.5), transparent 35%),
+ 		radial-gradient(circle at 50% 45%, rgba(120, 220, 255, 0.4), transparent 55%),
+ 		radial-gradient(ellipse at 50% 50%, transparent 25%, #060a14 88%);
+ 	background-attachment: fixed;
+	background-color: #060a14;
+	color: #edece6;
+}
+tw-story[tags="over"] {
+ 	/* over: a vignette closing in from all sides, one last ember glowing at the bottom */
+ 	background-image:
+ 		radial-gradient(ellipse at 50% 115%, rgba(190, 95, 45, 0.45), transparent 45%),
+ 		radial-gradient(circle at 50% 100%, rgba(120, 50, 30, 0.35), transparent 40%),
+ 		radial-gradient(ellipse at 50% 50%, transparent 0%, transparent 25%, rgba(0, 0, 0, 0.85) 75%);
+ 	background-attachment: fixed;
+	background-color: #050404;
+}
+tw-story[tags="rot"] {
+ 	/* rot: two repeating-radial spore fields at different scales, sickly green over decay */
+ 	background-image:
+ 		repeating-radial-gradient(circle at 30% 35%, rgba(90, 110, 40, 0.18) 0, rgba(90, 110, 40, 0.18) 6px, transparent 6px, transparent 26px),
+ 		repeating-radial-gradient(circle at 70% 65%, rgba(70, 80, 30, 0.16) 0, rgba(70, 80, 30, 0.16) 10px, transparent 10px, transparent 34px),
+ 		radial-gradient(circle at 55% 45%, rgba(110, 90, 50, 0.35), transparent 40%),
+ 		radial-gradient(ellipse at 50% 50%, transparent 30%, #080a06 88%);
+ 	background-attachment: fixed;
+	background-color: #0d100a;
+}
+tw-story[tags="crowd"] {
+ 	/* crowd: a row of faceless heads rising along the bottom, faint vertical bodies behind */
+ 	background-image:
+ 		radial-gradient(circle at 15% 105%, rgba(60, 60, 80, 0.55), transparent 16%),
+ 		radial-gradient(circle at 32% 108%, rgba(50, 50, 70, 0.55), transparent 14%),
+ 		radial-gradient(circle at 50% 104%, rgba(68, 68, 88, 0.55), transparent 18%),
+ 		radial-gradient(circle at 68% 108%, rgba(48, 48, 68, 0.55), transparent 14%),
+ 		radial-gradient(circle at 85% 105%, rgba(58, 58, 78, 0.55), transparent 16%),
+ 		repeating-linear-gradient(90deg, transparent 0, transparent 38px, rgba(40, 40, 55, 0.12) 38px, rgba(40, 40, 55, 0.12) 40px),
+ 		radial-gradient(ellipse at 50% 30%, rgba(28, 28, 38, 0.5), #0c0c10 90%);
+ 	background-attachment: fixed;
+	background-color: #0c0c10;
+}
+tw-story[tags="create"] {
+ 	/* create: a full-spectrum conic burst with a white-hot center — pure generative energy */
+ 	background-image:
+ 		conic-gradient(from 0deg at 50% 50%, rgba(255, 100, 150, 0.5), rgba(255, 200, 80, 0.5) 20%, rgba(120, 255, 140, 0.5) 40%, rgba(80, 200, 255, 0.5) 60%, rgba(180, 120, 255, 0.5) 80%, rgba(255, 100, 150, 0.5)),
+ 		radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.4), transparent 20%),
+ 		radial-gradient(ellipse at 50% 50%, transparent 35%, #0a0612 90%);
+ 	background-attachment: fixed;
+	background-color: #0a0612;
+}
+tw-story[tags="data"] {
+ 	/* data: CRT scanlines plus a faint terminal grid, green phosphor glow bleeding from the top */
+ 	background-image:
+ 		repeating-linear-gradient(0deg, rgba(0, 40, 0, 0.3) 0, rgba(0, 40, 0, 0.3) 1px, transparent 1px, transparent 4px),
+ 		repeating-linear-gradient(90deg, rgba(0, 60, 0, 0.12) 0, rgba(0, 60, 0, 0.12) 1px, transparent 1px, transparent 28px),
+ 		radial-gradient(ellipse at 50% 25%, rgba(40, 180, 30, 0.3), transparent 55%),
+ 		radial-gradient(ellipse at 50% 50%, transparent 40%, #020602 90%);
+ 	background-attachment: fixed;
+	background-color: #020602;
+ 	font-family: 'VT323', monospace;
+	color: #63b521;
+}
+tw-story[tags="cathedral"] {
+ 	/* cathedral: repeating-conic god-rays slanting down from a high window, warm light above */
+ 	background-image:
+ 		repeating-conic-gradient(from 250deg at 50% -10%, rgba(255, 228, 160, 0.10) 0deg, rgba(255, 228, 160, 0.10) 3deg, transparent 3deg, transparent 11deg),
+ 		radial-gradient(ellipse at 50% 0%, rgba(255, 220, 150, 0.5), transparent 45%),
+ 		radial-gradient(ellipse at 50% 50%, transparent 25%, #020207 88%);
+ 	background-attachment: fixed;
+	background-color: #05040a;
+ 	font-family: 'Marcellus', serif;
+}</style><script role="script" id="twine-user-script" type="text/twine-javascript"></script><tw-tag name="Bag" color="red"></tw-tag>,<tw-tag name="blood" color="red"></tw-tag>,<tw-tag name="cathedral" color="yellow"></tw-tag>,<tw-tag name="create" color="yellow"></tw-tag>,<tw-tag name="crossroad" color="yellow"></tw-tag>,<tw-tag name="crowd" color="yellow"></tw-tag>,<tw-tag name="data" color="yellow"></tw-tag>,<tw-tag name="dirt" color="yellow"></tw-tag>,<tw-tag name="footer" color="purple"></tw-tag>,<tw-tag name="idle" color="yellow"></tw-tag>,<tw-tag name="memory" color="purple"></tw-tag>,<tw-tag name="over" color="yellow"></tw-tag>,<tw-tag name="power" color="red"></tw-tag>,<tw-tag name="rot" color="yellow"></tw-tag>,<tw-tag name="stars" color="yellow"></tw-tag>,<tw-tag name="universe" color="yellow"></tw-tag><tw-passagedata pid="1" name="Stars" tags="stars" position="2071,1311" size="100,100">A long stroke of stars paints the dark sky.
+Below, only a small candle illuminates the [[dirt]] in the ground.
+There is nothing here but [[you]].
+You tell yourself [[you have to keep moving.-&gt;Passage 1]]</tw-passagedata><tw-passagedata pid="2" name="Passage 1" tags="stars candle-80" position="1936,1400" size="100,100">You&#39;ve moved for what feels like hours, the candle is running out.
+You tell yourself [[you want to keep moving.-&gt;Passage 2]]
+Your legs feel heavy, but your soul is even heavier. [[You want to stop.-&gt;Stop 1]]
+You let your [[imagination]] fill in this dark embrace.</tw-passagedata><tw-passagedata pid="3" name="Passage 2" tags="stars dusk" position="1420,1303" size="100,100">At some point you thought that it was worthwhile to carry on with what&#39;s deemed worthy.
+You thought...
+By doing worthwhile things,
+By enduring worthwhile things,
+By [[suffering-&gt;Stop 1]] worthwhile things,
+You would become worthwhile yourself.
+Yet, [[you choose your own path.-&gt;Passage 3]]
+There is nothing but darkness here.</tw-passagedata><tw-passagedata pid="4" name="Stop 1" tags="tears candle-65" position="2085,1943" size="100,100">You sit down and bury your head between your legs.
+You curl into a ball.
+You start to...
+
+[[Cry]]
+[[Cry]] [[Cry]]
+[[Cry]] [[Cry]] [[Cry]]
+[[Cry]] [[Cry]] [[Cry]] [[Cry]]
+[[Cry]] [[Cry]] [[Cry]] [[Cry]] [[Cry]]
+[[Cry]] [[Cry]] [[Cry]] [[Cry]] [[Cry]] [[Cry]]
+[[Cry]] [[Cry]] [[Cry]] [[Cry]] [[Cry]] [[Cry]] [[Cry]]
+
+You settle [[down.-&gt;Question]]
+
+[[...-&gt;...]]</tw-passagedata><tw-passagedata pid="5" name="Cry" tags="tears" position="2625,1488" size="100,100">Nothing is sure.
+What is the point in trying.
+Just stay in the hole.
+[[Rot.]] [[Rot.]] [[Rot.]]
+Time is an avalanche of corpses rolling down.
+It never stops.
+It keeps going on.
+[[And on.]]
+[[And on.]]
+[[And on.]]
+[[And on.]]
+[[And on.]]
+[[And on.]]</tw-passagedata><tw-passagedata pid="6" name="Rot." tags="rot" position="2699,1626" size="100,100">The long dark settles in.
+A black shivering wind blows your life away.
+There is nothing else here.
+Not you, not anything else.
+It is [[over]].
+
+&lt;iframe width=&quot;100%&quot; height=&quot;300&quot; scrolling=&quot;no&quot; frameborder=&quot;no&quot; allow=&quot;autoplay&quot; src=&quot;https://w.soundcloud.com/player/?url=https%3A//api.soundcloud.com/tracks/524656941&amp;color=%23ff5500&amp;auto_play=false&amp;hide_related=false&amp;show_comments=true&amp;show_user=true&amp;show_reposts=false&amp;show_teaser=true&amp;visual=true&quot;&gt;&lt;/iframe&gt;&lt;div style=&quot;font-size: 10px; color: #cccccc;line-break: anywhere;word-break: normal;overflow: hidden;white-space: nowrap;text-overflow: ellipsis; font-family: Interstate,Lucida Grande,Lucida Sans Unicode,Lucida Sans,Garuda,Verdana,Tahoma,sans-serif;font-weight: 100;&quot;&gt;&lt;a href=&quot;https://soundcloud.com/r0tkx5bqrizy&quot; title=&quot;MISA&quot; target=&quot;_blank&quot; style=&quot;color: #cccccc; text-decoration: none;&quot;&gt;MISA&lt;/a&gt; · &lt;a href=&quot;https://soundcloud.com/r0tkx5bqrizy/terror-mix-over-200-bpm&quot; title=&quot;TERROR mix over 200 bpm&quot; target=&quot;_blank&quot; style=&quot;color: #cccccc; text-decoration: none;&quot;&gt;TERROR mix over 200 bpm&lt;/a&gt;&lt;/div&gt;</tw-passagedata><tw-passagedata pid="7" name="And on." tags="candle-60" position="2766,1396" size="100,100">No matter how much you cry.
+No matter how much you think about it.
+It is never enough.
+The [[void]] is still there.
+You think you&#39;re filling it, but nothing ever gets rid of it.
+It always come back.
+That much is a guarantee.
+Still, [[you carry on.-&gt;Passage 2]]</tw-passagedata><tw-passagedata pid="8" name="over" tags="over" position="2931,1694" size="100,100">You expected this to be different.
+The images you had made in your head were sometimes very specific.
+This is not what the afterlife was supposed to look like.
+What are these things anyway?
+None of this makes any sense.
+We [[never]] thought about any of this.
+I [[never]] thought about any of this.
+==&gt;
+
+&lt;iframe style=&quot;border: 0; width: 350px; height: 470px;&quot; src=&quot;https://bandcamp.com/EmbeddedPlayer/album=3196745700/size=large/bgcol=333333/linkcol=e99708/tracklist=false/track=3068033213/transparent=true/&quot; seamless&gt;&lt;a href=&quot;http://purewrath.bandcamp.com/album/the-forlorn-soldier&quot;&gt;The Forlorn Soldier by Pure Wrath&lt;/a&gt;&lt;/iframe&gt;</tw-passagedata><tw-passagedata pid="9" name="Question" tags="cathedral" position="2085,2090" size="100,100">There might not really be a point to any of this.
+Is it reason enough to stop?
+Why do we need reasons?
+Do we need someone who makes them?
+What stops us from making our own?
+What is worth?
+Who decides what is worthwhile?
+What do we even [[want]]?
+Why do we even want?
+Why do we [[live?-&gt;Live]]
+
+&lt;iframe width=&quot;100%&quot; height=&quot;166&quot; scrolling=&quot;no&quot; frameborder=&quot;no&quot; src=&quot;https://w.soundcloud.com/player/?url=https%3A//api.soundcloud.com/tracks/187682875&quot;&gt;&lt;/iframe&gt;</tw-passagedata><tw-passagedata pid="10" name="Live" tags="candle-80" position="2088,2413" size="100,100">Sometime in the past you figured that life would be different now.
+Somehow, for whatever reason, you thought you&#39;d be a different person from what you were back then.
+Why are you so surprised you&#39;re still the same person?
+You&#39;re stuck in your own skin for the rest of your life.
+There is no point in trying to [[escape]] the obvious.</tw-passagedata><tw-passagedata pid="11" name="never" tags="crowd" position="2843,1956" size="100,100">We were not built to perceive reality.
+Have you ever thought about that?
+We were built to survive.
+Somewhere along those lines, we thought it was important that we understood each other.
+We do struggle a lot with it.
+We do suffer a lot because of it.
+We came to understand that a thing like reality exists because we are so misunderstood.
+Do you think that we would know of reality if we always understood each other?
+What would be the point of it?
+Logic, reality, these things are a product of our desire to be understood.
+No matter how much we try to cover it.
+No matter how much we try to deny it.
+[[We want to be understood.-&gt;understood]]</tw-passagedata><tw-passagedata pid="12" name="Passage 3" tags="stars first-light" position="1300,1583" size="100,100">After being burdened for so long, the soul starts to desire something of its own.
+You no longer appreciated the burdens of what&#39;s worthwhile.
+You want to [[create]] that worth for yourself.
+You have that much [[power]].
+You take a long look at the established world and see in it one of many shapes.
+You face it defiantly and yell: &quot;I will choose what I am by myself!&quot;
+The weight of the world feels lighter now. [[You are free to go where you please-&gt;Passage 4]].</tw-passagedata><tw-passagedata pid="13" name="Passage 4" tags="stars dawn" position="1940,1583" size="100,100">In your mind, a million strokes paint the crevices of your [[imagination]] .
+You wonder at the possibilities.
+You choose to create a world of your own.
+Worth is no longer an issue.
+Your own choices are all that matters.
+Even if reality goes on, you have become the master of your own existence.
+
+You are truly free.</tw-passagedata><tw-passagedata pid="14" name="understood" tags="" position="2794,1761" size="100,100">I really do wonder if there is a real reason to be understood these days.
+Most of us have our needs basically covered.
+Most of us have a roof under our heads.
+Most of us can get fed.
+Most of us are safe.
+Still, we ourselves create chaos.
+For some reason even if we can have our needs fulfilled, there will be people who will put our roofs, food and safety at risk.
+Hasn&#39;t it struck you as strange, that the people who have the most are the ones that are the most hungry for [[power]]? Isn&#39;t it also very tragic how it can destroy people who gain too much of it, too soon?
+It is never enough.
+If we cannot control ourselves we only devour ourselves.
+We all have to [[go on.-&gt;And on.]]</tw-passagedata><tw-passagedata pid="15" name="create" tags="create" position="1095,1438" size="100,100">Have you ever wondered why some people get a measure of the world faster than others?
+What is that measure anyways?
+Does it resemble our own?
+The circumstances in which we are all brought up shape how we see the world.
+It has nothing to do with what&#39;s real or not.
+Some people...
+They think they see [[reality-&gt;never]], but they only see the world they have created.
+We all create our own world.
+There is no [[escaping-&gt;Passage 3]] it.
+
+&lt;iframe width=&quot;100%&quot; height=&quot;300&quot; scrolling=&quot;no&quot; frameborder=&quot;no&quot; allow=&quot;autoplay&quot; src=&quot;https://w.soundcloud.com/player/?url=https%3A//api.soundcloud.com/tracks/769245742&amp;color=%23ff5500&amp;auto_play=false&amp;hide_related=false&amp;show_comments=true&amp;show_user=true&amp;show_reposts=false&amp;show_teaser=true&amp;visual=true&quot;&gt;&lt;/iframe&gt;&lt;div style=&quot;font-size: 10px; color: #cccccc;line-break: anywhere;word-break: normal;overflow: hidden;white-space: nowrap;text-overflow: ellipsis; font-family: Interstate,Lucida Grande,Lucida Sans Unicode,Lucida Sans,Garuda,Verdana,Tahoma,sans-serif;font-weight: 100;&quot;&gt;&lt;a href=&quot;https://soundcloud.com/teki-latex&quot; title=&quot;TEKI LATEX&quot; target=&quot;_blank&quot; style=&quot;color: #cccccc; text-decoration: none;&quot;&gt;TEKI LATEX&lt;/a&gt; · &lt;a href=&quot;https://soundcloud.com/teki-latex/tekiandnicksmixtapequestadventure&quot; title=&quot;Teki Latex &amp;amp; Nick Dwyer - TEKI AND NICK&amp;#x27;S MIXTAPE QUEST ADVENTURE&quot; target=&quot;_blank&quot; style=&quot;color: #cccccc; text-decoration: none;&quot;&gt;Teki Latex &amp;amp; Nick Dwyer - TEKI AND NICK&amp;#x27;S MIXTAPE QUEST ADVENTURE&lt;/a&gt;&lt;/div&gt;</tw-passagedata><tw-passagedata pid="16" name="..." tags="idle" position="1923,2090" size="100,100">[[Stillness]]
+
+[[Defiance-&gt;Passage 2]]
+
+[[Bird]]</tw-passagedata><tw-passagedata pid="17" name="Stillness" tags="idle" position="1995,2263" size="100,100">&lt;iframe style=&quot;border: 0; width: 350px; height: 350px;&quot; src=&quot;https://bandcamp.com/EmbeddedPlayer/album=2342692774/size=large/bgcol=333333/linkcol=e99708/minimal=true/transparent=true/&quot; seamless&gt;&lt;a href=&quot;http://heimatderkatastrophe.bandcamp.com/album/hdk-43-perils-in-the-slums-scenario-2-the-corrupt-magicians&quot;&gt;HDK 43 † Perils in the slums scenario 2: the corrupt magicians by BASIC DUNGEON&lt;/a&gt;&lt;/iframe&gt;
+
+The 
+
+long
+
+[[wait.]]
+
+It
+
+draws
+
+on.
+
+It
+
+never,
+
+ever
+
+stops.</tw-passagedata><tw-passagedata pid="18" name="wait." tags="" position="1745,2236" size="100,100">You want so much.
+Yet you do so little.
+You&#39;re afraid of losing,
+But at the same time you have gained [[nothing]].
+
+It frustrates you to be so [[powerless-&gt;power]]</tw-passagedata><tw-passagedata pid="19" name="nothing" tags="candle-70" position="2086,2553" size="100,100">It does not matter how much you feel it.
+It does not matter how much you want it.
+It does not matter how much you suffer it.
+It does not matter how much you have waited for it.
+It does not matter if you live for it.
+It does not matter if you die for it.
+All that matters is what you do with it.
+That is all that matters.
+Without doing, there is nothingness.
+What we are and what we do are different things because we can change how we think about ourselves and the world, but we cannot change what we are in reality.
+We are bound to this vessel.
+This vessel contains our soul.
+It is ours to command, but it is only from it where we can receive any sustenance.
+If it does not do, we do not exist.
+We can [[never]], ever [[escape]] this.</tw-passagedata><tw-passagedata pid="20" name="imagination" tags="crossroad" position="2565,2276" size="100,100">You are at a crossroads. There are three different directions you can go.
+You can go [[left]]
+You can go [[right]]
+You can go [[down]]
+You can go [[back-&gt;Stars]]</tw-passagedata><tw-passagedata pid="21" name="escape" tags="hope" position="1543,2466" size="100,100">But...
+We are always free to [[be-&gt;Passage 4]].
+To [[be-&gt;Passage 4]] is all we can [[be-&gt;Passage 4]].</tw-passagedata><tw-passagedata pid="22" name="power" tags="power" position="1791,1926" size="100,100">&lt;audio controls autoplay&gt;&lt;source src=&quot;https://upload.wikimedia.org/wikipedia/commons/8/80/Walther_concerto_b_03.Ogg&quot;&gt;&lt;/audio&gt;
+On high-school I had this idea of a story called &quot;The Anatomy of Power&quot;.
+It is about a kid who grew up in the slums, and whose mother named him &quot;King&quot;.
+She raises him to believe that he is truly a king, although it is not meant to be explained what that means exactly.
+I wanted whoever was reading to come to their own conclusions.
+What does it mean to be king?
+What does it even mean to be anything at all?
+Meaning is attached to value, and we anchor a lot of our values to the real world.
+We come to believe that our own meaning is derived from how much we can impact the real world.
+Is that really the case? It often is.
+Is it on truly meaningful ways? Who knows.
+
+I wanted the story to be set in a world where the sun died out and sources of light were incredibly sought-after. I wanted King to come with a solution to this problem for everyone and have humanity tear him apart because of his service to them, and him, in turn, turn them apart too.
+
+As a bit of comedic fun I wanted to make King lose one eye, because there is a saying in Spanish that goes: &quot;in a kingdom of blind people, the one-eyed man is king&quot;
+
+(link: &#39;Return.&#39;)[(goto: (history:)&#39;s last)]</tw-passagedata><tw-passagedata pid="23" name="left" tags="crossroad" position="2425,2394" size="100,100">The road to the left looks very simple indeed. Just a straight line. As a matter of fact, you can&#39;t even spot any irregularities at all in the terrain. The whole landscape is the same 100 meter stretch repeated ad-infinitum. Looks like this might be boring, do you still want to take it? the road to the [[right]] looks a lot more interesting.
+
+This might be a product of your own [[imagination]]</tw-passagedata><tw-passagedata pid="24" name="right" tags="crossroad" position="2719,2394" size="100,100">The path to the right looks very winding, full of twists and turns. In the distance you can spot some sharp cliffs and a mountain that rises above the clouds. This might be a difficult, long trip. Do you still want to take it? The road to the [[left]] looks much more straightforward.
+
+This might be a product of your own [[imagination]]</tw-passagedata><tw-passagedata pid="25" name="down" tags="dirt" position="2569,2577" size="100,100">You look down but there is nothing but the ground.
+The sign must be right.
+There&#39;s got to be something down there.
+
+You can [[dig]] or you can go [[left]] or [[right]]</tw-passagedata><tw-passagedata pid="26" name="dig" tags="dirt" position="2437,2574" size="100,100">You have nothing to dig with but your own hands.
+You [[use]] them.</tw-passagedata><tw-passagedata pid="27" name="use" tags="dirt" position="2570,2706" size="100,100">Many hours have passed.
+You are tired.
+The sign must be right.
+There&#39;s got to be something down.
+Why would it say down if there&#39;s nothing down?
+You&#39;re already too invested into this to go back.
+You are committed to this.
+What would it say about you if you quit?
+What would that make of you?
+You must [[keep digging]].
+The sign has to be right.</tw-passagedata><tw-passagedata pid="28" name="keep digging" tags="blood candle-60" position="2716,2573" size="100,100">&lt;audio loop autoplay&gt;&lt;source src=&quot;https://vignette.wikia.nocookie.net/yumenikki/images/a/a6/SYA_sfx.ogg/revision/latest?cb=20120116205122&quot; type=&quot;audio/ogg&quot;&gt;&lt;/audio&gt;
+&lt;span class=&quot;pulse-in&quot;&gt;|2&gt;[]
+|3&gt;[]
+|4&gt;[]
+|5&gt;[]
+|6&gt;[]
+|7&gt;[]
+|8&gt;[]
+|9&gt;[]
+
+(live: 2s)[(replace: ?2)+(t8n:&quot;dissolve&quot;)[Your hands are bloodied.]]
+(live: 5s)[(replace: ?3)+(t8n:&quot;dissolve&quot;)[Your body is too spent.]]
+(live: 8s)[(replace: ?4)+(t8n:&quot;dissolve&quot;)[It screams for you to stop, but you carry on anyways.]]
+(live: 11s)[(replace: ?5)+(t8n:&quot;dissolve&quot;)[You dig until you can see the white of your bones.]]
+(live: 14s)[(replace: ?6)+(t8n:&quot;dissolve&quot;)[Vultures fly over you.]]
+(live: 17s)[(replace: ?7)+(t8n:&quot;dissolve&quot;)[They see.]]
+(live: 20s)[(replace: ?8)+(t8n:&quot;dissolve&quot;)[They know.]]
+(live: 23s)[(replace: ?9)+(t8n:&quot;dissolve&quot;)[You are [[down]].]]&lt;/span&gt;</tw-passagedata><tw-passagedata pid="29" name="you" tags="universe" position="2083,1078" size="100,100">You look at [[yourself]].
+Whatever you are, you&#39;re [[alive]].
+That much is certain.
+What other conclusions you make about yourself?
+Is it not enough that you [[exist-&gt;Stars]]?
+
+Ever think about the fact that everything we&#39;ve ever known is stored on this dirt ball floating in space?
+I mean, you haven&#39;t left the stratosphere, or have you?
+So many years, so many people.
+Everything has touched the same dirt ball.
+You and [[me]] are not so different.
+Oh, but we&#39;re also so much apart.</tw-passagedata><tw-passagedata pid="30" name="yourself" tags="universe" position="2211,1150" size="100,100">Who are [[you]] anyways?
+Hey, there is something I sometimes wonder about.
+Why do you care so much about what others think about you?
+When you think about others, do you think that they think about this too, or do you care more about how they see you?
+Do you see them when you see them, or do you see your own reflection?
+What are others to you anyway?
+If others are you, what does it matter who you are?
+Does it matter?</tw-passagedata><tw-passagedata pid="31" name="alive" tags="universe" position="1950,1145" size="100,100">It certainly is pretty darn weird that we even exist.
+What are the chances anyway?
+The universe is so large we can&#39;t even properly wrap our heads around its vastness.
+Have you ever sat down to contemplate the universe in a realistic scale?
+It&#39;s freakishly huge.
+And yet here we are.
+Not only that!
+The circumstances behind life in our planet are so strange, I don&#39;t mean to say there&#39;s got to be an explanation, there certainly is a reason, I don&#39;t pretend to know it, but all things considered the odds of life happening at all is so low if you consider the rest of the universe.
+And yet here we are.
+But the weirdness doesn&#39;t end there.
+The course of evolution followed a path that created a being that was able of being &quot;intelligent&quot; to the degree of creating complex tools like the device you&#39;re reading this from.
+Even more!
+Before your conception, millions of eggs were discarded and somehow you were there at the right time, at the right moment.
+Pure chance!
+It is nothing but pure chance that we&#39;re here!
+The odds of being born at all are lower than winning the lottery, or all the lotteries!
+And yet, we&#39;re all so miserable sometimes.
+Some, even all the time.
+This whole thing is pretty darn weird.
+[[You&#39;re so weird.-&gt;you]]
+You&#39;re a complete anomaly at a universal scale.</tw-passagedata><tw-passagedata pid="32" name="dirt" tags="dirt" position="2280,1358" size="100,100">It&#39;s [[dirt-&gt;Stars]].
+Are you sure it&#39;s dirt?
+What makes you sure it&#39;s dirt?
+What if someone else said it&#39;s not dirt?
+What if someone you don&#39;t care about says it&#39;s not dirt?
+What if someone you care a lot about says it&#39;s not dirt?
+What if two million people said it&#39;s not dirt?
+What if the whole world says it&#39;s not dirt?
+You know it to be dirt, yet the sentiment is not shared.
+Are you right?
+Are they wrong?
+What is this dirt anyways?
+Where is it?
+What dirt?</tw-passagedata><tw-passagedata pid="33" name="me" tags="universe paint" position="2078,933" size="100,100">Have [[you]] ever thought about what&#39;s the meaning of life?
+Me, I think it&#39;s completely meaningless.
+Absolutely devoid of any purpose.
+When I was a kid I used to think about it.
+The vast darkness, the void.
+It was so immense, and so meaningless.
+It truly was a crushing feeling.
+I wanted to make it vanish, shed a light on it.
+I realized that for a lot of people beliefs are that light, they carry that lantern into the darkness and paint it with their own colors.
+No matter how little or how much do you believe.
+All of us have colors with which we paint this black canvas.
+I think when we look at the void we&#39;re looking at that canvas.
+Beliefs...
+When rushed and forced, when accepted out of fear.
+I have a feeling we stain that canvas, it is so precious after all.
+It rules how we navigate our lives, and we only got so little of it.
+We should be careful about the colors we pick and what we paint with them.
+Also, and most importantly, we&#39;re free to choose any colors and paint with them any way we please.
+There&#39;s no meaning to anything, so we&#39;re free to [[create]] our own.</tw-passagedata><tw-passagedata pid="34" name="want" tags="" position="2238,2093" size="100,100">I wonder what&#39;s the deal with people who change too fast.
+Is it for real, or are they just putting on another [[mask-&gt;void]]?</tw-passagedata><tw-passagedata pid="35" name="Bird" tags="data" position="1956,1940" size="100,100">&lt;style&gt;.embed-container { position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; max-width: 100%; } .embed-container iframe, .embed-container object, .embed-container embed { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }&lt;/style&gt;&lt;div class=&#39;embed-container&#39;&gt;&lt;iframe src=&#39;https://www.youtube.com/embed/zCdAJVcy9Ag&#39; frameborder=&#39;0&#39; allowfullscreen&gt;&lt;/iframe&gt;&lt;/div&gt;
+
+[[Lorem-&gt;...]] ipsum dolor sit amet, consectetur adipiscing elit. [[Fusce-&gt;...]] mattis, turpis vitae efficitur pretium, enim nunc posuere tortor, vel blandit neque nisl ut est. [[Etiam-&gt;...]] aliquet enim sed ligula tristique faucibus. [[Phasellus-&gt;...]] malesuada quam massa, a sodales tellus gravida sed. [[Phasellus-&gt;...]] aliquet molestie erat, sit amet bibendum nulla laoreet sit amet. [[Etiam-&gt;...]] interdum dignissim massa, eu consectetur tortor pellentesque pulvinar. [[Sed-&gt;...]] rutrum metus non lectus fermentum congue. [[Fusce-&gt;...]] vel bibendum nunc. [[Suspendisse-&gt;...]] lacinia augue vitae dolor imperdiet, ut mattis nisi tincidunt. [[Curabitur]] faucibus eros et maximus varius. [[Morbi-&gt;...]] a facilisis libero. [[Sed-&gt;...]] pellentesque ex sodales, lacinia augue bibendum, commodo risus. [[In-&gt;...]] hac habitasse platea dictumst. [[Sed-&gt;...]] iaculis ultricies scelerisque. [[Morbi-&gt;...]] et lectus nisl. </tw-passagedata><tw-passagedata pid="36" name="Curabitur" tags="blood" position="1896,1783" size="100,100">&lt;audio loop autoplay&gt;&lt;source src=&quot;https://vignette.wikia.nocookie.net/yumenikki/images/4/49/BGM_013-50.ogg/revision/latest?cb=20120116201135&quot; type=&quot;audio/ogg&quot;&gt;&lt;/audio&gt;
+&lt;span class=&quot;pulse-in&quot;&gt;
+(alert:&quot;Please make it stop&quot;)
+(t8n: &quot;flicker&quot;) + (transition-time: 2s)[[[Ä̷̶͙͎̞͙́̄̅ͩ̌̓̆̀̀ͪ̌͂sͣͮ̉ͤ͆̄̋ͩ̾̄̽ͬ͊̚҉҉̴̸̛͚̼̫̤̙̪̞̭̩̣̩̺͓ͅ ̧͇̩͓͎̌ͧ̋̽̅́̿͗̈́ͯ̓̑̍̓ͦ̔̓͞͠͡m̷̴̱̠͔̲̜͉̜̖͇͚̜̙̮͓̲̝ͮ̓ͬ̆͂̄́͒͆͑̅̏ͯ̊̅̑̾̇̚͝u̸̷̖͕̗̞͎̠̩̮̖̩͕͍͆ͬ̃̓̓͌ͮͫ̇̓̅̏̑͢ͅc̆̀̂́̎͑ͨͥ҉̛͎̜͔̦̳̭̞̺͉̯͓̯͖̫̜̠ͅḩ̢̢̻̮̩̞͇̬̰̝̼̻̘̰̖͓͎̤ͣ̈́̅̓̐̈́͛ͯ͑ͫ͗ͣ̉͜ ̇ͯ̑̎̔̍́ͫ́͛̒̀҉̨̛̠̹͙̯̥̱̯̀ą͇̝̣̮̰̗̳̮͇̇ͮ̽́͢͜͞s̛̥̣͍̞͓̰̞͕͐̓̾͒ͫ͘͢͜͝ ̛͖̮͍̱̭͍͉͓͍̦̣͖̫͇̘͇̘ͯ̇͛̽̽͂ͯͣ͊ͭ̃̓̍̚͘ͅͅy̶͈̯̝̥̐͊̉̀͐ͩ̓̏͒̏̉ͪ͐͟͝͝o͙̼̰͖̮̖̣̜̦̝͈̲̦͈̮̥̮ͤ͑̔̿ͫ̌̾̉ͦ͒̽́͘͡ṵ͇̤͓̪͙̪̞̳ͪͭͮ̄̇ͫ̓͆͒̆̀̀̚͢ ̗̞̜̜̠̮̩̙̰̜ͩͫ̎ͯ́͢w̔̀̏͒͑ͫ̀̓ͣ͂̃ͭ̋͗̿̃̈́̚͏̶̻͉̠̹̗̤̖̗͍͕̰̻̘͖a̢̡͇̹͎̲̮̫͚̥͓̰̣͂̊ͤ̊̉͋̓ͯ͛͌ͦ͒ͭ͟ṉ̨̛͎͖̳̠̻̫͓͉͚̙̞̝̮̥͙ͫͦ̓͛̇̿̔̍̒̿̇̍͌͆̕͢ͅṫ̷̫͈̪̤̘̺͖͙̫͉̩͕̖͔́͒̓̎̒̈́ͩ̏ͅͅ ̷̨ͭ̐̒̿̍̋́ͬ́҉̶̰̯͍̰͔ͅt̡̜̭͈͔̯̓ͩ̓̽ͧ͐ͣ͋͂̐̐ͫ̈͋̇̽̀͒͝o̵̗͖͕͓͚ͯ̒̑̆̽ͪͦͪ͂̉ͯ̿̀̀̕͠ ̷̴̵͓͕͉̙̭͉̫̫͕͓̦̰͆ͣ̒ḑ̴̶̧͓͔̭̰͔̙̗̜͈̦ͦͬ̔̑͛̽ͯ͐͊̉͗̎̇ͮ͜e̴̸͗ͧ̇̄ͬ̎ͤ͂̆ͤ̋͡͏͔̯͎̖̠̭̰͕̝͓̙̰̥̻̦̺͕̱̘́n̆́͆ͯͮ͝҉͕̫͎̭̘͖̞̖̠̝̲̼̠̮̖͖̯̟̻͝y̸̫͓̤̰̰̐̌͛ͬͩ̒́̆̇̈ͣ͢ ̢̧̬͕͔̞͓͇͙̫͔̳͕̞͈̈́̉ͨ͊̽͐̎͋ͨ͑̍ͧͥ͛îͭ̒̒̉̀̑͞҉̧̻͙̯̝͎͓͍̥̦ţ̵̢̗̭̼̫̻͍̩ͯͣ̈́ͭ̌͑̐͊ͭ̋̍̆̆̄̈̄͟͝.̋ͣ̀ͣͬͨͪ̓ͮ̏҉̨̝̩̙̬͉̼̗͍̲̮̺̭̞̩̪̕͟͝
+̘͙͙̲͓̳͙̻̪̗͖̞̱̱͕̟͆ͤͪ̂͟͞A̷̵̮͕̞͉͙͍̦̖͑̐̋ͥ͗̓̈̄̑ͧ̉ͤ̍ͫͬ̀ͩͅs̴̵̛̠̥̜̣̻͕͔͙͕̯̳̾ͫͦͧ̉̋̿͒ͭ̂ ̴̷̵̲̹̝̼̠̭̺̣̰̝̬̻̖̲̰̣̮̓͂́̍̀͆͊̌ͣ̒͊́̑͌̀͡m̨̛͙̘͓̞͈ͭ͑ͨ͗̾̾̍̆̋̓u͐̍ͪͤ̿̕҉̜̙̭̰͎̘͎ç̘̪͓̖̙̫ͧ̅͂̂̀ȟ̶̟̭̖̱͖͓̲̝͔͉̥͙̖̭͖̭̮̗̠̑ͭ̐ͪ̔͂̊ͫ̂̚ ̢̧̩͓͇̟͈̻͔̰̩͎͈̙͔͙ͦͮ̈́͒̓ͩ̿́̍̿̾̎̄ͯ̈́ͥͯ͐ͅa̴͎͇̼̠̓͒̈́̈̂̊̅ͯ͂͗̉͟s̶̢̹͈͇̫̹͍̬͕̬̲̼̦̲͈͂͋̀ͥ̆ͣ̃̅̈̈́͋̏̂ͮͦ̇͘ ̸̛̳͈̝̺̱̖͙̭̼̖̻̤̫ͭ͌ͮ̌͐̓̿̈́̈ͩ̽ͯ̿̚͢͠y̶ͥͦ̃͒́̒̽̆ͪ̍̎͊̂͑͊̚͞͠͏̱̻͍̟̬o̵̓̓͌̒͒̍̌ͫ̊̈͌̍ͯ̂ͥ͢͝͏̪̯̩͖̭̖̭͉̻̺̞̜̺̥̻̖͚̙̻ụ̶͍̤̬̬͍̟͓̯̦͖̭̰͈̣̘̘̍̉̾̀̓͡ ̢̢̬̦̩̥̞̥͙̳̯̤͈͌́̎͌̄͘͡w̵̸̢̛̼̰͎̻̬͖̲͕̙̠̲͇̭̟͎̏͐̃̓̂͛̀̃̕ͅa̒ͩ̄ͮ̄̾ͦ͆ͯ̂̈́̓̽͊͆́̚҉̸͟҉͚̩̗̝̣̠͇͈̺̭̠̦͈̲͎̹̻n̨̄͋͊̌͑͘҉̸̡̙̥̪̣̺̜̣̙̫̫ṯ̨̙̥͙͇̦̳̬̝̻͎͍̞̞̆̅̅ͣͣͫͧ͒̒̓̎ͯ͌ͩ͒ͤ͠ ̡̨̨̛̹̝̬̗̮̰̭̯̺̬̭͍͒̍ͯ̓͑̑̃̄̔͗ͧ͂̔ͨͯͦ̈́t̿ͧͤ͒͌̔̉ͤ̾̊ͪͨͨ͂̊͋ͫ̚͏̶̷͇̞̰̤͔̭͔̬͓̞͕͇͙̙o̡̨̻̩̙̼̬̞̬̼̪̯͌ͥ͂̄͐̏͌̒̅̂͂̆̂ͭ͒ͥ̂̂̀̚͜͡ͅ ̛͕̪̗̰̣̼͙̦͔̗̬̭ͩ̑͊̑̎ͭ̌̀͜͢f̋̎ͬͪ͌̚҉̞͖̻͇̖͜͠͞ǒ͖̰͓̭̺̠͕̱͗ͣͦ̃͢ṙ̶̴̞̫̯̤͉͚͙͈͎̺ͭ͊̾͊͋͂́͟͝g̷̴̣̩̖̘̘͎̺͎͍̣͔̼̥̲͓̣͍̩̫̽ͩͥͬͣ̌ͣ̓ͬ̎ͣe̶̸̟̯̦̬͇̙̤̙ͦ̊͋̈́ͧ̓ͧ̒ͭ̉͑̇̂̆̍ͦ̚͘t̯̹̣͈́͛͛͆̿̔͗̾̍̎ͭ͗͛̂ͣ͑̄́̚͢͜͝ ̍͗͛̽̌̃̾ͧͮ̍ͥ̀͘͟͏͈̟̮̹̪̥͇̝̦͍̬͕͓̤̳̥ȁ̴̴̈́ͥ̔ͪͩͫ̇͆̿̀ͦͦ̆̅͑͋͜͢͏̞̙̝̭̪̰b̧̛͑̽͆̉̀͠͏͖̘̘̳̣͍͚͖̙ͅo͒̔̍ͩ͗͌̈̓̌̐҉̸̷̶̧͓͕̣̘̜̯͍͎͉̪̣ͅu̼͚͚̫̦̖̩̱̦̦̱͑ͦͥ̄ͫͭͯ̈́̍͡͝͝t̶̷̶͎̜̘͖͎͕̭̰̖̣̭̙̝̖͕̺̘̠̽ͨͣ͒̃̚͘ ̢̠̺̖̯͇͔͈̪̳̼̤̭͔͍͈͉͑ͩ̃ͨ̓̈́ͥ̒̍̽͐̌̃̿̌ͨ̕ͅi̭̤͇̳͎̹̗̪͙̪͇͖̺̼̺ͬ̾ͪͣ̇̾ͬ̐̈ͫ̃̓ͥ̐̔͆̇͘͘͝ťͤ͛͌̒̓́҉̢̝̙̝͓̼̬̼̟.̷̷̸̛̙͕̭͎͇̱̭̞͚̺̖͈̦̮͙̪͉̃ͣͬͥ̓ͪ̽̆ͫ͐̈́́̋̍ͯ́̚
+̘̙͉͚̞͍̣͉̙͙̙̣̲͙̪̠̻͈̿ͭͭ̓͊̅͆ͪ̎̀͢͟͟I̴̡̧̤̺̺̫̞̪̭̲̺̼̭̹̤͑͐ͣ̅̀͒͒͛ͮ͗̊̄̊̕t̨̧͖̫͉̳͔̙̺̞̾ͣͧ̔̓͐ͤ̈́ͪ̈ͤͅͅ&#39;̴̩͈͓̲̪̦̼̦͕̻̰͈̘̼̭ͫͯ̽̂̋ͣ̽̑̍̆̇ͭ̚͞s̴͖̼̭͍̟̦͙̹̟̠̥̪̟̃ͭ͌̏͑͂͂̅̋͛̀̽̈́̌̒̒͐͒̀͘͝ ̸̢͉̼̜̱̤̰͓̎̽̋̿ͦ͛ͥ̈́̃̅̑ͫ̔̈́́i̵̛͈̤̩̣͈̳̖̰͕̘̣͍̲̯̜͉̅ͤ̈ͧ̍ͦ̀́͡ņ̶͙͇͇̬̠̤̻̿̽͊̓ͮͪ̓͛̍ͭ̿̕s̶̶̛̠͚͎͓̳̞̬̱͔̲̞͖̼̅̂̋̎͟͠ḭ̴̣̱͚̦͖͕ͯ̋̓ͦ̿͆ͤ͛ͯd̢͉͚̞͚̱̥̮̰̓̑̿ͫ̓ͮ̌ͤ̀͟ͅę̂ͫ͐̓̎͆ͣͫͯ̈́̍ͪ͂͑̈ͦ̚͏̴͚̜̮͉̘̞̺̰̤̠̀ͅ.̶̮͇͔̟͙̘̼̩̤̮̣ͭ̿̉̉ͪͩ̅̑͑ͧ
+̴̺̖͓̯̅͊ͩ͊̏̐̄̀͊̿ͩ̄̚D̡̙̝̟̘̫ͩ̒̐̈̓̅̅́̉ͦ̌̌̅̀͢͠ȩ̨͇̠͔̘̝̺̰͙̝͚͖͈̭̳̝̥̹ͨ̔̃͑̂̃ͬ̾ͯ̌̂̐̕e̷̡̍̍̄̂̂͊ͦ̅ͨ́ͧ҉̖͍̞̹̼͙̭̩̳̹̝̮́p̦͙̱̝̮̟̗͍͒͊̾ͪ̂̉̅̅̉ͭ̂̉ͫ̓ͣ́̚͟ ͌ͥͭ̏͆ͦͤ͂̊̽̉͗̂̃͐̚̚҉̡̼̣̞͓̻̪̥͓ͅì̸͍̥̝͕̫̲̮̯̪̭͕̗̫͉͇̯ͣ͑̑͒̔̓ͪ̈́ͬ̂ͥ̕͟͠ṇ̵̙͉̺̰͇͓̏ͫ͊̄̽ͬͣͯ̓͘͟͠͡ṡ̡̢̛̖̬̱̟͖̩̘̖̤ͥ̓̈́̀ͬ̍̀ͥ́̂ͩ̈́̾̒ͨ̚̚͞ï̵̸̷̞͚̖̩̥̲̳̲̈́͒͌̾̄ͣ̇ͬ̐̆̂ͪ̿ͦ͌ͬ͢͟d̸̸̶̛͍̮̝̥̩͒̓ͭͬ̓ͦ͗͋ͨ͋̒̊ͥ̅͛ͦ̈́͢e̼͔̥̟̙͓͍̙̭͈͂̑͂ͨͨ͂̋͢͠͠ ̷̜̼̻̣͎͓̬͎̖̮͕̖͕͉̟͆ͮ̿ͤ͛̌̈̄ͬ͑̍̉ͧ̄̎̑̾ͩw̶͔͚̝̻̫̱̰̘̣̲͉͙̠̞͕̰̓̈́̿͑̀̑̎͗̇̄ͮͩͩ̈́ͅe̐̆̿͌̒̽͜͡͏̛͙̭͖̭̹̗͈͔̹̜̱̥̫͢ ̀͐͐̓̑͛ͣͬ̎̋̚͏҉͔̟͖͍̙͞ą̷̴̰̺̭͇̻͎̗̜͍͇̼ͥ̐̌͗͌ͦl̵̠̝̝̲̭̰͖̞̠̯̠̼̗̫̑̔̀ͧ̃̄̇͒͊ͅl̖̫͍̟̺̠͍ͯ̐̇̔͑̍̾̊̋͝ͅ ̷̨̮̲̪̙̳̬̺̙̩̑̄͒͐̒͊͝ć̈̌͗͛̇̍̊́̀̈́ͦ̓̌̍ͩ͘҉̢͇̳͈̪͙̰̺̪̱̮̫͢a̢̾͗͆ͤ̿̏͏̬̹̝̻͎͎̕r̸̶̳̜̠̭͓̺͔͎̰̥͍͍̞̳̤̜̜̞ͨͯͫ̌̋̋ͣͪ̃̅̍ͦ́̾͆̋ͩ̚̚͡ͅr̸̵͈̠̘̖̼ͩͪͤ̏ͨ̔ͥ͛́̑̀͑͋ͥ̾̚͠ͅy̨̠̼͔͖ͦ̑ͤͫ̊̃̀͘͡ ̛͉̘̱͚̙͕̱̳͓͍̹̼̥̥̖̤̹ͤͫͯ̓ͪ̇̎ͥͤ̓̆͗ͧ͌ͨ̓͘ͅt̾̇ͫ̑͒̓̇̈́͌̆̚҉͜͏̸̣̖̦͚͍̞̪͜ͅḫ̨̡̛̘̼̺̝̩̹ͩ̑͗̍ȩ̨̱̩̻̹͙̝͈̩̠͚̣̙̞̜̰͙ͨͮ̑̀ͧ̍ͥ̀̓̾̃̑̎͂͠ ̴̺̭̳͍̗͈̙̜̝̲͙̖̜ͬͭ̓̏͋̓͌̌̃͛̈͐͑ͦ̄͛́̚̚gͯ̃ͣͧ̇̿ͧͮ̾̐ͭ͊̎́ͮ̋͆̕͡҉͎̻͓̩͉͈͇͉̻͇̯̥̫ͅą̊͊̓̏̈́ͪ҉̝͕́͞͠ͅt̮̤̯͙͓͖̲̄̓̀ͮͧ̈̓̍ͨ͒ͪ͋͋ͭ̔̍̊̚͞ͅě̴̷̎̈́̍̋̊̊͝҉̞̫͚͉͙̥̩͚̱̼̞̮̠̦̲̕ͅͅͅsͥ̑͛̓ͩ̆̀ͫ͌͒͗ͤͬ̂̑͟͏̱͔̼͔̪̫̯̙͇͡ͅͅ ̧̧̣̜̤͎̤̟̦̫̫̝̤̎ͪ̍̅͟ͅo̷̳͔̦̳͉͎͎̘̺̽͊̀͂̎̓͂̌ͤ̆̈́́̿͌͂́f̷̵̵̥͇̣̤͍̬̳̮̤̬̈́̐ͮͯ̈́͂̌ͅ ̸̢̛͙̬̲̪̗̤̱͎̹̜̥̯̻̳̜ͭ̂ͥ̅ͥ̾̅̂̒͊̿ͭ̽͜ͅh̨̭̟͚͓̝̜͙̫̼̬̑̎ͬ̎ͯ̌ͪ̏̽̅̒̾̿͑̄̌ͬ̓͝e̵̷̴̡̨̮̜̙̹ͨ̊̈́ͥ̀̒ͤ̈̈́̽ͪͯ̂̒̍̀ͯ̏l̴̢̧̳̦̗̝̹̦̘͈̱͔̱͇̞͇̪̠̄̉̉ͯ͘ͅļͥ̇̽͛̅́̔̿́ͮͧ̂ͪͧͤ̈́̓ͧ̚҉̻̤̼͓͉͓͕̞̫͕̟̹ͅͅ.̷̢̻͎̘̩̥͇̳̰͔̰͓̫͑ͤͧͩ̈́̆͑̔̾ͣ̏̓̉
+̴̠͇͖̦̼͈̰̣̲͇̣̦͉̠ͦ̇̈ͧ͘͠W͉͎̲̲̭͉̤̠̼̓̅ͮ͘͜e̵̳̭̼̺͔̠̼̤̞͕̥̝̼̭͔̞ͮ̌̉ͧ͆͌̀̚͞ͅ ̨̨̧͓̭̞͖̗̹͇̬͓̱͎͍͉̥̝̜̰͍̮ͣ̇͂̒̏͛ͨ̀͠a̡̲̖̤̰ͭͧͫ̾̀̓́ͮ͋͌ͨ̄͡l̷̛̳͚̯̜̝̰̥̼̻͙̘̫ͣ̈ͨͩ̍ͨͣͯ̽͋̍̿̈̿̿w̶͂ͬ̍͛́͑̄ͤ̐ͫ̍̍̃ͫ͋͏̞̬̣̞͕̣͉̯̬̹̭̜̥̞͎̮͍a̸̸̙̩̤̖͖͍̲̮͎͕͓̭̦̰ͩ̀͛̌͋̂̽ͅy̧̩̜͖̭̞͔̫͋́̄̓̊͘͜ş͎͉̣̦ͥ͗̂̃̉̔̅̋̈̊̾͋̍̒̚͡͝ ̶̧̛͎̻̮̲͇̣̰͇͙͚̦͎̫̬̗̜̒ͭ̊ͧ̓̕͜ç̘̮̤̳̝̩̠̘͚̝̭̤̥͇̯ͫͩͯͤ̃̓͂̆͒̀͒ͭ̑͋̎͗ͦ͘a̸̷̴̩̲̖̦͎̥̤̝͍̮̤̻̹̤͍͑̀̅͛͗̈́̏ͬͣ̀̏̓̀́r̴̷̠͕͉̭̞̦̤̪̗͑̇ͮͮ̎̒̍ͫ̑ͩͭ̉ͤ́͝ŕͦ̎̏̅̀͏̵̙̬̺̞̭̦͖͍͚̪̙͟y̶̟͎̤̟̝̱̮̱͙ͧ̔ͩͫ̄̂̋ͤ̉͟ ̙͉͈̱̿̑ͪ̇̓̓͛̓͆͊̿͞t̶̖̣̮̘͍͙̬̜͈̠ͬ͐̎̐̉̎͊̅͗͐̾̾̽̾ͪ̇̋͟͡ͅh͓͉͙̪͙͉͚͓̜͖͕̗͎̩̤̳̊͗̃̍̄̑̽̕ͅͅēͪ̿̾̊͗̔ͮͣ͌ͨͪ̌͠҉̤̘̬̺̫̯͍̺͕̼̙͘ ̡̝̤̣̘̱̹̙̭͚͎̟̳̹̝̲̽̊͗̊̀̽ͩ́̚͢ͅͅk̟̤̼̥̏̍́͒͊ͣ̓̉̂̈́̃ͧͥ̓̚̕̕e̷̢͕̝͇̗̭͙̠̙̰̙̰ͫ̒͌͊̓̐̎̉̑͗ͫ͋̉̔ͤ́͘͟͝y̵̡̫̮̙̤̖̖̋̀̎͋̕͢.̴̸̥̩̫̣͌̎̎̐̊̅ͮͯͭͤ̾ͤ͒̇́͠
+̆̏̈́ͧ͒ͩ̿̓̎́̾͜͝҉̧̰̪͍͈̘̻͓͕̥M̴̷ͤ̇͐ͬ͗ͤ͂ͪ́ͫ̀ͥ̕͏͖̠̱̫o͙̥̰̪̣̪̣̝͒ͤͩͧ͐ͥ͐̓̾͋͜ͅͅs̢͚͔͕̲̫͎̜ͩ̂ͨ̇̿̀ͦ̈ͦ̇̅̂̄́̔͟t̶̯͍̮̪̳̹͙̥̿͗̎ͧͤ̄ͪ̎ͤ̐ͪͣͨ̏̌̚ ̸̡̧̬̼͓̖̪̞̤̝̹̩̬̓̒ͮͬ̌ͧ̀̾̾͜ͅo̷̢̠̻̝̰̤̞̦̩͋ͯ̒̇̒̊̓̓ͫ̔ͥ͐́͝f̟̰̖͇̖̖̗̳̯̱̃ͩ͋̓̏̓ͩ̍̌ͣ͋̍̃̊͐ͨ̄͆͒͞͠ ̶̘̥͍̲̼̑̿̈́̽ͫ̎̀͝ų̷̶͙̫̱̩͕̞̙̘̝̱̪͙͍͔͇͖͔͋̋̋̀́͋̒̓́ͪͭ͒̈́ͬͬͯ̈́̚ͅs̷̢̅̿̽̑̑͐͊̀͊͏̶̨̣̤̭͕̝̩͉̮͍͙̗̰̙ ̛̟̠͓̭̗͉̫̯̱̮͕̙̿͐͛̇͂̾ͣͦ̓̀ĥ̷̵̝̘̫̮̺̫͉̙͖̘̩̦̼̪̱͙͍͍̣̆̆̊̔̐͆ͫ͐̓͂̎̅̚̚͟͠ȧ̡̝̞̠̠̭̦̟̺͇̲̗̇̌ͭ͌͆̀̀͟͡v̷̧̥̱̣̲̯̬̯͈̣̠͈̠̳̗̳ͦͩ͊̐ͣͯͫ̔͞ͅe̓ͤͣ̌̃҉̨̧҉̼̳̥͚̦̟͚̼̬̹͖̖̯̟͚̳̠̀ ̸̨͉̠̟̮̱͖̿̎̆͛ͣͬ̌̐̓ͮͯͬͧ̚͜p̢̼̖͍͓̗̗̰̳̗̓͐̉̈̌́͜͢ẽ̵̯͍͙̘̗ͤ̑͛ͭ̑̏ͣͩ̓̽ͣ͊͐͒́̚̕͝͞ȩ̛̼̤̼̲̝͖͖̝̪̅̈́͐͆̀̍ͪͮ̃͋̃̅ͫ͆͞k̸̢̛̲͎͔͎ͬ̈́ͮ̒͒̍ͮ̏̅̄͑̂ͤ̋̆̚̚͢͞e̷ͭͬ͊͑̔͊ͭ̽ͨͭͮ̊̽ͣ͐̇̊͐́̚҉̩̳̤̫͕̭ḑ̶͔͕̜͙̖̞̺͖̪͖͓͍̙̼͚̙̲̖ͪ͂̓͗́ ̴͂ͧͨ͌͒̋̿͛̈ͣ͊̑ͯ̽ͭ͢͝҉̢̦͓͈̞͓̟͚̞͙͕͙̩̩̝i̵̐͋̐ͮ̿ͭ̽̏ͣ͢͠҉͕͕͔̯̼͍̝̪̟͙̺̫̣̠͈̺̫ṋ̵̢͚̬̠̠̫̬̻̠͙̝̱̯͕͍̭̇̆̀̐͛̎ͩ͐ͩͬͧ̊̓ͣ͒ͦ̃ͨ̍ṱ̛̹̻̲̉͑̑ͣ̊͋̐̃͐͛̓͒͑͢o̸̺̠̟̳̼̖͙̦͔͎͎̮̹̞̩̪͑ͣ͗͒̈̌͗ͨ̀̀͢ͅ ̶̶̧̺̭͈̣̹͖͙͓͈̰͙͕ͫͮ͒ͧͨ͑̍̇͂̋ͣ̽ͯͅi̢̛̩̱̪͍͇̰̣̫͙̝̔̓ͩ̔ͥ̽̆̈́ͥ̑̒̌ͪ͊̽̕͘͟ͅͅt̸̰͕͚̺̳̤̮͙̳͈͐́̿ͯ͛́&#39;̛͖̞̼̱̺͐ͧ̊ͫ͑́̽̒͊̔́ͫ̌̈̒̂̓͢͡s̵̡͉̦̻̬̜͔̼͖͉̹͓̝͈̜̥̱͙̼̔ͬ̓̉̆͋͘ ̧͚̪͓̜̪͖͕͚̇̊ͮ̈ͩ̔̅̇͒̽̑̓͐́̚͡d͑ͭ͐ͮͪ̽ͫ̈́͌̂̓ͫ̚͏͢҉̥̹͚̫̘̻͈̦͡͝ͅëͪ͆ͣͯͭ͆̍̕҉̢̢͍̣̪̘̩p̶̞͕͉͇̹̝͍͕͇̗ͦ̓͊̊͗̋ͣ̀̾̈ͦ͐͐͂̆͊͟͢ṭ̴̨̳̺̤̖̙͍̹̭̻̹̣̤͓̹̟̖̠ͥ̈͒̊ͩͣ̈̎͊ͯ̌̏̈͟h̡̜͕͉̙̦̣̮̉̉̈́̐ͩͯͫͦ̕͢s̨̛͕̲̪͇͈̤̖̭̤ͮͦ̍̏ͫ́̏͂̈́̊͡.̵̵̶̼̰͈̫̖̯̐̃ͤ̈ͦ̅̓̓̀̔ͬ̍͋́
+̶̣̬͔͚̱̪̱͚̟̜͎̮͎̺͑ͧ̈̓ͥ̑̎̀͜Ş̛͔̝͎̘̲̹̣̰̬̦̼̼̼͉̯ͭͪ̂̓͐́̌̔̃͑ͫ͆̇́ͯͯ͂ͪͧ́͠o̸̧̠̼̩͚̝͚̯̩͍͔̖͎ͮ̉ͭ̎̃̇ͭ͛̊͛ͣͧ͑̆͌m̷̧̬͈͇̦̤̟͇̦̲̥͓͔̰̩̉̔̓ͭ̍̅̒͟e̸̻̣̝̪̼̙̩̭͍̙͕̘̩͙̬͓͆̀̔ͤ̏̓́̋ͩ̾ͯ̓̋͗̈́͢ ̧̛̙͍̯̫͎͖͍̦̜̫̭̦͖̰͔̪ͯ̅͐̒̃̈́ͦ̓̋̑̈́̄̽̈́̑̅ͅĉ̴̢̛̥͍̱͓̰̗̜͈̥͕̠̼̝͑̋̌̊́ơ̸͍̹̗̹͙̞̔͑̉̈́̏̀ͤ͘͟͞m̸̲̘̠͕͕͇̹̝͎̀ͬ̔̑͐ͦ̔ͥ͊ͥ̇̊ͮ͛͟͢e̝̪̫̹̰̙̩̳͌̊ͬ̾͋́͑͘͢ ̴̨̧̞͕͍͓̬͉͉͉̮͎̪̥̫̿̂̌ͧͩ̂͌̐͘͝ͅa̛͎̮̖̝͙̠̺̠̱̹͎̯ͮ͆̍ͭ͝͞n̴͙̗̭͍̲͔͈̟̼̭̺̳͖͍̤̱̠̳͑̉͗̋ͮͧͧͤ̇ͪ͆̕͜ͅdͣ͌ͤ͑̿̏ͩ̿͒͛ͫ̌̐͊͐̂͗̀ͮ҉͏̡͇̳̠̬͎͉͎̲͢͞ ̿̀̿̍̆ͨ̓ͯ̊ͯͧ̔͏҉҉͕̠͉̘̳̹͔̳̗͉̭͓̘͉͍̞͇̹̜ğ̷̶͔͖̫̣̖̩̮̞͉̺͎̝̎̽̆ŏ̡́̍͐̓̑ͥ̍͋̋͆ͫ̌̊̐ͦ҉̛͓͖̪̖̞̗̲̫͟.̛͒ͩ̏ͫ͏̵̳̯̭̞̖͕̗̳͡
+̛̗͍̩̲̹͔̥̗̂ͨ̏̂̈͜͢ͅS̴̝̰̪̖̺͕̻̱̥̳̑̃̃ͣ̈́͋̐ͬ̒́͠͝o̅̈̆̂̓̓ͫ̿ͧ͋̽ͥ͐ͪ̒҉҉҉͞҉̼̥͍͚̣̣̦͍̟̦̳̮̗̹ͅm͆̓̈͑̈̔͏̡̹̪͔̪͘e̫̞̳͔̳̭͇̤̲̱͖̥̲̯͌ͧ͂͐͟͝ ̴̖̤̥̬̗̹̼̭͓̭̫̺̟̝̻̤̯͓̎ͦͯͫ́͜ͅg̵̢͕̰͈̻̦̗̠̺̣̮͚̀͐̂ͫ͜ͅơ̫̖̳̝̗̬͍̬͉̱̱̫̳̺͈ͥ̊ͫ̔ͤ̈́̒̀̒̉ͮͣ̍̀̽̀ ̎̿ͨ͛͗̈́̓̏ͫ͂̓̆̀̉̾͠҉͙͔͉̞̦̗̘͙̹̜ͅi̷̷̿ͦͤ̈́ͫ͐̊̅́̚͜͏̞̣̟͓̱̠̭͎̰̟͎̗̠̗͖n̛̛͈̖̩̠͇̱͖͓̪͕͚͇̞̬̗̥̯͔ͤ̓͑͒̌ͯ̎̈͂͒͊ͥ̇͠͠ͅ ̀ͧ̃̈́̍͑̈́̈ͥͦͪ̏͌ͫ̈́̀͑̈́̚҉͡҉̨͖̣̰̪̟̰͉͔͓̙̭͔̰aͩͣ̇̔̋ͮ̑ͥ̽̇ͬ͌͗͆̂̊ͯ͏̷̨͏͓͔͓͕͔̰̘̗͟ͅň̷͊̃̀ͦ͛̓ͤ̈́̀҉̷̗̞̩̺̜͇͙͙ͅd̡̫̗̲̺̹͚͖̬̲͍̜̆̓͛̇̉̑ͦ͑͛̀͘͢ͅ ̨̛̜̩̦͓͖̫̜̘̲̬̐̔̂ͫ̎̓͆ͅͅͅn̰̳̯̖̲̫̮̳̦̫̮̻̱̲̝̞̰͔̈̓ͨͩ̅ͭ̅̉ͧ̏͠ȅ̈͆̓ͦ͌͂̈̔͑ͦ̈́͗͆̏̚͏͍̮̖͉̬͚͙̣̫̘̪̘͎̬̱̜̠̕̕ṽ̧͇̻̼̗͙̠̲̳̺̤͉͂ͨ̂͛́̔ͧ̊̅͊̿̈́̑̓̿ͧ̓͘͟͟é͒͊̏ͫͩͤ̓̔ͮ͆̒ͣͭ͑̋͏̷̸͔͙͚̞̥̦͚͇͉̺̣͖͍͕r̶̡͇͕͇͇͖̜̤̗͍̜ͤ̌̎ͭ̈́ͬ͌͑ͦ͑͌̐ͯ͊ͬͣͨ͂͠ͅͅ ̵̨͕̙͓̖̣̰̰̘̅ͧ̎̂ͣͯ͢͝͞r̶̷̹̲̦̬̩̗̼̭̎͌ͫͫͤ̾ͣ̒̃̑̓̽e̳͇̮̹͓͇̰̤̥̬͚̭̲̟̲͚̺͖̓̊͑̍ͧ͐̈́͋ͥ̋ͤ̋̊̐̊̊̀ͥ̀̚̕̕͜ͅt̢̽ͨͦ̇ͤͥ̓ͥͪ͗͏̗̗̯͢͢ͅu̵̳̦̝͍̝̲̠ͧ̑͆ͪ͗̆ͣ̅̐̎̿͆̄̍̎͂̽́͜r͕̬̤͍͈͕̣͓̟̖̲͐̎̒̈́̃̓́͜n̷͕̮̗̬̦̉̀̃ͮͧͩͨ͌ͬ̆̉͒ͧ̓̍ͥ͢.̶̵̨̘͖̮̟̂̊ͦ̎̊̌ͧͩͮ̈ͪ̅ͬ͡ͅ
+ͦ̾͐ͮ̏̊̍̒ͦ̿͂̊̆̒͆́̂͏̷̘͔̠̻͇̟͓̙̫̟̳̭͝T̶̷̶̨̻̰̜͖̠̦̰̞̮̲͔̠̪̯̹̗̻̾̃̎̋ͮ̓̎̊͐̚͡h̷̡̢̧͖̗̘̘̝̣̬̭ͮ͒ͪ͊̓̏͌̕e̶͐̏ͥ͛̀͐ͯ̅ͤ̿̀͢͝҉̥̘̩̲̬̘̟̞͇̳̭͍̖͈̯͍ͅͅ ̵̳̝̙̜̭̘̻͛͊ͥͬ̓̒ͯͥ̒̌ͦ̂̀̚̕͢b̢͙̗͔̥̮̻͓͔͚͙̥͕̪̖̟̳̜̳͌̿̌ͥͮͪ̒̿ͫ̉ͩ̑͌͝͞l̎̌͊͆ͫ͋ͬ̾̿͏͏̢̛̻͓͕̟͉̠̤͕̤̤͔͈̭̹̯̞̩͍ǫ̵̧̝̝̞̳̭̰͚̰͎͔͖̘̣̘ͮͦ͋̽̈͊̂̽̈́̾̑̓͝ͅo̷̹͕̫̯̳̺̺̣͕̤̬͐ͬ̅̇̏̔̍͆̽͒ͤ̀̓̀͠͡͝d̵̵̡̝̠͓̮ͪ̇ͫ̂̋̏ͧͬ̃́.̶̯͚̮͓͈͕̿̑̍ͩͬ̀ͅ
+̵̽ͮ̆̅͛҉̭̟̮͍͎͕̫ͅT̴̡̮̺̼̫̖̥̦̝̤͚̺̫̯ͦͮ͆͟͝͡h̢̘̫͈̪̄̎͑ͪ̈ͬ͑ͧ̚͘͠ẻ̷̵̓ͦ͊̿͂ͤ̑ͨ͗͟͏̴̲͚̗̯̫͙̮̹̯͓̱̺͈ͅ ̢̞̩͍̼͍̞̥̥̤͙́̏͆͆͐ͥ͑͊ͤ̔̎́ͥ̄̕͞ͅv̯̞͓͍͕̰̂̔̎͒̾̔̏̄͂̓͛̌ͯ͘͟͠i̵̖̺̠͎͈̻̩͎̦̟̱̺̟̝͋̑ͤ͌ͬ̓̿̎̌͗̎̈ͣ̿̈́̓̄̓o̵̸̡̟̮̜̤̝̫͈̥̙̻̗̼̪͔ͫ̍̉́͗͂ͮͪ̒̓̊̀ͅl̷̶̢͚̱͍͖̥͇̰̱̄̍ͮͮ̑ͮ͗ͮ͘͟e̲̮͙̜̬̰̹͚͕̍̽̾̾ͪ͑̽ͯ̀͢͢͠͠n̨̳̞̥̻̯̦͔̤̼̮̣̫͇͇͕̳̩͙͆ͫ̎ͧ͗̽̋͆̄c̛͎͓̦̹͚̬̦̮̮̤̟̾̇͂͊̾͊̌̎ͪ̌̅ͨ̕ȇ̵̡̅̇͆ͯ̉̉̽̔̐̋̊ͧ̅ͥ̈ͥ̊͗҉̯̦̮͙̲̼̖̭̯̝̣̗̞͕͔̠͓͠͞ͅͅ.̡͂̓ͦ̏͂̾̏̆̃̾͆̈ͯͧ̈̚͠҉͈̮̭̥͔̠͚̻͖̗͎̞̞̩̤͍͖
+̷̸̴͙̬͔̗̣͎̓ͧͬ̉ͣͭ̽̎̐͌ͧ͌́́ͅĬ̷̳͖̳̖̗̺͎̰̝̥̖̻ͦ̀͗͆ͤ͒̀̍ͥͯ̽̅̌͒́͢͝͝t̐̋̽ͩ̓̅ͥͦ̄̽͋̇ͤͦ͑̅̆̋͑͏̜̰̳̪͉̩̣̪̖͙̬̖ ̴̨͕̺͎̬̭̗̖͇͆̔ͭ̄̑ͤ͒̀͢ḇ̨̢̣̺̤̟͉̮ͪ̊ͮ̆͐̕͞ͅo̐͐ͬ̍͐̅̌͐̋͑̃̄҉̴̵̡̻͓͎̳̳̱̤͉̯̥͞i̶̍̐͊̋̇̓̃ͣ̌͆̍̆͗̍̈́͆̚҉̛̖͓̼̥͖̥̩̞̯͉͟ͅl̠̩̤̜͔͓̝͙̙͚̳̈́̍͂ͭ̑̽͂͘͜͞ͅs̸̖̣͙̱͍̦̖̤̟͈̙̥̺̦͎̥͊̅ͮ̓̋͒ͬ͆̔ͤͥ͛ͧ̎̓̀ͩ̚͡͠.͂̑ͮͪͥͪ͒̔ͮͬ̿̌͋̇͏̧̭̯̺͉̠̤͇̲̼͕͔̰̮͉̹̞́͟
+-&gt;Bird]]]</tw-passagedata><tw-passagedata pid="37" name="void" tags="candle-70" position="2598,1233" size="100,100">Entertain me for a moment.
+Let&#39;s pretend that I want you to accept [[me]].
+First of all, you have no idea who I am.
+Second, what does exactly accepting someone even mean?
+Now, think of someone who you desperately wanted to have in your life, an impossible or unrequited love maybe. The more burning the better.
+Did you want to accept them, or did you want them to accept you?
+Which one came first?
+You, or them?
+Now, if you don&#39;t care about me, of course the idea of accepting me comes under a lot of scrutiny, after all, what&#39;s the value that I&#39;m giving in exchange for your acceptance?
+Love, friendship.
+All these things are transactions.
+Now, not all transactions are bad, it&#39;s all about getting what we want, and we want good, pure and noble things too.
+But these are all subject to transactions.
+Our soul, because it is not perceived as it is, has a market value.
+The value of our feelings, does it come into the equation?
+What if I loved you, like no one ever has ever loved you?
+You, of course, can&#39;t see that.
+We have to demonstrate our value. To be desired, we have to be perceived as valuable.
+But, what happens if we seek to enrich ourselves in ways that would leave us feeling lonely?
+Do we stay true to our pursuits, or do we adjust our course?
+Masks.
+I think this is where they come from.
+We become peddlers of masks, instead of being what we are.</tw-passagedata></tw-storydata>
