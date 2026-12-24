@@ -366,25 +366,23 @@ body.glitching::after {
 .inner {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  /* styles.css gives .inner a 3px border + 6px padding, so the frame-to-box
-     inset was 9px while every internal seam is 6px. Drop padding to 3px:
-     3px border + 3px padding = 6px, matching every seam on the page. */
-  padding: 3px;
+  gap: var(--line);
+  border-width: calc(var(--line) / 2);   /* half border + half padding = one seam */
+  padding: calc(var(--line) / 2);
 }
 .header-box {
-  border: 6px double #33FF33;
-  padding: 10px;
+  border: var(--line) double #33FF33;
+  padding: 0.6em;
 }
 .content-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-rows: 1fr;   /* one full-height row — see the mado TIP below */
-  gap: 6px;
+  gap: var(--line);
 }
 .lambda-text, .links-box, .mado-box {
-  border: 6px double #33FF33;
-  padding: 10px;
+  border: var(--line) double #33FF33;
+  padding: 0.6em;
   min-width: 0;
 }
 /* TIP — making the mado gif fill its box with no dead space below it.
@@ -415,7 +413,7 @@ body.glitching::after {
 }
 .mado-box > a > img {
   display: block;
-  width: auto;             /* natural size — never stretched or scaled up */
+  width: 10.7em;           /* 171px at 16px: grows and shrinks with the card */
   height: auto;
   max-width: 100%;         /* only shrink if the box is narrower than the gif */
   max-height: 100%;
@@ -423,7 +421,7 @@ body.glitching::after {
 .sidebar {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--line);
 }
 
 /* ---- the opus strip: p5.js sigils, one points-and-lines engine, many masks.
@@ -432,7 +430,7 @@ body.glitching::after {
    through it, so any number of projects fits without squeezing the glyphs. ---- */
 .sigils {
   display: flex;
-  gap: 6px;
+  gap: var(--line);
   /* no padding: the cards carry their own borders and meet the rail edge
      flush, exactly as every other box meets the .inner frame. */
   padding: 0;
@@ -456,15 +454,15 @@ body.glitching::after {
      the short label/desc copy reads left-aligned instead of stretching into
      gappy justified rivers when it wraps on narrow cards. */
   text-align: left;
-  padding: 6px;
+  padding: 0.375em;
   display: flex;
   flex-direction: column;
-  border: 6px double #33FF33;
+  border: var(--line) double #33FF33;
   transition: box-shadow 0.25s ease;
   /* fixed-ish width so items overflow into the rail rather than squishing */
-  flex: 0 0 clamp(120px, 22%, 170px);
+  flex: 0 0 22%;
   scroll-snap-align: start;
-  gap: 6px;            /* even rhythm between canvas, label, desc */
+  gap: 0.375em;        /* even rhythm between canvas, label, desc */
 }
 /* stylelint-disable-next-line no-duplicate-selectors -- also styled in the aberration section above; concerns kept separate */
 .sigil:hover, .sigil:focus-visible {
@@ -479,37 +477,42 @@ body.glitching::after {
 }
 .sigil-canvas canvas { display: block; max-width: 100%; height: auto; }
 .sigil-label {
-  font-size: 11px;
+  font-size: max(11px, 0.69em);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: #33FF33;
 }
 .sigil-desc {
-  font-size: 10px;
+  font-size: max(10px, 0.63em);
   line-height: 1.25;
   color: rgba(51, 255, 51, 0.55);
   text-transform: none;
 }
-@media (max-width: 768px) {
-  .content-grid {
-    grid-template-columns: 1fr;
-  }
-  .lambda-text {
-    grid-row: auto;
-  }
-  .sidebar {
-    flex-direction: row;
-  }
-  .links-box, .mado-box {
-    flex: 1;
-    min-width: 0;
-  }
+@media (max-width: 649px) {
+  .content-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
+  .sidebar { flex-direction: row; }
+  .links-box, .mado-box { flex: 1; min-width: 0; display: grid; place-items: center; }
+  .sigil { flex-basis: 36%; }
 }
-@media (max-width: 480px) {
-  .sidebar {
-    flex-direction: column;
-  }
+
+/* ---- the card. one shape at every size: everything inside is measured in em,
+   and the font size alone scales it. 45em wide, 16px at 1440x900. phones get
+   the same card stood upright, 27em wide. to resize it, change --card only. ---- */
+.outer { table-layout: fixed; }   /* else the project strip stretches the page */
+.inner {
+  --card: 45;
+  --line: max(4px, 0.375em);      /* every double border and every seam */
+  font-size: clamp(14px, 1.78vh, calc((100vw - 20px) / var(--card)));
+  width: calc(var(--card) * 1em);
 }
+.inner p { font-size: 1em; padding-left: 1em; padding-right: 1em; }
+.inner h1 { font-size: 2em; }
+@media (max-width: 649px) {
+  .inner { --card: 27; text-align: left; font-size: max(12px, min(1.8svh, (100vw - 20px) / var(--card))); }
+  .inner p { padding-left: 0.5em; padding-right: 0.5em; }
+  .inner h1 { font-size: 1.6em; }
+}
+
 </style>
 <script>
   var totalCount = 29;
@@ -1793,6 +1796,7 @@ body.glitching::after {
           tiles[s] = tiles[j2]; tiles[j2] = t;
         }
         for (var k = 0; k < tiles.length; k++) strip.appendChild(tiles[k]);
+        strip.scrollLeft = 0;   // the browser follows whichever card was first; don't
       }
       var els = document.querySelectorAll(".sigil"), pairs = [];
       var observeVisibility = "IntersectionObserver" in window;
