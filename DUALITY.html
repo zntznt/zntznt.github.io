@@ -1,289 +1,665 @@
 <!DOCTYPE html>
-<!--What you see here is derived from http://katydecorah.com/hey-guys/, which source I downloaded and then modified to suit my own needs-->
+<!--
+  I LIKE STUFF. The list started as http://katydecorah.com/hey-guys/ in 2019.
+  Now it's a stack of stickers. Peel one and there's another under it.
+  A few are lenticular: two pictures sliced under
+  one sheet of ridges. You can't read both at once. Both are there.
+-->
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="x-ua-compatible" content="ie=edge">
 <title>I LIKE STUFF</title>
 <link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="description" content="A list of things I like">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link href="https://fonts.googleapis.com/css?family=Press+Start+2P" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css?family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
-html,
-body,
-.flex {
-  height: 100%;
-  width: 100%;
-  margin: 0;
-  padding: 0;
-}
-body {
-  background: #020516;
-  color: #E4A71E;
-  text-align: center;
-  font-family: 'Press Start 2P', monospace;
-  font-weight: 700;
-  font-size: clamp(1rem, 5vw, 3em);
-  -webkit-font-smoothing : none;
-  cursor: pointer;
-}
-.flex {
-  word-wrap: break-word;
-  overflow-wrap: break-word;
-  box-sizing: border-box;
-  padding: 5vw;
-  display: -webkit-box;
-  display: -webkit-flex;
-  /* stylelint-disable-next-line declaration-property-value-no-unknown -- legacy IE fallback */
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-box-pack: center;
-  -webkit-justify-content: center;
-      -ms-flex-pack: center;
-          justify-content: center;
-  -webkit-box-align: center;
-  -webkit-align-items: center;
-      -ms-flex-align: center;
-          align-items: center;
-}
-::selection {
-  background: darkorange;
-}
-
-.nav-link {
-  position: fixed;
-  bottom: 1.2rem;
-  left: 50%;
-  transform: translateX(-50%);
-  font-family: 'Press Start 2P', monospace;
-  font-size: 0.6rem;
-  color: rgba(228, 167, 30, 0.5);
-  text-decoration: none;
-  text-shadow: 0 0 6px rgba(228, 167, 30, 0.3);
-  transition: color 0.3s ease, text-shadow 0.3s ease;
-  z-index: 100;
-  -webkit-font-smoothing: none;
-}
-
-.nav-link:hover {
-  color: #E4A71E;
-  text-shadow: 0 0 12px rgba(228, 167, 30, 0.6);
-}
-
-#hint {
-  position: fixed;
-  top: 1.5rem;
-  left: 50%;
-  transform: translateX(-50%);
-  font-family: 'Press Start 2P', monospace;
-  font-size: 0.5rem;
-  color: rgba(228, 167, 30, 0.4);
-  text-shadow: 0 0 6px rgba(228, 167, 30, 0.25);
-  animation: pulse 2s ease-in-out infinite;
-  pointer-events: none;
-  z-index: 99;
-  -webkit-font-smoothing: none;
-  transition: opacity 0.8s ease;
-}
-#hint.hidden {
-  opacity: 0;
-}
-@keyframes pulse {
-  0%, 100% { opacity: 0.4; }
-  50% { opacity: 0.8; }
-}
-
-@media (max-width: 640px) {
-  .nav-link {
-    font-size: 0.5rem;
-    bottom: 1rem;
-  }
-  #hint {
-    font-size: 0.4rem;
-    top: 1rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  #hint {
-    animation: none;
-    opacity: 0.5;
-  }
-}
-
-/* ===== CRT barrel curvature (WebGL) ===================================
-   the DOM text is drawn onto an offscreen 2D canvas, uploaded as a texture,
-   and a barrel-distortion fragment shader samples it with uv pushed outward
-   by r² → straight lines actually BOW like tube glass. runs on the GPU.
-   the source DOM is kept (drives the string + reroll) but hidden offscreen. */
-#crt { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; }
-/* keep the text nodes in the DOM (reroll/title) but out of sight — the GL canvas is what shows */
-.crt-src { position: fixed; left: -99999px; top: 0; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: #020516; }
+body { font-family: 'Press Start 2P', monospace; color: #E4A71E; touch-action: none; -webkit-user-select: none; user-select: none; }
+#card { cursor: grab; position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#said { position: fixed; left: -9999px; }
+.flat #said { inset: 0; display: grid; place-items: center; margin: 0; padding: 8vw; text-align: center; font-size: clamp(1rem, 5vw, 3em); line-height: 1.5; }
+nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; padding: 1.2rem 1.4rem; pointer-events: none; }
+nav > * { pointer-events: auto; font: 0.6rem 'Press Start 2P', monospace; color: #a87c1c; background: none; border: 0; padding: 0.6rem; margin: -0.6rem; text-decoration: none; cursor: pointer; }
+nav > *:hover, nav > *:focus-visible, nav > [aria-pressed=true] { color: #E4A71E; }
+nav > *:focus-visible { outline: 1px solid; }
 </style>
 </head>
-<body onclick="hideHint(); history.go(0);">
-<canvas id="crt"></canvas>
-<!-- source nodes kept for the string + title + reroll; hidden offscreen -->
-<div class="crt-src">
-  <div id="hint">CLICK TO REROLL</div>
-  <div class="flex" id="flex"></div>
-</div>
-<a class="nav-link" href="index.html" onclick="event.stopPropagation();" style="z-index:5;">RETURN</a>
+<body>
+<canvas id="card" aria-hidden="true"></canvas>
+<p id="said" aria-live="polite"></p>
+<nav>
+  <a href="index.html">RETURN</a>
+  <button id="tilt" type="button" aria-pressed="false" hidden>TILT</button>
+  <button id="sound" type="button" aria-pressed="false">SOUND</button>
+</nav>
 
 <script src="files/like.js"></script>
-<script>
-/* global alternatives */  /* defined in files/like.js */
-/* exported hideHint */    /* wired via <body onclick> */
-var liked = "";
-function randomize() {
-  var alternative = alternatives[Math.floor(Math.random() * alternatives.length)];
-  liked = "I LIKE " + alternative;
-  document.getElementById("flex").innerHTML = liked;   // kept for a11y/source-of-truth
-  document.title = liked;
-  if (window.crtPaint) window.crtPaint();                // redraw the texture
+<script id="fs" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+uniform vec2 res, half_, tilt;      // half_: half the card. its short side is always .76
+uniform float ridges, time, zoom;
+uniform ivec4 foil;                 // which foil is under each picture: this sheet, then the one below
+uniform vec4 seed, peel;            // peel: direction, where it folds, how tight it curls
+uniform sampler2D ink, ink2;        // r: picture A, g: picture B
+uniform sampler2D far, far2;        // how far every spot is from the lettering
+uniform vec3 ground[4], print_[4], paper[2];     // the two colours of each picture, and the backing
+uniform vec2 kind[2];               // is it lenticular; did it come out wrong
+uniform float bare_;                // a clear sticker clears up once it's on top
+out vec4 o;
+
+const float D = 4.2;                // how far away your eye is
+const vec3 NAVY = vec3(.0015, .004, .022);
+
+float h1(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+vec2 h2(vec2 p) { return vec2(h1(p), h1(p + 17.7)); }
+mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
+float box(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
+
+/* wavelength in nanometres to light */
+vec3 spectrum(float l) {
+  vec3 c = exp(-pow((l - vec3(612., 542., 452.)) / vec3(44., 38., 32.), vec2(2.).xxx));
+  c.r += .28 * exp(-pow((l - 425.) / 22., 2.));
+  return c;
 }
-function hideHint() {
-  window.hintShown = false;
-  if (window.crtPaint) window.crtPaint();
+/* a patch of foil is a tiny grating: it splits light along g, and only when
+   the light, the groove and your eye line up. */
+vec3 grating(vec3 h, float a, float gap) {
+  vec2 g = vec2(cos(a), sin(a));
+  float u = abs(dot(h.xy, g)), off = dot(h.xy, vec2(-g.y, g.x));
+  vec3 c = spectrum(u * gap) + .6 * spectrum(u * gap / 2.) + .35 * spectrum(u * gap / 3.);
+  return c * exp(-off * off * 7.);
 }
-randomize();
+/* nearest shard: xy its id, z distance to the crack */
+vec3 shard(vec2 p) {
+  vec2 n = floor(p), f = fract(p), id = n; float a = 9., b = 9.;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec2 c = vec2(x, y); float d = length(c + h2(n + c) - f);
+    if (d < a) { b = a; a = d; id = n + c; } else if (d < b) b = d;
+  }
+  return vec3(id, b - a);
+}
+/* the foils. returns groove angle, groove gap, brightness, sparkle */
+vec4 pattern(int k, vec2 p, float s) {
+  p += s * 31.;
+  if (k == 0) {                                          // cosmos
+    vec4 r = vec4(.5 + .5 * sin(p.x * .9 + p.y * 1.3), 1500., .35, 0.);
+    for (float i = 0.; i < 3.; i++) {
+      float z = 3. + i * 4.; vec2 q = p * z + i * 9.1, n = floor(q), j = h2(n + i);
+      float R = .12 + .3 * h1(n + 3. + i), d = length(fract(q) - mix(vec2(R), vec2(1. - R), j));
+      if (d < R) r = vec4(j.x * 6.28 + d / R * 1.6, 1250. + 700. * j.y, .7 + .6 * smoothstep(R * .5, R, d), 0.);
+    }
+    return r;
+  }
+  if (k == 1) { vec3 v = shard(p * 3.2); return vec4(h1(v.xy) * 6.28, 1200. + 900. * h1(v.xy + 5.), .55 + .6 * h1(v.xy + 9.) + .8 * (1. - smoothstep(.0, .05, v.z)), 0.); }  // cracked ice
+  if (k == 2) { p -= s * 31.; p -= vec2(.25, -.2) * half_; return vec4(atan(p.y, p.x), 1650., .95 + .15 * sin(length(p) * 90.), 0.); }  // disc
+  if (k == 3) { vec2 n = floor(p * 11.); return vec4(floor(h1(n) * 6.) * .5236, 1300. + 600. * h1(n + 2.), .5 + .7 * h1(n + 4.), 0.); }  // pixels
+  if (k == 4) {                                          // ※ over and over, like a seal
+    vec2 q = p * 5.; q.x += .5 * mod(floor(q.y), 2.); q = fract(q) - .5;
+    vec2 e = rot(.7854) * q; float m = min(max(abs(e.x) - .035, abs(e.y) - .34), max(abs(e.y) - .035, abs(e.x) - .34));
+    vec2 w = abs(q); m = min(m, length((w.x > w.y ? w : w.yx) - vec2(.27, 0.)) - .055);
+    float in_ = smoothstep(.012, -.012, m);
+    return vec4(mix(.35, 1.75, in_), mix(1450., 1750., in_), mix(.55, 1.25, in_), 0.);
+  }
+  if (k == 5) { float b = p.x * 1.1 + p.y * .55; return vec4(.45 + 1.1 * sin(b * 9.) , 1500. + 250. * sin(b * 31.), .75 + .25 * sin(b * 160.), 0.); }  // refractor
+  if (k == 6) { vec3 v = shard(p * 26.); return vec4(h1(v.xy) * 6.28, 1100. + 1100. * h1(v.xy + 5.), .5, 1. + h1(v.xy + 8.)); }  // glitter
+  if (k == 7) {                                          // surge: one long ripple over everything
+    float b = p.x * 1.6 + .5 * sin(p.y * 2.3 + sin(p.x * 1.7) * 1.2) + .16 * sin(p.y * 7. + p.x * 3.);
+    return vec4(.2 + 1.2 * sin(b * 3.2), 1450. + 260. * sin(b * 11.), .55 + .45 * sin(b * 24.), 0.);
+  }
+  if (k == 8) {                                          // secret: dashes woven on the diagonal
+    vec2 q = rot(.7854) * p * 34.; float row = floor(q.y); q.x += row * .5; vec2 f = abs(fract(q) - .5);
+    return vec4(mod(row + floor(q.x), 2.) * 1.57 + .35 * sin(row * .7), 1350. + 350. * mod(row, 3.), 1.5 * smoothstep(.46, .3, f.x) * smoothstep(.4, .2, f.y), 0.);
+  }
+  if (k == 11) {                                         // starlight: a cross-hatch, some threads across, some down
+    vec2 q = p * 46., f = abs(fract(q) - .5), n = floor(q); float over = step(.5, h1(floor(p * 9.)));
+    float across = smoothstep(.34, .2, f.y), down = smoothstep(.34, .2, f.x);
+    return vec4(mix(.12, 1.45, over) + .3 * h1(n), 1250. + 700. * h1(floor(p * 9.) + 3.), 1.35 * mix(across, down, over), 0.);
+  }
+  if (k == 13) {                                         // fans, row over row
+    vec2 q = p * 3.1; vec4 o = vec4(0.);
+    for (float i = 2.; i >= -1.; i--) {
+      float row = floor(q.y * 2.) + i; vec2 c = vec2(floor(q.x - .5 * mod(row, 2.)) + .5 + .5 * mod(row, 2.), row * .5);
+      vec2 e = q - c; float d = length(e);
+      if (d < .56) o = vec4(atan(e.y, e.x) * 1.5 + 1.57, 1500. + 200. * sin(row * 2.), (.55 + .7 * smoothstep(.0, .05, abs(fract(d * 9.) - .5) - .12)) * smoothstep(.56, .53, d) + .25, 0.);
+    }
+    return o;
+  }
+  return vec4(.8, 1500., .3, 0.);
+}
+/* a room to reflect: a window, a lamp, a lot of dark */
+float room(vec2 q) { return .10 + .95 * smoothstep(.10, .22, q.y + .25 * q.x) * smoothstep(.62, .40, q.y + .25 * q.x) + .5 * smoothstep(.05, .0, abs(q.y + .35 - q.x * .15) - .035) + .35 * smoothstep(.1, -.5, q.y); }
+/* oil on water: colour comes from thickness, not from grooves */
+vec3 film(float nm, float c) { return .5 - .5 * cos(12.566 * 1.4 * nm * c / vec3(620., 540., 455.)); }
+
+vec3 sheen(vec3 h, float rough) { return vec3(exp(-dot(h.xy, h.xy) * rough)); }
+
+float fbm(vec2 p) { float s = 0., w = .5; for (int i = 0; i < 4; i++) { vec2 n = floor(p), f = fract(p); f = f * f * (3. - 2. * f); s += w * mix(mix(h1(n), h1(n + vec2(1., 0.)), f.x), mix(h1(n + vec2(0., 1.)), h1(n + 1.), f.x), f.y); p = rot(.6) * p * 2.03; w *= .5; } return s; }
+float depth_(int sheet, int i, vec2 p) { vec2 t = sheet == 0 ? texture(far, p / half_ * .5 + .5).rg : texture(far2, p / half_ * .5 + .5).rg; return i == 0 ? t.x : t.y; }
+
+/* which finishes stamp the letters in foil too: 1 rainbow, 2 mirror, 3 oil */
+int stamp(int k) { return k == 1 || k == 9 || k == 12 || k == 16 ? 2 : k == 5 || k == 8 || k == 11 || k == 13 || k == 7 ? 1 : k == 15 ? 3 : 0; }
+
+vec3 foiled(int k, vec2 p, float s, vec3 v, vec3 a, vec3 b, int sheet, int pic, vec2 g) {
+  vec3 ha = normalize(v + a), hb = normalize(v + b); vec2 look = v.xy / max(v.z, .12), shine = 2. * vec2(0.) - v.xy;
+  if (k == 9 || k == 16) {                               // stamped metal: lines that follow the letters, or a brushed plate
+    float e = .012, d = depth_(sheet, pic, g); vec2 n = vec2(depth_(sheet, pic, g + vec2(e, 0.)) - d, depth_(sheet, pic, g + vec2(0., e)) - d) / e;
+    vec3 c;
+    if (k == 9) {
+      n *= cos(d * 150.) * .38 * smoothstep(.0, .02, d);
+      c = vec3(room(shine + n * 1.3)) * .50 + .06 + .45 * sheen(ha - vec3(n, 0.), 16.) + grating(v + a - vec3(n, 0.) * 1.2, 1.57 + n.x * 2., 1500.) * .55;
+    } else {
+      float brush = h1(vec2(floor(g.y * 420.), floor(g.x * 5. + h1(vec2(floor(g.y * 420.), 1.)) * 5.))) - .5;
+      n *= -.55 * smoothstep(.055, .035, d) * smoothstep(.012, .03, d);
+      c = vec3(room(shine * vec2(.35, 1.) + n * 1.4 + vec2(0., brush * .10))) * .85 + .22 * brush + .35 * sheen(vec3(ha.x * .3, ha.y, 0.) - vec3(n, 0.), 30.);
+    }
+    return max(c, 0.);
+  }
+  if (k == 12) {                                         // prism: a sheet of little pyramids, each with four faces
+    vec2 q = (s > .5 ? rot(.7854) * p : p) * 6.5, f = fract(q) - .5; bool side = abs(f.x) > abs(f.y);
+    vec2 n = (side ? vec2(sign(f.x), 0.) : vec2(0., sign(f.y))) * .30; if (s > .5) n = rot(-.7854) * n;
+    float ring = max(abs(f.x), abs(f.y));
+    vec3 c = grating(v + a - vec3(n, 0.) * 1.5, side ? .1 : 1.47, 1550. + 380. * ring) * 1.2 + grating(v + b - vec3(n, 0.) * 1.5, side ? 1.3 : .3, 1700.) * .8;
+    return c * (.75 + .5 * ring) + .07 + .8 * sheen(ha - vec3(n, 0.), 34.) + .22 * room(shine + n * 2.) + .22 * smoothstep(.47, .5, ring);
+  }
+  if (k == 14 || k == 10) {                              // hologram: the words again, further and further in
+    vec3 c = vec3(.05); float n = k == 14 ? 7. : 5.;
+    for (float i = n; i > 0.; i--) {
+      vec2 w = g - vec2(look.x, look.y * .25) * (i + .6) * .11 + vec2(0., .006 * i);
+      float d = depth_(sheet, pic, w), on = smoothstep(.008, .001, d), line = smoothstep(.007, .002, abs(d - .007));
+      vec3 hue = k == 14 ? spectrum(560. + look.y * 330. - i * 16. + g.y * 70.) : vec3(.75, .85, 1.);     // nod it and the whole thing changes colour
+      c = mix(c, c * .55 + hue * (k == 14 ? .07 + .50 * line : .015 + .30 * line) * (.35 + .65 * i / n), max(on, line * .8));
+    }
+    if (k == 14) for (float i = 1.; i < 4.; i++) {         // rings hanging behind them, turning over as you nod
+      vec2 q = (g - look * (.45 + i * .3)) - vec2(.35, -.05) * half_; float R = .16 * i + .06, d = abs(length(q) - R);
+      c += spectrum(470. + 45. * i + look.y * 330. + g.y * 70.) * .55 * (smoothstep(.007, .0, d) + .25 * smoothstep(.07, .0, d) * step(.5, fract(atan(q.y, q.x) * 9.55 + i * .5)));
+    }
+    return k == 14 ? c * 1.2 + .06 * sheen(ha, 5.) : c * .9 + .16 * sheen(ha, 3.) + (grating(v + a, .9 + g.x, 1500.) * .20 + .05) * (.6 + .4 * sin(g.y * 260.));
+  }
+  if (k == 15) {                                         // oil slick
+    float t = fbm(p * 1.7 + s * 9. + .8 * fbm(p * 2.6 + look * .5)); vec2 n = vec2(fbm(p * 2.2 + 3.) - .47, fbm(p * 2.2 + 8.) - .47) * .5;
+    vec3 c = film(240. + 330. * t + 150. * dot(look, vec2(.6, .8)), .72 + .28 * v.z); c = mix(vec3(dot(c, vec3(.33))), c, .8);
+    float lit = room(shine * 1.1 + n * 1.5); return c * c * (.05 + .62 * lit * lit) + .7 * sheen(ha - vec3(n, 0.), 60.);
+  }
+  if (k == 17) return vec3(.02) + .9 * sheen(ha, 90.) + .35 * smoothstep(.02, .0, abs(shine.y + .3 * shine.x - .2) - .06) + grating(v + a, 1.2, 1500.) * .10;   // clear
+  vec4 f = pattern(k, p, s);
+  vec3 c = grating(v + a, f.x, f.y) * 1.15 + grating(v + b, f.x + .5, f.y * 1.1) * .7;
+  c = c * f.z + .10 + .35 * sheen(normalize(v + a), 9.);
+  if (f.w > 0.) {                                        // flakes lie at all angles, a few always catch it
+    vec2 t = vec2(cos(f.x), sin(f.x)) * (f.w - 1.) * .55;
+    c += 3.2 * exp(-dot(t - ha.xy, t - ha.xy) * 260.) * (.5 + spectrum(430. + 230. * (f.w - 1.)));
+  }
+  if (k == 0) { vec3 z = shard(p * 15. + 40.); vec2 t = (h2(z.xy) - .5) * 1.3 - ha.xy; c += 1.6 * exp(-dot(t, t) * 90.) * smoothstep(.25, .5, z.z); }     // and stars between the bubbles
+  return c;
+}
+/* the letters, if they're foil too */
+vec3 lettering(int k, vec3 ink_, vec2 g, vec3 v, vec3 a, vec3 b, vec2 e) {
+  vec3 ha = normalize(v + a); int t = stamp(k); vec2 n = e * .5;
+  if (t == 1) return ink_ * .8 + (grating(v + a, .35 + g.x * .5 + g.y * .25, 1500.) * .75 + grating(v + b, 1.2 - g.x * .4, 1600.) * .5) * (.25 + .75 * smoothstep(.0, .2, ink_.r));
+  if (t == 2) return ink_ * (.42 + .95 * room(-v.xy * 1.2 + n + vec2(0., g.y * .22))) + .5 * sheen(ha - vec3(n, 0.), 40.) * (.2 + ink_);
+  if (t == 3) return ink_ * .55 + film(330. + 260. * g.x + 190. * g.y + 240. * v.x, v.z) * .22 * (.35 + room(-v.xy + n)) * (.12 + ink_.r) + .5 * sheen(ha - vec3(n, 0.), 70.) * (.1 + ink_.r);
+  return ink_ * (.93 + .25 * sheen(ha, 6.));
+}
+vec2 inks(int sheet, vec2 uv, float lod) { return sheet == 0 ? textureLod(ink, uv, lod).rg : textureLod(ink2, uv, lod).rg; }
+
+const vec3 STOCK = vec3(.80, .78, .73);
+/* what's printed between the stickers, that you were never meant to see */
+vec3 gutter(vec2 g, float w, float aa) {
+  vec2 q = abs(g) - half_; vec3 c = STOCK; float y = q.y - w * .5;
+  float i = floor(g.x / .062 + 4.), x = (fract(g.x / .062) - .5) * .062;
+  if (q.y > 0. && i >= 0. && i < 8.) {                  // ink test
+    vec3 t = i < 1. ? vec3(0., .42, .78) : i < 2. ? vec3(.84, .02, .28) : i < 3. ? vec3(.95, .78, .02) : i < 4. ? vec3(.012) : i < 5. ? ground[0] : i < 6. ? vec3(.90, .47, .025) : i < 7. ? vec3(.30) : vec3(.58);
+    c = mix(c, t, smoothstep(aa, -aa, max(abs(x), abs(y)) - .024));
+  }
+  vec2 o = vec2(abs(g.x) - .52, y); float R = length(o);                              // lining-up targets
+  float l = min(abs(R - .021), max(min(abs(o.x), abs(o.y)), R - .038));
+  l = min(l, max(min(abs(q.x), abs(q.x - w)), .016 - q.y));                           // where to cut
+  l = min(l, max(min(abs(q.y), abs(q.y - w)), .016 - q.x));
+  return mix(c, vec3(.02), smoothstep(.0022 + aa, .0022 - aa * .5, l));
+}
+
+/* one picture: its foil, its colours, its letters */
+vec3 picture(int sheet, int pic, vec2 g, vec2 deep, vec2 look, vec3 v, vec3 a, vec3 b) {
+  int id = sheet * 2 + pic, fin = foil[id]; float sd = seed[id];
+  vec3 G = ground[id], K = print_[id];
+  float light = smoothstep(.02, .10, dot(G, vec3(.21, .72, .07)));
+  vec2 uv = (g + look * .012) / half_ * .5 + .5, sh = (g - look * .03 + vec2(.012, -.016)) / half_ * .5 + .5;
+  bool loose = kind[sheet].y > 1.5; vec2 off = loose ? vec2(sd > .5 ? .036 : -.036, .024) : vec2(0.), hole = uv;
+  uv -= off / half_ * .5; sh -= off / half_ * .5;
+  float k = inks(sheet, uv, .2)[pic], d = inks(sheet, sh, 1.7)[pic];
+  float e = inks(sheet, uv + vec2(-.0022, .003), .2)[pic] - inks(sheet, uv - vec2(-.0022, .003), .2)[pic];   // stamped edges
+
+  vec3 f = foiled(fin, deep, sd, v, a, b, sheet, pic, g);
+  float haze = fin < 9 || fin == 11 || fin == 13 ? .30 * sheen(normalize(v + a), 9.).x : 0.;      // black should stay black
+  vec3 dark = G * 1.5 + max(f - .09 - haze, 0.) * vec3(.78, .72, .95), pale = G * (.52 + .62 * f) + max(f - .36, 0.) * vec3(.26, .32, .48);
+  if (fin == 10 && light > .5) pale = vec3(.40, .45, .53) + f * .75;                 // a ghost has no colour
+  if (fin == 10) K = light > .5 ? vec3(.10, .13, .20) : vec3(.62, .70, .80);
+  vec3 c = mix(dark, pale, light) * (1. - mix(.85, .55, light) * d);
+  if (loose) {                                          // four plates, and none of them lined up
+    c = mix(c, STOCK, max(inks(sheet, hole, .2)[pic], smoothstep(-.002, .002, box(g + off * 1.6, half_ - .05, .045))));
+    c = mix(c, vec3(.0, .46, .80), .92 * inks(sheet, hole + off * vec2(1.1, .5) / half_ * .5, .2)[pic]);
+    c = mix(c, vec3(.86, .02, .30), .92 * inks(sheet, hole + off * vec2(-.1, -1.5) / half_ * .5, .2)[pic]);
+  }
+  c = mix(c, lettering(fin, K, g, v, a, b, vec2(e)), k);
+  if (fin == 7) c += foiled(7, g, sd, v, a, b, sheet, pic, g) * .14;
+  return c - e * mix(vec3(.55, .42, .22), vec3(.30, .24, .16), light) * .8;
+}
+
+/* one printed sheet, seen from v and lit from a and b */
+vec4 face(int sheet, vec2 p, vec3 v, vec3 a, vec3 b, float aa) {
+  vec2 look = v.xy / max(v.z, .12), g = p; float m = 0., s = 0.; bool ridged = kind[sheet].x > .5;
+  if (ridged) {
+    /* one ridge shows you one slice, stretched across its whole width */
+    float r = (p.x / half_.x * .5 + .5) * ridges, n = floor(r); s = fract(r) * 2. - 1.;
+    g.x = mix(p.x, ((n + .5) / ridges * 2. - 1.) * half_.x, .8);
+    /* which picture: your angle through this ridge */
+    float at = look.x + g.x / D * .55 + (h1(vec2(n, 3.)) - .5) * .022 + s * .035;
+    m = smoothstep(-.016, .016, at);
+    m = mix(m, 1. - m, .09 * (1. - smoothstep(.08, .22, abs(at))));                   // the other one never quite leaves
+  }
+  bool between = false; const float GAP = .085;
+  if (kind[sheet].y > .5 && kind[sheet].y < 1.5) {       // cut in the wrong place, so you get a bit of the next one
+    float t = seed[sheet * 2 + 1] > .5 ? 1. : -1.; g -= vec2(.075 * t, .20); g += vec2(-g.y, g.x) * .055 * t;
+    vec2 n = floor(g / (2. * half_ + GAP) + .5); g -= n * (2. * half_ + GAP);
+    m = n == vec2(0.) ? 0. : 1.; between = box(g, half_, .0) > 0.;
+  }
+  vec2 deep = g - look * .16;
+  vec3 c = vec3(0.);
+  if (m < .999) c = picture(sheet, 0, g, deep, look, v, a, b) * (1. - m);
+  if (m > .001) c += picture(sheet, 1, g, deep, look, v, a, b) * m;
+
+  float rim = smoothstep(-aa, aa, box(g, half_ - .05, .045));
+  vec4 rf = pattern(5, g * 1.4, 0.);
+  vec3 bare = (.20 + .5 * sheen(normalize(v + a), 14.) + grating(v + a, rf.x, rf.y) * .9 + grating(v + b, rf.x + .8, rf.y) * .6) * vec3(.95, 1., 1.05);
+  c = mix(c, bare, rim);
+  if (between) c = gutter(g, GAP, aa) * (.45 + .55 * a.z);
+
+  if (ridged) {                                          // each ridge is a little lens with its own thin glint
+    vec3 lens = normalize(vec3(s * .55, 0., 1.));
+    float ga = pow(max(dot(lens, normalize(v + a)), 0.), 260.), gb = pow(max(dot(lens, normalize(v + b)), 0.), 180.);
+    c *= .90 + .14 * sqrt(max(0., 1. - s * s));
+    c += ga * vec3(.40, .39, .36) + gb * vec3(.06, .08, .13);
+  } else c += .10 * sheen(normalize(v + a), 60.);        // the rest are just glossy
+  float solid = foil[sheet * 2] != 17 || sheet == 1 ? 1. : mix(1., max(max(rim, inks(0, (g + look * .012) / half_ * .5 + .5, .2).r), clamp(.30 + max(c.r, c.b) * .5, 0., 1.)), bare_);
+  return vec4(c + .10 * smoothstep(-.02, 0., box(p, half_, .075)), solid);
+}
+/* the same vector as felt by a sheet that has curled by th */
+vec3 bent(vec3 v, vec2 d, float th) {
+  float t = dot(v.xy, d), c = cos(th), s = sin(th);
+  return vec3(v.xy + d * (t * c - v.z * s - t), t * s + v.z * c);
+}
+
+void main() {
+  vec2 px = (gl_FragCoord.xy * 2. - res) / res.y * zoom;
+  float cx = cos(tilt.x), sx = sin(tilt.x), cy = cos(tilt.y), sy = sin(tilt.y);
+  mat3 R = mat3(cx, 0., -sx, 0., 1., 0., sx, 0., cx) * mat3(1., 0., 0., 0., cy, sy, 0., -sy, cy), T = transpose(R);
+  vec3 eye = T * vec3(0., 0., D), ray = T * vec3(px, -D);
+  vec3 la = T * vec3(-1.5, 2.1, 3.4), lb = T * vec3(2.6, -.5, 2.6);
+  vec3 q = eye - ray * eye.z / ray.z; vec2 p = q.xy;
+  float aa = 1.5 * zoom / res.y, R0 = .075;
+
+  /* the table, the card's shadow, and the colour the foil throws on it */
+  vec2 w = px * 1.12;
+  vec3 col = NAVY * (.35 + 1.1 * exp(-dot(w - vec2(-.5, .5), w - vec2(-.5, .5)) * .7));
+  vec2 away = w - vec2(-tilt.x * 1.5, tilt.y * 1.5 - .25);
+  float beam = box(away, half_ * vec2(.9, .8), .3);
+  float wav = sin(away.x * 7. + 2. * sin(away.y * 3. + tilt.x * 6.)) + sin(away.y * 9. - away.x * 4. + tilt.y * 9.);
+  col += spectrum(540. + 130. * sin(away.x * 2.2 + away.y * 3. + tilt.x * 9.)) * .035 * exp(-max(beam, 0.) * 5.) * smoothstep(-.4, 1.8, wav);
+  col *= 1. - .85 * smoothstep(.22, -.12, box(w - vec2(.05, -.09), half_ * vec2(cx, cy), .1));
+
+  /* the edge of the plastic */
+  vec2 back = (eye - ray * (eye.z + .045) / ray.z).xy;
+  float side = smoothstep(aa, -aa, box(back, half_, R0));
+  col = mix(col, vec3(.16, .2, .3) + .3 * max(0., la.x * sign(back.x)) * vec3(.3, .35, .4), side);
+
+  vec3 v = normalize(eye - q), a = normalize(la - q), b = normalize(lb - q);
+  vec2 look = v.xy / v.z, d = peel.xy;
+  float on = smoothstep(aa, -aa, box(p, half_, R0));
+  float fold = peel.z, r = peel.w, t = dot(p, d);
+
+  /* the flap: it rolls up at the fold, over the top, and lies face down */
+  float h = 2. * r, th = 3.14159, tu = 0.; vec2 pu = p;
+  for (int i = 0; i < 3; i++) {
+    pu = p + look * h; tu = dot(pu, d);
+    th = tu >= fold ? 3.14159 : 3.14159 - asin(clamp((fold - tu) / r, 0., 1.));
+    h = r * (1. - cos(th));
+  }
+  float su = fold - (tu >= fold ? 3.14159 * r + tu - fold : th * r);
+  vec2 flap = pu + d * (su - tu);
+  float up = smoothstep(aa, -aa, box(flap, half_, R0)) * smoothstep(fold - r - aa, fold - r + aa, tu);
+
+  /* what's still stuck down, and the first bit of the curl */
+  float tl = t < fold ? asin(clamp((fold - t) / r, 0., 1.)) : 0.;
+  vec2 stuck = p + d * (fold - tl * r - t) * step(t, fold);
+  float low = on * smoothstep(fold - r - aa, fold - r + aa, t) * smoothstep(aa, -aa, box(stuck, half_, R0));
+
+  /* the flap's shadow falls on everything below it */
+  vec2 ps = p + vec2(-.35, .5) * r * 1.6; float ts = dot(ps, d);
+  float shade = smoothstep(r * .9 + .01, -r * .9, box(ps + d * (2. * (fold - ts) - 3.14159 * r), half_, R0)) * smoothstep(fold - r * 1.5, fold, ts);
+  col *= 1. - .6 * shade;
+
+  bool clear = foil.x == 17;
+  if (up < 1. || clear) {
+    if (on > low || clear) {
+      float close = exp(-max(fold - r - t, 0.) / (r * 1.5 + .004));
+      vec3 u = face(1, clear ? p - look * .02 * low : p, v, a, b, aa).rgb;
+      vec3 gel = mix(ground[0] / max(ground[0].r, max(ground[0].g, ground[0].b)), vec3(.5), .16);
+      u = mix(u * (1. - .72 * close) * (1. - .55 * shade), clear ? dot(u, vec3(.35, .5, .15)) * gel * .85 : u, low);
+      col = mix(col, u, on);
+    }
+    if (low > 0.) { vec4 c = face(0, stuck, bent(v, d, tl * .4), bent(a, d, tl * .4), bent(b, d, tl * .4), aa); col = mix(col, c.rgb * (1. - .6 * shade) * (1. - .35 * sin(tl)), low * c.a); }
+  }
+  if (up > 0.) {                                         // the sticky side
+    vec3 bv = -bent(v, d, th), ba = -bent(a, d, th), bb = -bent(b, d, th);
+    float lit = max(ba.z, 0.) * .62 + max(bb.z, 0.) * .2;
+    vec2 k = inks(0, flap / half_ * .5 + .5, 2.5);
+    vec3 c = paper[0] * (.10 + lit) * (1. - .10 * max(k.r, k.g));
+    vec3 hv = normalize(max(bv, vec3(-1., -1., .05)) + ba);
+    c += .30 * exp(-dot(hv.xy, hv.xy) * 26.) + grating(bv + ba, .6 + .5 * sin(flap.x * 3. + flap.y * 5.), 1500.) * .10;
+    c *= .95 + .05 * smoothstep(.45, .55, h1(floor(flap * 170.)));
+    c += .18 * smoothstep(-.014, 0., box(flap, half_, R0));
+    if (clear) c = c * .6 + .25 * exp(-dot(hv.xy, hv.xy) * 40.);
+    col = mix(col, c, clear ? up * mix(1., max(.42, max(k.r, k.g) * .85), bare_) : up);
+  }
+  col = col / (1. + max(0., max(col.r, max(col.g, col.b)) - .85));   // keep hot foil from clipping flat
+  o = vec4(pow(max(col, 0.), vec3(1. / 2.2)) + (h1(gl_FragCoord.xy + time) - .5) / 255., 1.);
+}
 </script>
 
-<!-- ===== the CRT: 2D text canvas → barrel-warp WebGL shader =====
-     no libs. the text is painted on a 2D canvas (the texture); the shader
-     remaps every pixel's uv outward by r² so the picture bows like glass,
-     then adds scanlines + vignette so the curve reads as a real tube. -->
 <script>
-(function () {
-  var gl, prog, tex, texCanvas, tctx, uK, uRes;
-  if (window.hintShown === undefined) window.hintShown = true;
-  var DPR = Math.min(window.devicePixelRatio || 1, 2);
-  var canvas = document.getElementById("crt");
+'use strict';
+/* global alternatives */
+const $ = id => document.getElementById(id), CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
-  // --- the 2D canvas that holds the rendered text (becomes the GL texture) ---
-  texCanvas = document.createElement("canvas");
-  tctx = texCanvas.getContext("2d");
+/* ---------- what comes next ----------
+   not a shuffled deck, that's too tidy. whatever you just saw stays away for a
+   while, and after that, the longer it's been the likelier it gets. */
+const seen = { words: [], foils: [], ways: [] };
+function next(list, past, rest, odds = () => 1) {
+  const age = x => { const i = past.lastIndexOf(x); return i < 0 ? list.length : past.length - i; };
+  let from = list.filter(x => age(x) > rest); if (!from.length) from = list;
+  const weigh = x => odds(x) * age(x);
+  let n = Math.random() * from.reduce((t, x) => t + weigh(x), 0);
+  const x = from.find(x => (n -= weigh(x)) < 0) || from[0];
+  past.push(x); if (past.length > 400) past.shift();
+  return x;
+}
+const long = t => t.split(/[^A-Z0-9]+/).filter(w => w.length > 3).map(w => w.replace(/S$/, ''));
+function draw() {                             // and not two kinds of GAMES in a row either
+  const lately = new Set(seen.words.slice(-5).flatMap(long));
+  return next(alternatives, seen.words, 45, x => long(x).some(w => lately.has(w)) ? 0 : 1);
+}
 
-  function size() {
-    var w = innerWidth, h = innerHeight;
-    canvas.width = Math.floor(w * DPR); canvas.height = Math.floor(h * DPR);
-    canvas.style.width = w + "px"; canvas.style.height = h + "px";
-    texCanvas.width = canvas.width; texCanvas.height = canvas.height;
-    if (gl) gl.viewport(0, 0, canvas.width, canvas.height);
-    paintTexture();
+/* 0 galaxy  1 cracked ice  2 disc  3 pixels  4 seal  5 refractor  6 glitter  7 surge  8 secret
+   9 relief  10 ghost  11 starlight  12 prism  13 fans  14 hologram  15 oil slick  16 metal  17 clear  18 lenticular */
+const LENS = 18, UNDER_LENS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 13];
+const FOILS = [...Array(19).keys()], ALIKE = [[1, 6], [3, 11], [9, 16], [10, 14], [5, 7], [12, 13], [0, 6]];
+const newFoil = () => {                       // nor two that look alike
+  const last = seen.foils.slice(-2);
+  return next(FOILS, seen.foils, 5, f => ALIKE.some(p => p.includes(f) && p.some(o => o !== f && last.includes(o))) ? 0 : f === LENS ? 2 : 1);
+};
+
+/* variations. the same sticker turns up in other colours, or on other paper */
+const navy = [.0015, .004, .022], amber = [.90, .47, .025];
+const WAYS = [                                 // how many in a hundred, ground, letters
+  [32, navy, amber], [32, amber, navy], [8, [.70, .014, .010], [.90, .80, .56]], [7, [.07, .70, .42], navy],
+  [7, [1., .06, .27], [.012, .003, .03]], [6, [0, .0075, .0015], [.05, .88, .05]], [4, [.004, .004, .005], [.62, .65, .70]], [4, [.98, .84, .58], [.52, .018, .012]]
+];
+const PAPERS = [[60, [.78, .77, .74]], [14, [.62, .42, .22]], [10, [.30, .52, .74]], [10, [.80, .42, .50]], [6, [.80, .64, .10]]];
+function deal(odds) { let n = Math.random() * odds.reduce((t, o) => t + o[0], 0); return odds.find(o => (n -= o[0]) < 0) || odds[0]; }
+const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
+let fine = 0;                                 // how many since one came out wrong
+function sheet_() {
+  const a = draw(), f = newFoil(), lens = f === LENS;
+  const two = lens ? shuffle(UNDER_LENS).slice(0, 2) : [f, f];
+  const [y, z] = seen.ways.slice(-2);
+  let way; do way = deal(WAYS); while ((y === z && way === z) || (way === z && way[0] < 20) || (f === 15 && way[1][1] > .02));    // oil only shows on something dark
+  seen.ways.push(way); if (seen.ways.length > 9) seen.ways.shift();
+  const slip = !lens && f !== 17 && fine++ > 4 && Math.random() < .13 ? 1 + (Math.random() * 2 | 0) : 0;
+  let by = way; if (slip) fine = 0;
+  if (slip === 1) { two[1] = next(UNDER_LENS, [f], 1); while (by === way) by = deal(WAYS); }         // its neighbour on the sheet
+  return {
+    says: lens ? [a, draw()] : [a], by: slip === 1 ? [draw()] : [], foil: two, seed: [Math.random(), Math.random()], lens, slip,
+    way: lens ? [amber, navy, navy, amber] : [way[1], way[2], by[1], by[2]], paper: deal(PAPERS)[1]
+  };
+}
+const sheets = [];                            // the one you're holding, and the one under it
+sheets.push(sheet_()); sheets.push(sheet_());
+let side = 0;
+function announce() { document.title = 'I LIKE ' + sheets[0].says[side]; $('said').textContent = document.title; }
+
+/* ---------- the printing ---------- */
+const canvas = $('card'), sheet = document.createElement('canvas'), rough = document.createElement('canvas'), pen = sheet.getContext('2d', { willReadFrequently: false });
+const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' });
+let W, H, hw, hh, zoom, scale = 2, U, tex, map, since = 0;
+const FACE = px => px + "px 'Press Start 2P', monospace";
+
+function wrap(text, size, wide) {
+  pen.font = FACE(size);
+  const lines = []; let cur = '';
+  for (const w of text.split(' ')) {
+    const t = cur ? cur + ' ' + w : w;
+    if (cur && pen.measureText(t).width > wide) { lines.push(cur); cur = w; } else cur = t;
   }
+  return lines.concat(cur);
+}
+function print(says, i) {                            // picture A in red, picture B in green. the shader does the inks
+  const w = sheet.width, h = sheet.height, m = w * (w > h ? .085 : .11);
+  pen.fillStyle = i ? '#0f0' : '#f00'; pen.textBaseline = 'top'; pen.textAlign = 'left';
+  const small = Math.max(8, Math.round((w > h ? h * .085 : w * .075) / 8) * 8);
+  pen.font = FACE(small); pen.fillText('I LIKE', m, m);
+  pen.textAlign = 'right'; pen.font = FACE(Math.max(8, Math.floor(small * .55 / 8) * 8));
+  pen.fillText(String(alternatives.indexOf(says[i]) + 1).padStart(3, '0') + '/' + alternatives.length, w - m, m); pen.textAlign = 'left';
+  const wide = w - m * 2, tall = h - m * 2 - small * 2.2;
+  let size = Math.floor((w > h ? h * .3 : w * .26) / 8) * 8, lines;
+  for (;; size -= 8) {
+    lines = wrap(says[i], size, wide);
+    if (size <= 8 || (lines.length * size * 1.35 <= tall && lines.every(l => pen.measureText(l).width <= wide + size * .13))) break;
+  }
+  lines.forEach((l, j) => pen.fillText(l, m, h - m - size - (lines.length - 1 - j) * size * 1.35));
+}
+function press(n) {
+  if (!gl) return;
+  const { says, by } = sheets[n];
+  pen.globalCompositeOperation = 'source-over'; pen.fillStyle = '#000'; pen.fillRect(0, 0, sheet.width, sheet.height);
+  pen.globalCompositeOperation = 'lighter'; [...says, ...by].forEach((_, i, all) => print(all, i));
+  gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, tex[n]); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sheet); gl.generateMipmap(gl.TEXTURE_2D);
+  gl.activeTexture(gl.TEXTURE2 + n); gl.bindTexture(gl.TEXTURE_2D, map[n]);
+  const w = 384, h = Math.round(w * sheet.height / sheet.width); rough.width = w; rough.height = h;
+  const c = rough.getContext('2d', { willReadFrequently: true }); c.drawImage(sheet, 0, 0, w, h);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, w, h, 0, gl.RG, gl.FLOAT, distances(c.getImageData(0, 0, w, h).data, w, h));
+}
+/* how far to the nearest letter, for each picture. two sweeps, near enough */
+function distances(px, w, h) {
+  const out = new Float32Array(w * h * 2), unit = 2 * hw / w, R2 = Math.SQRT2;
+  for (let c = 0; c < 2; c++) {
+    const f = new Float32Array(w * h);
+    for (let i = 0; i < f.length; i++) f[i] = px[i * 4 + c] > 127 ? 0 : 1e4;
+    const near = (i, j, d) => { if (f[j] + d < f[i]) f[i] = f[j] + d; };
+    for (let y = 1; y < h; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; near(i, i - 1, 1); near(i, i - w, 1); near(i, i - w - 1, R2); near(i, i - w + 1, R2); }
+    for (let y = h - 2; y >= 0; y--) for (let x = w - 2; x > 0; x--) { const i = y * w + x; near(i, i + 1, 1); near(i, i + w, 1); near(i, i + w + 1, R2); near(i, i + w - 1, R2); }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) out[((h - 1 - y) * w + x) * 2 + c] = Math.min(f[y * w + clamp(x, 1, w - 2)], 400) * unit;
+  }
+  return out;
+}
+function size() {
+  W = innerWidth; H = innerHeight; if (!gl) return;
+  scale = Math.min(scale, Math.max(1, Math.sqrt(7e6 / (W * H))));       // the ridges need the pixels
+  canvas.width = Math.round(W * scale); canvas.height = Math.round(H * scale);
+  const wide = W > H, k = wide ? 1.45 : .69, room = wide ? [.84, .76] : [.86, .8];
+  const cw = Math.min(W * room[0], H * room[1] * k), ch = cw / k;
+  zoom = .76 * H / Math.min(cw, ch);
+  hw = cw / H * zoom; hh = ch / H * zoom;
+  sheet.width = Math.round(cw * scale); sheet.height = Math.round(ch * scale);
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  gl.uniform2f(U.res, canvas.width, canvas.height); gl.uniform2f(U.half_, hw, hh); gl.uniform1f(U.zoom, zoom);
+  gl.uniform1f(U.ridges, Math.round(clamp(cw / 4.6, 60, 260)));
+  press(0); press(1);
+}
+function start() {
+  const make = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s)); return s; };
+  const p = gl.createProgram();
+  gl.attachShader(p, make(gl.VERTEX_SHADER, '#version 300 es\nvoid main(){gl_Position=vec4(vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.,0.,1.);}'));
+  gl.attachShader(p, make(gl.FRAGMENT_SHADER, $('fs').textContent)); gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p));
+  gl.useProgram(p);
+  U = Object.fromEntries(['res', 'half_', 'tilt', 'ridges', 'time', 'zoom', 'foil', 'seed', 'peel', 'ink', 'ink2', 'far', 'far2', 'bare_', 'ground', 'print_', 'paper', 'kind'].map(n => [n, gl.getUniformLocation(p, n)]));
+  gl.uniform1i(U.ink, 0); gl.uniform1i(U.ink2, 1); gl.uniform1i(U.far, 2); gl.uniform1i(U.far2, 3);
+  tex = [0, 1].map(() => gl.createTexture()); map = [0, 1].map(() => gl.createTexture());
+  for (const t of [...tex, ...map]) for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, tex.includes(t) ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) { gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, k, v); }
+}
 
-  // draw the amber text (+ hint) onto the 2D texture canvas
-  function paintTexture() {
-    var W = texCanvas.width, H = texCanvas.height;
-    tctx.fillStyle = "#020516"; tctx.fillRect(0, 0, W, H);
-    tctx.textAlign = "center"; tctx.textBaseline = "middle";
-    tctx.fillStyle = "#E4A71E";
-    // glow (phosphor bloom) then the crisp glyphs on top
-    var fs = Math.min(W * 0.065, H * 0.12);
-    tctx.font = "700 " + fs + "px 'Press Start 2P', monospace";
-    // wrap to fit width — keep clear of the curved edges so nothing bows off-screen
-    var words = liked.split(" "), lines = [], cur = "";
-    for (var i = 0; i < words.length; i++) {
-      var test = cur ? cur + " " + words[i] : words[i];
-      if (tctx.measureText(test).width > W * 0.72 && cur) { lines.push(cur); cur = words[i]; }
-      else cur = test;
-    }
-    // a very long single word: shrink the font until it fits the safe width
-    for (var s = 0; s < lines.length; s++) {
-      while (tctx.measureText(lines[s]).width > W * 0.78 && fs > 8) {
-        fs *= 0.92; tctx.font = "700 " + fs + "px 'Press Start 2P', monospace";
+/* ---------- your hand ---------- */
+const hand = { x: -.8, y: .1 }, at = { x: -.8, y: .1, vx: 0, vy: 0 };
+let lastMove = -1e9, drift = 0;
+function hold(x, y) { hand.x = clamp(x, -1, 1); hand.y = clamp(y, -1, 1); lastMove = performance.now(); }
+const lookAt = e => hold((e.clientX / W * 2 - 1) * 1.3, (e.clientY / H * 2 - 1) * 1.2);
+const spot = e => [(e.clientX * 2 - W) / H * zoom, (H - e.clientY * 2) / H * zoom];    // where that is on the card
+
+/* ---------- peeling ---------- */
+const CORNER = Math.atan2(.62, -.78);         // the loose corner, bottom right
+const peel = { pull: 0, v: 0, turn: CORNER, grab: null, to: null, far: 0, off: false, near: 0 };
+const reach = a => Math.abs(Math.cos(a)) * (hw - .075) + Math.abs(Math.sin(a)) * (hh - .075) + .075;    // from the middle to the edge, that way
+addEventListener('pointermove', e => {
+  const s = spot(e);
+  peel.near = 1 - clamp((Math.hypot(s[0] - hw, s[1] + hh) - .15) / .5, 0, 1);
+  if (peel.grab) { peel.to = s; lastMove = performance.now(); } else lookAt(e);
+});
+addEventListener('pointerdown', e => {
+  if (e.target !== canvas || peel.off) return;
+  const s = spot(e), x = Math.abs(s[0]), y = Math.abs(s[1]);
+  const edge = x > hw - .3 || y > hh - .25;
+  if (x < hw + .15 && y < hh + .15 && (e.pointerType !== 'touch' || edge)) { peel.grab = peel.to = s; peel.far = 0; canvas.setPointerCapture(e.pointerId); document.body.style.cursor = 'grabbing'; lastMove = performance.now(); }
+  else lookAt(e);
+});
+function letGo() {
+  if (!peel.grab) return;
+  if (peel.far > reach(peel.turn) * .55 || (peel.v > 3 && peel.far > .2)) peel.off = true;       // far enough, or a good yank
+  peel.grab = null; document.body.style.cursor = '';
+}
+addEventListener('pointerup', letGo); addEventListener('pointercancel', letGo);
+addEventListener('keydown', e => {
+  if (e.target.closest('nav')) return;
+  if (e.key === 'ArrowLeft') hold(-.8, 0); else if (e.key === 'ArrowRight') hold(.8, 0);
+  else if (e.key === ' ' || e.key === 'Enter') peel.off = true;
+});
+function peeling(dt) {
+  if (peel.off) { peel.v += 26 * dt; peel.pull += peel.v * dt; }
+  else {
+    let want = .27 + .16 * peel.near + (CALM ? 0 : .02 * Math.sin(performance.now() / 900)), turn = CORNER;
+    if (peel.grab) {
+      const dx = peel.to[0] - peel.grab[0], dy = peel.to[1] - peel.grab[1], far = Math.hypot(dx, dy);
+      peel.far = far;
+      if (far > .05) {                         // the loose edge comes to your finger and stays on it
+        turn = Math.atan2(dy, dx);
+        const gap = peel.grab[0] * Math.cos(turn) + peel.grab[1] * Math.sin(turn) + reach(turn);
+        want = Math.max(want, far + gap * Math.min(1, far / .45) + .06);
       }
     }
-    if (cur) lines.push(cur);
-    var lh = fs * 1.5, y0 = H / 2 - (lines.length - 1) * lh / 2;
-    tctx.shadowColor = "rgba(228,167,30,0.8)"; tctx.shadowBlur = fs * 0.5;
-    for (var l = 0; l < lines.length; l++) tctx.fillText(lines[l], W / 2, y0 + l * lh);
-    tctx.shadowBlur = 0;
-    if (window.hintShown) {
-      tctx.fillStyle = "rgba(228,167,30,0.5)";
-      tctx.font = "700 " + (fs * 0.18) + "px 'Press Start 2P', monospace";
-      tctx.fillText("CLICK TO REROLL", W / 2, H * 0.08);
-    }
-    if (gl) uploadTexture();
+    const k = peel.grab ? 420 : 130, c = peel.grab ? 36 : 15;
+    peel.v += ((want - peel.pull) * k - peel.v * c) * dt; peel.pull = Math.max(.02, peel.pull + peel.v * dt);
+    let swing = turn - peel.turn; swing = Math.atan2(Math.sin(swing), Math.cos(swing));
+    if (peel.grab || peel.pull < .5) peel.turn += swing * Math.min(1, dt * (peel.grab ? 12 : 9));
   }
-  window.crtPaint = paintTexture;
-
-  // --- WebGL: fullscreen quad, barrel-warp fragment shader ---
-  var VS = "attribute vec2 p; varying vec2 v; void main(){ v=(p+1.0)*0.5; v.y=1.0-v.y; gl_Position=vec4(p,0.0,1.0);}";
-  var FS = [
-    "precision highp float;",
-    "varying vec2 v; uniform sampler2D t; uniform float k; uniform vec2 res;",
-    "void main(){",
-    "  vec2 c = v - 0.5;",                              // centered uv (-0.5..0.5)
-    "  float r2 = dot(c, c);",                          // squared distance from center
-    "  vec2 uv = 0.5 + c * (1.0 + k * r2);",            // BARREL: push outward by r² → bow
-    // outside the curved glass = black bezel
-    "  if (uv.x<0.0||uv.x>1.0||uv.y<0.0||uv.y>1.0){ gl_FragColor=vec4(0.0,0.0,0.0,1.0); return; }",
-    // chromatic aberration at the edges (RGB split grows with r²) — subtle tube fringe
-    "  float ca = k * r2 * 0.08;",
-    "  vec3 col;",
-    "  col.r = texture2D(t, 0.5 + (uv-0.5)*(1.0+ca)).r;",
-    "  col.g = texture2D(t, uv).g;",
-    "  col.b = texture2D(t, 0.5 + (uv-0.5)*(1.0-ca)).b;",
-    // scanlines
-    "  float sl = 0.85 + 0.15*sin(uv.y*res.y*3.14159);",
-    "  col *= sl;",
-    // vignette — corners of the curved glass fall to dark
-    "  float vig = smoothstep(0.85, 0.35, r2*2.2);",
-    "  col *= vig;",
-    "  gl_FragColor = vec4(col, 1.0);",
-    "}"
-  ].join("\n");
-
-  function shader(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
-  function initGL() {
-    gl = canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
-    if (!gl) return false;
-    prog = gl.createProgram();
-    gl.attachShader(prog, shader(gl.VERTEX_SHADER, VS));
-    gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FS));
-    gl.linkProgram(prog); gl.useProgram(prog);
-    var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
-    var loc = gl.getAttribLocation(prog, "p");
-    gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    uK = gl.getUniformLocation(prog, "k");
-    uRes = gl.getUniformLocation(prog, "res");
-    return true;
+  if (peel.off && peel.pull > reach(peel.turn) * 4 + W / H * zoom + 1) {      // gone. here's the next one
+    sheets.shift(); sheets.push(sheet_()); side = sheets[0].lens && at.x < 0 ? 1 : 0; tex.reverse(); map.reverse(); since = 0;
+    if (gl) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex[0]); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, map[0]); }
+    press(1); peel.off = false; peel.pull = .02; peel.v = 0; peel.turn = CORNER; announce();
   }
-  function uploadTexture() {
-    gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, texCanvas);
-    draw();
-  }
-  function draw() {
-    if (!gl) return;
-    gl.uniform1f(uK, 0.28);                              // curvature strength (the bow)
-    gl.uniform2f(uRes, canvas.height / DPR, canvas.height / DPR);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-  }
+  const curl = Math.min(.15, .012 + peel.pull * peel.pull * .42);
+  return [Math.cos(peel.turn), Math.sin(peel.turn), -reach(peel.turn) + (peel.pull + Math.PI * curl) / 2 - Math.PI * .01, curl];
+}
 
-  // fonts load async — repaint once Press Start 2P is ready so the texture isn't a fallback
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(paintTexture);
+/* a phone is already a card. tilt that. */
+let level = null;
+function lean(e) {
+  if (e.gamma == null) return;
+  const turned = (screen.orientation ? screen.orientation.angle : 0) % 180 !== 0, x = turned ? e.beta : e.gamma, y = turned ? e.gamma : e.beta;
+  if (!level) level = [x, y];
+  level[0] += (x - level[0]) * .002; level[1] += (y - level[1]) * .004;     // however you're sitting becomes flat
+  hold((x - level[0]) / 16, (y - level[1]) / 20);
+}
+const asks = typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission;
+if (asks && matchMedia('(pointer: coarse)').matches) {
+  $('tilt').hidden = false;
+  $('tilt').onclick = async () => { if (await DeviceOrientationEvent.requestPermission() === 'granted') { addEventListener('deviceorientation', lean); $('tilt').hidden = true; } };
+} else if (!asks) addEventListener('deviceorientation', lean);
 
-  if (initGL()) {
-    addEventListener("resize", size);
-    size();              // sizes, paints texture, uploads, draws
+/* ---------- a fingernail across the ridges ---------- */
+let ac, click, out, tack, owed = 0;
+$('sound').onclick = () => {
+  if (!ac) {
+    ac = new AudioContext(); out = ac.createGain(); out.gain.value = 0; out.connect(ac.destination);
+    click = ac.createBuffer(1, ac.sampleRate * .012, ac.sampleRate);
+    const d = click.getChannelData(0);
+    for (let i = 0; i < d.length; i++) { const t = i / ac.sampleRate; d[i] = (Math.sin(t * 2 * Math.PI * 2300) * .7 + (Math.random() * 2 - 1) * .3) * Math.exp(-t * 900) * Math.min(1, i / 8); }
+    const tape = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), n = tape.getChannelData(0);      // glue lets go in fits
+    for (let i = 0, g = 0; i < n.length; i++) { if (Math.random() < .004) g = .3 + Math.random() * .7; g *= .9985; n[i] = (Math.random() * 2 - 1) * (.18 + g); }
+    const src = ac.createBufferSource(), band = ac.createBiquadFilter(); tack = ac.createGain();
+    src.buffer = tape; src.loop = true; band.type = 'bandpass'; band.frequency.value = 2100; band.Q.value = .6; tack.gain.value = 0;
+    src.connect(band).connect(tack).connect(out); src.start();
+  }
+  const go = $('sound').getAttribute('aria-pressed') !== 'true';
+  $('sound').setAttribute('aria-pressed', go); if (go) ac.resume();
+  out.gain.setTargetAtTime(go ? .16 : 0, ac.currentTime, .02);
+};
+function zip(moved, dt) {
+  if (ac) tack.gain.setTargetAtTime(peel.pull > .47 ? Math.min(1.1, Math.abs(peel.v) * .32) * (peel.pull < reach(peel.turn) * 2.2 ? 1 : 0) : 0, ac.currentTime, .018);
+  if (!ac || $('sound').getAttribute('aria-pressed') !== 'true') return;
+  owed = sheets[0].lens ? Math.min(owed + Math.abs(moved) * 55, 6) : 0;      // only the ridged ones zip
+  const n = Math.floor(owed); owed -= n;
+  for (let i = 0; i < n; i++) {
+    const s = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner();
+    s.buffer = click; s.playbackRate.value = .75 + Math.min(.9, Math.abs(moved) / dt * .12) + Math.random() * .12;
+    g.gain.value = .35 + Math.random() * .4; p.pan.value = clamp(at.x, -1, 1) * .5;
+    s.connect(g).connect(p).connect(out); s.start(ac.currentTime + .005 + i / n * dt);
+  }
+}
+
+/* ---------- tilt it ---------- */
+let then = performance.now(), slow = 0;
+function frame(now) {
+  const real = now - then, dt = Math.min(real / 1000, .033); then = now;
+  const idle = now - lastMove;
+  let tx = hand.x, ty = hand.y;
+  if (!CALM && idle > 12000) {                 // nobody's holding it, so it turns over by itself
+    drift += dt; tx = clamp(1.9 * Math.cos(drift * .5), -.82, .82) * (hand.x < 0 ? -1 : 1); ty = .55 * Math.sin(drift * .73 + .3);
+    if (drift > 14 && drift - dt <= 14) { peel.off = true; peel.v = .2; } else if (drift > 20) drift -= 12.566;      // and helps itself to a new one
   } else {
-    // no WebGL: fall back to the plain DOM text (un-warped but functional)
-    document.querySelector(".crt-src").style.cssText = "position:fixed;inset:0;";
-    canvas.style.display = "none";
+    drift = 0;
+    if (sheets[0].lens && idle > 900 && Math.abs(tx) < .5) tx = at.x < 0 ? -.55 : .55;     // it won't balance on its edge
+    if (!CALM) { tx += .025 * Math.sin(now / 1300); ty += .05 * Math.sin(now / 1700); }
   }
-})();
+  const was = at.x;
+  at.vx += ((tx - at.x) * 70 - at.vx * 13) * dt; at.vy += ((ty - at.y) * 70 - at.vy * 13) * dt;
+  at.x += at.vx * dt; at.y += at.vy * dt;
+  zip(at.x - was, dt);
+
+  const now_ = sheets[0].lens && at.x < 0 ? 1 : 0;
+  if (now_ !== side) { side = now_; announce(); }
+  const sheetNow = peeling(dt), [top, under] = sheets;
+  if (gl) {
+    gl.uniform2f(U.tilt, at.x * .44, at.y * .32); gl.uniform1f(U.time, now % 1000 / 1000);
+    gl.uniform4i(U.foil, ...top.foil, ...under.foil); gl.uniform4f(U.seed, ...top.seed, ...under.seed);
+    const w = [...top.way, ...under.way]; gl.uniform3fv(U.ground, w.filter((_, i) => i % 2 === 0).flat()); gl.uniform3fv(U.print_, w.filter((_, i) => i % 2).flat());
+    gl.uniform3fv(U.paper, [...top.paper, ...under.paper]); gl.uniform2fv(U.kind, [+top.lens, top.slip, +under.lens, under.slip]); gl.uniform4f(U.peel, ...sheetNow);
+    since += dt; gl.uniform1f(U.bare_, Math.min(1, since * 1.6));
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    slow = real > 24 && real < 200 ? slow + 1 : Math.max(0, slow - .5);
+    if (slow > 40 && scale > .75) { scale *= .8; slow = 0; size(); }       // slow machine: fewer pixels, same card
+  }
+  requestAnimationFrame(frame);
+}
+
+if (gl) start(); else document.body.className = 'flat';
+size(); announce(); addEventListener('resize', size);
+document.fonts.load(FACE(16)).then(() => { press(0); press(1); }, () => {});
+requestAnimationFrame(frame);
 </script>
 </body>
 </html>
