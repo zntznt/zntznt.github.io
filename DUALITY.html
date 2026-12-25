@@ -233,6 +233,23 @@ vec3 gutter(vec2 g, float w, float aa) {
 float fine(vec2 g) { return smoothstep(.40, .34, half_.y - g.y); }
 float number(vec2 g) { return fine(g) * smoothstep(.11, .17, g.x); }
 
+/* pictures that move. t goes round once from 0 to 1 */
+float bone(vec2 p, vec2 a, vec2 b) { p -= a; b -= a; return length(p - b * clamp(dot(p, b) / dot(b, b), 0., 1.)); }
+vec2 limb(float a, float l) { return vec2(sin(a), -cos(a)) * l; }
+float runner(vec2 p, float t) {                       // about one tall, running to the right
+  vec2 hip = vec2(-.03, .02 + .035 * cos(t * 12.566)), neck = hip + vec2(.09, .27); float d = min(bone(p, hip, neck) - .050, length(p - neck - vec2(.055, .125)) - .082);
+  for (float i = 0.; i < 2.; i++) {
+    float u = (t + i * .5) * 6.2832, A = .22 + .85 * sin(u), B = -.15 - .95 * sin(u); vec2 knee = hip + limb(A, .22), foot = knee + limb(A - .12 - 1.55 * smoothstep(-.35, 1., cos(u)), .23), elbow = neck + vec2(0., -.03) + limb(B, .15);
+    d = min(d, min(min(bone(p, hip, knee) - .042, bone(p, knee, foot) - .034), min(bone(p, foot, foot + vec2(.065, .0) + limb(A, .02)) - .026, min(bone(p, neck + vec2(0., -.03), elbow) - .030, bone(p, elbow, elbow + limb(B + 1.5, .14)) - .027))));
+  }
+  return min(d, max(abs(p.y + .485) - .012, abs(fract(p.x * 2.2 + t * 2.) - .5) / 2.2 - .13));                                 // and the ground going by
+}
+float gear(vec2 p, float R, float teeth, float spokes, float a) {
+  float l = length(p), t = atan(p.y, p.x) + a, d = l - R - .036 * clamp(cos(t * teeth) * 2.4, -1., 1.), s_ = 6.2832 / max(spokes, 1.), w = abs(mod(t, s_) - s_ * .5);
+  d = max(d, R * mix(.30, .11, min(spokes, 1.)) - l);
+  return spokes < 1. ? d : max(d, -max(max(l - R * .72, R * .30 - l), .030 - l * sin(min(w, 1.57))));       // teeth, a hole for the axle, and what's cut out between the spokes
+}
+
 /* the ones that aren't foil. G and K are the two colours, k is where the letters are */
 vec3 stuff(int fin, int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float d, float sd, vec3 v, vec3 a, vec3 b, float light) {
   vec4 f = felt(sheet, g); vec3 ha = normalize(v + a); vec2 e = vec2(.016, 0.), E = vec2(.03, 0.);
@@ -324,6 +341,19 @@ vec3 stuff(int fin, int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float d
     vec3 base = mix(G * mix(.95, .50, light) * (.80 + .35 * a.z), K * mix(.60, .85, light) * (.82 + .2 * a.z), k) * (1. - .30 * sharp * (.5 + .5 * sin(wave))) * (1. - .55 * d * (1. - k)), metal_ = mix(G, K, k); metal_ = metal_ / (.25 + max(metal_.r, max(metal_.g, metal_.b)));
     hueA = mix(hueA, vec3(dot(hueA, vec3(.4))), .30); hueB = mix(hueB, vec3(dot(hueB, vec3(.4))), .30);
     return base + la * (metal_ * .85 + hueA * .55 + .14) + lb * (metal_ * .42 + hueB * .42) + .015 * sheen(ha, 7.);
+  }
+  while (fin == 28) {                                    // magic motion: eight pictures cut into slices, under a film of black stripes that only lets you see one
+    vec2 look = v.xy / max(v.z, .12), at = half_.x > half_.y ? vec2(half_.x * .42, -.005) : vec2(0., .17); float size_ = half_.x > half_.y ? .68 : 1.02, film_ = smoothstep(.003, -.003, box(g + vec2(0., .17), half_ - vec2(.05, .22), .02));     // the film stops short of the small print
+    float freq = clamp(.070 * res.y / zoom, 16., 44.), u = (g.x + look.x * .03) * freq, slit = fract(u), px = freq * 2. * zoom / res.y;
+    float open_ = smoothstep(.0, px, slit) * smoothstep(.42 + px, .42, slit);
+    float t = (tilt.x * 3.4 + tilt.y * 1.6) * 8. + sd * 8. + g.x * .35 + slit / .42 * .9; t = floor(t) / 8.;                      // the next picture comes in from one side of every slit
+    vec2 q = (floor(g / .017) + .5) * .017 - at; q /= size_;
+    float D_ = sd > .45 ? runner(q, t) : min(gear(q - vec2(-.14, .03), .27, 12., 4., -t * 1.5708), gear(q - vec2(.318, -.093), .178, 8., 0., t * 2.35619 + .39));
+    float pic_ = step(D_, .0) * film_, h = depth_(sheet, pic, g), gap_ = smoothstep(.034, .026, h); pic_ *= 1. - gap_;
+    vec3 c = mix(G * mix(1.5, 1., light) + .004, mix(G, K, mix(.62, .97, light)), pic_), bar_ = mix(vec3(.003), G * .42, light);
+    c = mix(G, mix(bar_, c, open_), film_ * (1. - gap_ * light)) * (.62 + .42 * a.z);
+    c = mix(c * (1. - .45 * d * (1. - light)), K * (.9 + .15 * sheen(ha, 8.)), k);
+    return c + film_ * (.42 * sheen(ha, 120.) + .035 * room(-v.xy * 1.1)) + .10 * smoothstep(.006, .0, abs(box(g + vec2(0., .17), half_ - vec2(.05, .22), .02) + .004));
   }
   /* 22, road sign: beads that send light back where it came from, so it's your lamp that lights it */
   vec2 p = g * 10.5, r = vec2(1., 1.732), A = mod(p, r) - r * .5, B = mod(p - r * .5, r) - r * .5, c = dot(A, A) < dot(B, B) ? A : B;
@@ -536,9 +566,9 @@ function draw() {                             // and not two kinds of GAMES in a
 
 const NAMES = ['GALAXY', 'CRACKED ICE', 'DISC', 'PIXEL', 'SEAL', 'REFRACTOR', 'GLITTER', 'SURGE', 'SECRET', 'RELIEF', 'GHOST', 'STARLIGHT',
   'PRISM', 'FANS', 'HOLOGRAM', 'OIL', 'METAL', 'CLEAR', 'LENTICULAR', 'PUFFY', 'FUZZY', 'LIQUID CRYSTAL', 'ROAD SIGN', 'SCRATCH',
-  'WATER', 'GLOW', 'DECODER', 'TEXTURED'];
+  'WATER', 'GLOW', 'DECODER', 'TEXTURED', 'MOTION'];
 const OIL = 15, LENS = 18, PUFFY = 19, FUZZY = 20, WARM = 21, SIGN = 22, SCRATCH = 23, WATER = 24, GLOW = 25, DECODER = 26, UNDER_LENS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 13];
-const FOILS = NAMES.map((_, i) => i), ALIKE = [[15, 21], [9, 19], [1, 6], [3, 11], [9, 16], [10, 14], [5, 7], [12, 13], [0, 6], [23, 26], [15, 24], [9, 27]];
+const FOILS = NAMES.map((_, i) => i), ALIKE = [[15, 21], [9, 19], [1, 6], [3, 11], [9, 16], [10, 14], [5, 7], [12, 13], [0, 6], [23, 26], [15, 24], [9, 27], [18, 28]];
 const newFoil = () => {                       // nor two that look alike
   const last = seen.foils.slice(-2);
   return next(FOILS, seen.foils, 5, f => ALIKE.some(p => p.includes(f) && p.some(o => o !== f && last.includes(o))) ? 0 : f === LENS ? 2 : 1);
