@@ -306,6 +306,25 @@ vec3 stuff(int fin, int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float d
       c = mix(c, seen_, cov); }
     return c * (.62 + .42 * a.z) + .06 * sheen(ha, 12.);
   }
+  while (fin == 27) {                                    // textured: thousands of fine lines pressed into the foil, and only the ones facing you light up
+    vec2 q = g + .075 * sin(g.yx * vec2(4.1, 4.7) + sd * 40.) + .022 * sin(g.yx * vec2(13., 11.) + sd * 70.), to = vec2(1., 0.); float near = 9., next = 9., id = 0., run = 0.;
+    for (float i = 0.; i < 5.; i++) {                    // whorls, like a thumbprint. where two meet, the lines just stop
+      vec2 w = q - (h2(vec2(i, floor(sd * 97.))) * 2. - 1.) * half_ * vec2(1.05, .95); float l = length(w * vec2(1., 1.25)) - .16 * h1(vec2(i, 5.));
+      if (l < near) { next = near; near = l; id = i; to = normalize(w * vec2(1., 1.56) + 1e-4); run = length(w * vec2(1., 1.25)); } else next = min(next, l);
+    }
+    float freq = clamp(.085 * res.y / zoom, 24., 58.), h = depth_(sheet, pic, g), hug = step(h, .07) * (1. - k), seam = smoothstep(.0, .012, next - near);
+    vec2 gr = vec2(depth_(sheet, pic, g + e * .6) - depth_(sheet, pic, g - e * .6), depth_(sheet, pic, g + e.yx * .6) - depth_(sheet, pic, g - e.yx * .6));
+    if (hug > .5) { to = normalize(gr + 1e-5); run = h; seam = smoothstep(.0, .006, .07 - h); }
+    if (k > .5) { to = vec2(.7071); run = dot(g, to); seam = 1.; freq *= 1.25; }
+    float wide = freq * 2. * zoom / res.y, sharp = smoothstep(.45, .22, wide), wave = 6.2832 * run * freq; vec2 n = to * cos(wave) * .46, along = vec2(-to.y, to.x), hb = normalize(v + b).xy;
+    float la = exp(-dot(ha.xy - n, ha.xy - n) * 34.), lb = exp(-dot(hb - n, hb - n) * 34.);                                    // each line shines from one side of itself
+    float ma = .30 * exp(-pow(dot(ha.xy, along), 2.) * 34.), mb = .30 * exp(-pow(dot(hb, along), 2.) * 34.);                  // too small to see? then all of them at once
+    la = mix(ma, la, sharp) * seam; lb = mix(mb, lb, sharp) * seam;
+    float turn = atan(to.y, to.x); vec3 hueA = spectrum(560. + 120. * sin(turn * 2. + 5. * ha.x + 4. * ha.y + id)), hueB = spectrum(540. + 110. * sin(turn * 2. - 5. * hb.x + 2. + id));
+    vec3 base = mix(G * mix(.95, .50, light) * (.80 + .35 * a.z), K * mix(.60, .85, light) * (.82 + .2 * a.z), k) * (1. - .30 * sharp * (.5 + .5 * sin(wave))) * (1. - .55 * d * (1. - k)), metal_ = mix(G, K, k); metal_ = metal_ / (.25 + max(metal_.r, max(metal_.g, metal_.b)));
+    hueA = mix(hueA, vec3(dot(hueA, vec3(.4))), .30); hueB = mix(hueB, vec3(dot(hueB, vec3(.4))), .30);
+    return base + la * (metal_ * .85 + hueA * .55 + .14) + lb * (metal_ * .42 + hueB * .42) + .015 * sheen(ha, 7.);
+  }
   /* 22, road sign: beads that send light back where it came from, so it's your lamp that lights it */
   vec2 p = g * 10.5, r = vec2(1., 1.732), A = mod(p, r) - r * .5, B = mod(p - r * .5, r) - r * .5, c = dot(A, A) < dot(B, B) ? A : B;
   float edge = .5 - max(dot(abs(c), r * .5), abs(c.x)), on = max(light > .5 ? 1. - k : k, k * step(.1, K.r + K.g)), wall = smoothstep(.015, .05, edge);
@@ -517,9 +536,9 @@ function draw() {                             // and not two kinds of GAMES in a
 
 const NAMES = ['GALAXY', 'CRACKED ICE', 'DISC', 'PIXEL', 'SEAL', 'REFRACTOR', 'GLITTER', 'SURGE', 'SECRET', 'RELIEF', 'GHOST', 'STARLIGHT',
   'PRISM', 'FANS', 'HOLOGRAM', 'OIL', 'METAL', 'CLEAR', 'LENTICULAR', 'PUFFY', 'FUZZY', 'LIQUID CRYSTAL', 'ROAD SIGN', 'SCRATCH',
-  'WATER', 'GLOW', 'DECODER'];
+  'WATER', 'GLOW', 'DECODER', 'TEXTURED'];
 const OIL = 15, LENS = 18, PUFFY = 19, FUZZY = 20, WARM = 21, SIGN = 22, SCRATCH = 23, WATER = 24, GLOW = 25, DECODER = 26, UNDER_LENS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 13];
-const FOILS = NAMES.map((_, i) => i), ALIKE = [[15, 21], [9, 19], [1, 6], [3, 11], [9, 16], [10, 14], [5, 7], [12, 13], [0, 6], [23, 26], [15, 24]];
+const FOILS = NAMES.map((_, i) => i), ALIKE = [[15, 21], [9, 19], [1, 6], [3, 11], [9, 16], [10, 14], [5, 7], [12, 13], [0, 6], [23, 26], [15, 24], [9, 27]];
 const newFoil = () => {                       // nor two that look alike
   const last = seen.foils.slice(-2);
   return next(FOILS, seen.foils, 5, f => ALIKE.some(p => p.includes(f) && p.some(o => o !== f && last.includes(o))) ? 0 : f === LENS ? 2 : 1);
