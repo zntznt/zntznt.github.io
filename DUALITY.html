@@ -414,7 +414,16 @@ void main() {
     col = mix(col, u.rgb, on);
   }
   if (above) col = mix(col, c.rgb * (1. - .6 * shade) * (1. - .35 * sin(tl)), low * c.a);
-  if (up > 0.) {                                         // the back
+  if (up > 0. && clear) {                                // film has no back. just the same ink, the wrong way round
+    vec3 bv = -bent(v, d, th), ba = -bent(a, d, th), hv = normalize(max(bv, vec3(-1., -1., .05)) + ba);
+    float lit = .35 + .65 * max(ba.z, 0.), k = inks(0, flap / half_ * .5 + .5, .2).r, rim = smoothstep(-aa, aa, box(flap, half_ - .05, .045));
+    vec3 gel = mix(ground[0] / max(ground[0].r, max(ground[0].g, ground[0].b)), vec3(1.), .62);
+    vec3 film = mix(ground[0] * lit, col * gel * .84 + .012, bare_);
+    film = mix(film, print_[0] * .62 * lit, k * .94);
+    film = mix(film, vec3(.30, .31, .33) * lit, rim);
+    film += .30 * exp(-dot(hv.xy, hv.xy) * 40.) + .05 * room(-bv.xy) + .16 * smoothstep(-.012, 0., box(flap, half_, R0));
+    col = mix(col, film, up);
+  } else if (up > 0.) {                                  // the back
     vec3 bv = -bent(v, d, th), ba = -bent(a, d, th), bb = -bent(b, d, th);
     float lit = max(ba.z, 0.) * .62 + max(bb.z, 0.) * .2;
     vec2 k = inks(0, flap / half_ * .5 + .5, 2.5);
@@ -425,8 +434,7 @@ void main() {
     c = mix(c, paper[0] * print * (.22 + 1.1 * room(-bv.xy * 1.3 + .02 * h1(floor(flap.yy * 300.)))), metal * .8);
     c *= .95 + .05 * smoothstep(.45, .55, h1(floor(flap * 170.)));
     c += .18 * smoothstep(-.014, 0., box(flap, half_, R0));
-    if (clear) c = c * .6 + .25 * exp(-dot(hv.xy, hv.xy) * 40.);
-    col = mix(col, c, clear ? up * mix(1., max(.42, max(k.r, k.g) * .85), bare_) : up);
+    col = mix(col, c, up);
   }
   col = col / (1. + max(0., max(col.r, max(col.g, col.b)) - .85));   // keep hot foil from clipping flat
   o = vec4(pow(max(col, 0.), vec3(1. / 2.2)) + (h1(gl_FragCoord.xy + time) - .5) / 255., 1.);
