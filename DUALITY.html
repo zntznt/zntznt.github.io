@@ -506,7 +506,7 @@ function announce() {
 /* ---------- the printing ---------- */
 const canvas = $('card'), sheet = document.createElement('canvas'), rough = document.createElement('canvas'), verso = document.createElement('canvas'), pen = sheet.getContext('2d', { willReadFrequently: false });
 let gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' });
-let W, H, hw, hh, zoom, scale = 2, U, tex = [], map = [], backs, touch, since = 0, lamp, stale = true, shown;
+let W, H, hw, hh, zoom, scale = 2, U, tex = [], map = [], backs, touch, since = 0, lamp, stale = true, shown, sent;
 const FACE = px => px + "px 'Press Start 2P', monospace";
 
 function wrap(text, size, wide) {
@@ -649,7 +649,12 @@ function under_(X, Y) {                       // the spot on the card itself, ti
   const T = (a, b, c) => { const z = sx * a + cx * c; return [cx * a - sx * c, cy * b + sy * z, cy * z - sy * b]; };
   const e = T(0, 0, 4.2), r = T(x, y, -4.2), k = e[2] / r[2]; return [e[0] - r[0] * k, e[1] - r[1] * k];
 }
-function show() { stale = true; gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, touch); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, FW, FH, 0, gl.RGBA, gl.FLOAT, skin); }
+function show() { stale = true; sent = CALM.matches ? skin.slice() : null; gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, touch); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, FW, FH, 0, gl.RGBA, gl.FLOAT, skin); }
+function changed() {                          // too little to see? then let it rest
+  if (!sent) return true;
+  for (let i = 0; i < skin.length; i++) if (Math.abs(skin[i] - sent[i]) > .0002) return true;
+  return false;
+}
 function wipe() { skin = new Float32Array(FW * FH * 4); was_ = null; if (gl) show(); }
 function touching(dt) {
   const f = sheets[0].foil[0]; rub = 0;
@@ -683,7 +688,7 @@ function touching(dt) {
       const o = (j * FW + i) * 4 + c; skin[o] = (skin[o] + ((skin[o - 4] + skin[o + 4] + skin[o - FW * 4] + skin[o + FW * 4]) / 4 - skin[o]) * mix_) * keep; if (Math.abs(skin[o]) > 1e-4) stir = true;
     }
   }
-  if (stir) show();
+  if (stir && (!CALM.matches || (f !== PUFFY && f !== WARM) || changed())) show();      // the others show even the smallest nudge
 }
 
 /* ---------- peeling ---------- */
