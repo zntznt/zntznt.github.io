@@ -141,9 +141,9 @@ vec3 film(float nm, float c) { return .5 - .5 * cos(12.566 * 1.4 * nm * c / vec3
 vec3 sheen(vec3 h, float rough) { return vec3(exp(-dot(h.xy, h.xy) * rough)); }
 
 float fbm(vec2 p) { float s = 0., w = .5; for (int i = 0; i < 4; i++) { vec2 n = floor(p), f = fract(p); f = f * f * (3. - 2. * f); s += w * mix(mix(h1(n), h1(n + vec2(1., 0.)), f.x), mix(h1(n + vec2(0., 1.)), h1(n + 1.), f.x), f.y); p = rot(.6) * p * 2.03; w *= .5; } return s; }
-float depth_(int sheet, int i, vec2 p) { vec2 t = sheet == 0 ? texture(far, p / half_ * .5 + .5).rg : texture(far2, p / half_ * .5 + .5).rg; return i == 0 ? t.x : t.y; }
+float depth_(int sheet, int i, vec2 p) { vec2 t = sheet == 0 ? textureLod(far, p / half_ * .5 + .5, 0.).rg : textureLod(far2, p / half_ * .5 + .5, 0.).rg; return i == 0 ? t.x : t.y; }
 
-vec4 felt(int sheet, vec2 g) { return sheet == 0 ? texture(feel, g / half_ * .5 + .5) : vec4(0.); }
+vec4 felt(int sheet, vec2 g) { return sheet == 0 ? textureLod(feel, g / half_ * .5 + .5, 0.) : vec4(0.); }
 
 /* which finishes stamp the letters in foil too: 1 rainbow, 2 mirror, 3 oil */
 int stamp(int k) { return k == 1 || k == 9 || k == 12 || k == 16 ? 2 : k == 5 || k == 8 || k == 11 || k == 13 || k == 7 ? 1 : k == 15 ? 3 : 0; }
@@ -323,7 +323,7 @@ vec4 face(int sheet, vec2 p, vec3 v, vec3 a, vec3 b, float aa) {
   }
   vec2 deep = g - look * .16;
   vec3 c = vec3(0.);
-  /* a processor standing in for a graphics chip runs every branch, taken or not. but it does
+  /* a software renderer runs every branch, taken or not. but it does
      leave a loop early. so the pictures, and the two stickers below, go round instead */
   int pic = m < .999 ? 0 : 1, last = m > .001 ? 1 : 0;
   do c += picture(sheet, pic, g, deep, look, v, a, b) * (pic == 0 ? 1. - m : m); while (++pic <= last);
@@ -505,7 +505,7 @@ function announce() {
 
 /* ---------- the printing ---------- */
 const canvas = $('card'), sheet = document.createElement('canvas'), rough = document.createElement('canvas'), verso = document.createElement('canvas'), pen = sheet.getContext('2d', { willReadFrequently: false });
-const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' });
+let gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' });
 let W, H, hw, hh, zoom, scale = 2, U, tex = [], map = [], backs, touch, since = 0, lamp, stale = true, shown;
 const FACE = px => px + "px 'Press Start 2P', monospace";
 
@@ -853,7 +853,8 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-if (gl) start(); else document.body.className = 'flat';
+try { if (gl) start(); } catch (e) { gl = null; }      // some drivers won't have it. then it's just the words
+if (!gl) document.body.className = 'flat';
 canvas.addEventListener('webglcontextlost', e => e.preventDefault());                          // phones do this in the background
 canvas.addEventListener('webglcontextrestored', () => { start(); size(); show(); });
 size(); announce(); addEventListener('resize', size);
