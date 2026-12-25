@@ -853,10 +853,13 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-try { if (gl) start(); } catch (e) { gl = null; }      // some drivers won't have it. then it's just the words
-if (!gl) document.body.className = 'flat';
+function begin() {                            // some drivers won't have it. then it's just the words
+  try { if (gl) start(); } catch (e) { gl = null; }
+  if (!gl) document.body.className = 'flat';
+}
+begin();
 canvas.addEventListener('webglcontextlost', e => e.preventDefault());                          // phones do this in the background
-canvas.addEventListener('webglcontextrestored', () => { start(); size(); show(); });
+canvas.addEventListener('webglcontextrestored', () => { begin(); size(); if (gl) show(); });
 size(); announce(); addEventListener('resize', size);
 document.fonts.load(FACE(16)).then(() => { press(0); press(1); }, () => {});
 requestAnimationFrame(frame);
