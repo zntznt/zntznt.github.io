@@ -852,7 +852,7 @@ function frame(now) {
     const w = [...top.way, ...under.way]; gl.uniform3fv(U.ground, w.filter((_, i) => i % 2 === 0).flat()); gl.uniform3fv(U.print_, w.filter((_, i) => i % 2).flat());
     gl.uniform3fv(U.paper, [...top.paper, ...under.paper]); gl.uniform2fv(U.kind, [+top.lens, top.slip, +under.lens, under.slip]); gl.uniform4f(U.peel, ...sheetNow);
     since += dt; gl.uniform1f(U.bare_, Math.min(1, since * 1.6));
-    const still = [at.x, at.y, ...sheetNow, ...lamp, Math.min(1, since * 1.6)].map(Math.fround).join();
+    const still = [at.x * .44, at.y * .32, ...sheetNow, ...lamp, Math.min(1, since * 1.6)].map(Math.fround).join();
     if (!CALM.matches || stale || still !== shown) { gl.drawArrays(gl.TRIANGLES, 0, 3); shown = still; stale = false; }      // nothing moved? leave it be
     pace += (Math.min(real, 1000) - pace) * .08; slow = real > bar ? slow + Math.min(real / 24, 10) : Math.max(0, slow - .5);
     const least = clamp(Math.sqrt(15e4 / (W * H)), .66, 1);
