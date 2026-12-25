@@ -388,6 +388,25 @@ vec3 stuff(int fin, int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float d
     if (all_) c = mix(c * (1. - .35 * d), K * (.8 + .3 * a.z) + .07 * sheen(ha, 60.) + .03 * room(-v.xy), k);                      // and lacquer letters on top
     return c;
   }
+  while (fin == 30) {                                    // shifting ink, the kind on money: one colour, or the other, and a bar of light that rolls up and down the letters
+    vec2 look = v.xy / max(v.z, .12), at = half_.x > half_.y ? vec2(half_.x * .46, .02) : vec2(half_.x * .10, .20), q = g - at; float px = 2. * zoom / res.y, l = length(q), t = atan(q.y, q.x), R = min(half_.x, half_.y) * .62;
+    vec3 tint = G / (.02 + max(G.r, max(G.g, G.b))), one = mix(vec3(.10, .30, .42), tint * .42, .45), two = mix(vec3(.46, .16, .20), tint.brg * .40, .35), line_ = mix(one, two, smoothstep(-.8, .8, g.x / half_.x + .35 * g.y));      // printed in two inks that run together
+    float engraved_ = 0.; for (float i = -1.; i < 2.; i += 2.) {   // engraved by a machine that only knows how to go round
+      float f_ = clamp(.045 / px, 9., 22.), ph = l * f_ + (.9 + 1.1 * l / R) * sin(t * 9. * i + l * 4.) + i * .25, w = f_ * px * (1.6 + .6 / (l * 4. + .2)), ro = smoothstep(.13 + w, .13 - w * .3, abs(fract(ph) - .5)) * smoothstep(R, R - .012, l + .022 * sin(t * 18.)) * smoothstep(.06, .075, l);
+      float f2 = f_ * 1.55, ph2 = (g.y + i * .040 * sin(g.x * 7. + i) + .012 * i * sin(g.x * 23.)) * f2, w2 = f2 * px * 1.3, wa = smoothstep(.08 + w2, .08 - w2 * .3, abs(fract(ph2) - .5)) * smoothstep(R - .01, R + .02, l + .022 * sin(t * 18.));
+      engraved_ = max(engraved_, max(ro, wa * .55));
+    }
+    float h = depth_(sheet, pic, g), quiet = fine(g), clear_ = smoothstep(.006, .022, h) * (1. - .75 * quiet);
+    vec3 stock = mix(vec3(.80, .78, .70), .30 + .60 * tint, .16) * (.96 + .08 * fbm(g * 60.)); vec3 c = mix(stock, line_, engraved_ * clear_ * .80) * (.62 + .42 * a.z) + .02 * sheen(ha, 10.);
+    vec2 th = vec2(abs(g.x + half_.x - .112) - .015, abs(fract(g.y * 5. + .2) - .5) - .30); float thread = step(max(th.x, th.y), 0.) * smoothstep(.01, .02, h);      // a thread woven in and out of the paper
+    c = mix(c, vec3(.20) + grating(v + a, .8 + 1.2 * floor(g.y * 5. + .2), 1500.) * 1.1 + .3 * sheen(ha, 14.), thread);
+    vec3 A_ = sd < .34 ? vec3(.004, .30, .135) : sd < .67 ? vec3(.44, .20, .012) : vec3(.40, .012, .20), B_ = sd < .34 ? vec3(.010, .040, .42) : sd < .67 ? vec3(.012, .26, .085) : vec3(.020, .20, .30);
+    float turn = look.y * 1.5 + look.x * 1.9 + .10 * g.y, flip = smoothstep(-.11, .11, turn), roll = (g.y + half_.y * .34) - (tilt.y * 1.5 + tilt.x * .85) * half_.y;
+    float grain = h1(floor(g * 260.)), bar_ = exp(-roll * roll * 38.) + .45 * exp(-pow(abs(roll) - .42, 2.) * 60.), rim_ = inks(sheet, (g + vec2(-.0035, .0045)) / half_ * .5 + .5, .4)[pic] - inks(sheet, (g - vec2(-.0035, .0045)) / half_ * .5 + .5, .4)[pic];
+    vec3 ovi = mix(A_, B_, flip); ovi = ovi * (.42 + .30 * a.z + 1.7 * bar_ * (.75 + .5 * grain)) + bar_ * (.10 + .10 * step(.93, grain)) + .5 * step(.985, grain) * ovi - rim_ * .16;
+    vec3 plain = number(g) > .5 ? vec3(.42, .02, .03) : vec3(.012, .022, .05); ovi = mix(max(ovi, 0.), plain, step(.5, quiet));                                       // the small print's ordinary, and the serial number's red
+    return mix(c * (1. - .38 * d * (1. - k)), ovi, k);
+  }
   /* 22, road sign: beads that send light back where it came from, so it's your lamp that lights it */
   vec2 p = g * 10.5, r = vec2(1., 1.732), A = mod(p, r) - r * .5, B = mod(p - r * .5, r) - r * .5, c = dot(A, A) < dot(B, B) ? A : B;
   float edge = .5 - max(dot(abs(c), r * .5), abs(c.x)), on = max(light > .5 ? 1. - k : k, k * step(.1, K.r + K.g)), wall = smoothstep(.015, .05, edge);
@@ -460,7 +479,7 @@ vec4 face(int sheet, vec2 p, vec3 v, vec3 a, vec3 b, float aa) {
   float rim = smoothstep(-aa, aa, box(g, half_ - .05, .045));
   vec4 rf = pattern(5, g * 1.4, 0.);
   vec3 bare = (.20 + .5 * sheen(normalize(v + a), 14.) + grating(v + a, rf.x, rf.y) * .9 + grating(v + b, rf.x + .8, rf.y) * .6) * vec3(.95, 1., 1.05);
-  int fin = foil[sheet * 2]; bool dull = fin == 19 || fin == 20 || fin == 22 || fin == 24 || fin == 26;
+  int fin = foil[sheet * 2]; bool dull = fin == 19 || fin == 20 || fin == 22 || fin == 24 || fin == 26 || fin == 30;
   c = mix(c, dull ? STOCK * (.4 + .6 * a.z) : bare, rim);
   if (between) c = gutter(g, GAP, aa) * (.45 + .55 * a.z);
 
@@ -599,7 +618,7 @@ function draw() {                             // and not two kinds of GAMES in a
 
 const NAMES = ['GALAXY', 'CRACKED ICE', 'DISC', 'PIXEL', 'SEAL', 'REFRACTOR', 'GLITTER', 'SURGE', 'SECRET', 'RELIEF', 'GHOST', 'STARLIGHT',
   'PRISM', 'FANS', 'HOLOGRAM', 'OIL', 'METAL', 'CLEAR', 'LENTICULAR', 'PUFFY', 'FUZZY', 'LIQUID CRYSTAL', 'ROAD SIGN', 'SCRATCH',
-  'WATER', 'GLOW', 'DECODER', 'TEXTURED', 'MOTION', 'GOLD LEAF'];
+  'WATER', 'GLOW', 'DECODER', 'TEXTURED', 'MOTION', 'GOLD LEAF', 'SHIFTING INK'];
 const OIL = 15, LENS = 18, PUFFY = 19, FUZZY = 20, WARM = 21, SIGN = 22, SCRATCH = 23, WATER = 24, GLOW = 25, DECODER = 26, LEAF = 29, UNDER_LENS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 13];
 const FOILS = NAMES.map((_, i) => i), ALIKE = [[15, 21], [9, 19], [1, 6], [3, 11], [9, 16], [10, 14], [5, 7], [12, 13], [0, 6], [23, 26], [15, 24], [9, 27], [18, 28], [16, 29], [9, 29]];
 const newFoil = () => {                       // nor two that look alike
