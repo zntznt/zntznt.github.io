@@ -407,6 +407,26 @@ vec3 stuff(int fin, int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float d
     vec3 plain = number(g) > .5 ? vec3(.42, .02, .03) : vec3(.012, .022, .05); ovi = mix(max(ovi, 0.), plain, step(.5, quiet));                                       // the small print's ordinary, and the serial number's red
     return mix(c * (1. - .38 * d * (1. - k)), ovi, k);
   }
+  while (fin == 31) {                                    // magnetic film: nickel flakes in green oil. the letters are magnets under it, and so's your finger
+    vec2 look = v.xy / max(v.z, .12), u = g / .0088; u.x += .5 * mod(floor(u.y), 2.); vec2 n = floor(u), jit = h2(n + 3.) - .5, o = (n + .5 + .5 * jit) * .0088; o.x -= .5 * mod(n.y, 2.) * .0088;      // each capsule of oil makes up its own mind
+    float hh = depth_(sheet, pic, o), quiet = fine(g), w = .011;
+    vec2 dir = vec2(depth_(sheet, pic, o + e) - depth_(sheet, pic, o - e), depth_(sheet, pic, o + e.yx) - depth_(sheet, pic, o - e.yx)) / .032;
+    float still_ = 1. - fine(o); vec3 B = vec3(dir * .62 * w / sqrt(hh * hh + w * w) * exp(-abs(hh) * 5.), .5 - atan(hh / w) / 3.14159) * still_;
+    if (sheet == 0) {                                      // the one you're holding: a disc, a bar with two ends, or a bit of fridge magnet, which is all stripes
+      vec2 q = rot(sd * 2. - .6) * (o - lamp); float bar = step(.36, sd) * step(sd, .70), strip = step(.70, sd);
+      for (float i = -1.; i < 2.; i += 2.) { if (i > 0. && bar < .5) break;
+        vec2 c_ = q - vec2(i * .115 * bar, 0.); float l = strip > .5 ? max(abs(c_.x), abs(c_.y) * 1.35) * .82 : length(c_), m = l - mix(.125, .085, bar), in_ = .5 - atan(m / .025) / 3.14159, ph = c_.x * 44.;
+        vec2 out_ = -c_ / max(length(c_), .001) * (.95 * .030 / sqrt(m * m + .0009) * exp(-max(m, 0.) * 3.5)) * smoothstep(0., .05, l);
+        B += vec3((mix(out_ * (bar > .5 ? i : 1.), vec2(sin(ph) * in_ * 1.3, 0.) + out_ * .35, strip)) * rot(sd * 2. - .6), -1.15 * in_ * (bar > .5 ? i : 1.) * mix(1., cos(ph), strip)); }
+    }
+    B.xy += felt(sheet, o).gb * .16;                       // and it remembers which way it was dragged
+    float flat_ = dot(B.xy, B.xy) / (dot(B, B) + .0004), sat = smoothstep(.02, .30, length(B)), lean_ = .5 + .5 * dot(normalize(B.xy + 1e-4), normalize(tilt.yx * vec2(1., -1.) + vec2(.5, .35)));
+    float tone = mix(.30, flat_ * (.42 + .58 * lean_), sat); tone *= .80 + .40 * h1(n); tone += .22 * step(.965, h1(n + 9.)) * flat_; tone = min(tone, mix(2., .34, quiet * smoothstep(.10, .02, hh)));
+    vec3 deep = vec3(.004, .022, .014), mid = vec3(.035, .20, .085), pale = vec3(.42, .70, .26);
+    vec3 c = tone < .4 ? mix(deep, mid, tone / .4) : mix(mid, pale, min((tone - .4) / .6, 1.2)); c *= .55 + .5 * a.z;
+    c = mix(c, vec3(.62, .66, .52) * (.6 + .4 * a.z), k * quiet);
+    return c + .16 * sheen(ha, 26.) + .045 * room(-v.xy * 1.25);
+  }
   /* 22, road sign: beads that send light back where it came from, so it's your lamp that lights it */
   vec2 p = g * 10.5, r = vec2(1., 1.732), A = mod(p, r) - r * .5, B = mod(p - r * .5, r) - r * .5, c = dot(A, A) < dot(B, B) ? A : B;
   float edge = .5 - max(dot(abs(c), r * .5), abs(c.x)), on = max(light > .5 ? 1. - k : k, k * step(.1, K.r + K.g)), wall = smoothstep(.015, .05, edge);
@@ -479,7 +499,7 @@ vec4 face(int sheet, vec2 p, vec3 v, vec3 a, vec3 b, float aa) {
   float rim = smoothstep(-aa, aa, box(g, half_ - .05, .045));
   vec4 rf = pattern(5, g * 1.4, 0.);
   vec3 bare = (.20 + .5 * sheen(normalize(v + a), 14.) + grating(v + a, rf.x, rf.y) * .9 + grating(v + b, rf.x + .8, rf.y) * .6) * vec3(.95, 1., 1.05);
-  int fin = foil[sheet * 2]; bool dull = fin == 19 || fin == 20 || fin == 22 || fin == 24 || fin == 26 || fin == 30;
+  int fin = foil[sheet * 2]; bool dull = fin == 19 || fin == 20 || fin == 22 || fin == 24 || fin == 26 || fin == 30 || fin == 31;
   c = mix(c, dull ? STOCK * (.4 + .6 * a.z) : bare, rim);
   if (between) c = gutter(g, GAP, aa) * (.45 + .55 * a.z);
 
@@ -614,9 +634,9 @@ function draw() {                             // and not two kinds of GAMES in a
 
 const NAMES = ['GALAXY', 'CRACKED ICE', 'DISC', 'PIXEL', 'SEAL', 'REFRACTOR', 'GLITTER', 'SURGE', 'SECRET', 'RELIEF', 'GHOST', 'STARLIGHT',
   'PRISM', 'FANS', 'HOLOGRAM', 'OIL', 'METAL', 'CLEAR', 'LENTICULAR', 'PUFFY', 'FUZZY', 'LIQUID CRYSTAL', 'ROAD SIGN', 'SCRATCH',
-  'WATER', 'GLOW', 'DECODER', 'TEXTURED', 'MOTION', 'GOLD LEAF', 'SHIFTING INK'];
-const OIL = 15, LENS = 18, PUFFY = 19, FUZZY = 20, WARM = 21, SIGN = 22, SCRATCH = 23, WATER = 24, GLOW = 25, DECODER = 26, LEAF = 29, UNDER_LENS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 13];
-const FOILS = NAMES.map((_, i) => i), ALIKE = [[15, 21], [9, 19], [1, 6], [3, 11], [9, 16], [10, 14], [5, 7], [12, 13], [0, 6], [23, 26], [15, 24], [9, 27], [18, 28], [16, 29], [9, 29]];
+  'WATER', 'GLOW', 'DECODER', 'TEXTURED', 'MOTION', 'GOLD LEAF', 'SHIFTING INK', 'MAGNETIC'];
+const OIL = 15, LENS = 18, PUFFY = 19, FUZZY = 20, WARM = 21, SIGN = 22, SCRATCH = 23, WATER = 24, GLOW = 25, DECODER = 26, LEAF = 29, MAGNET = 31, UNDER_LENS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 13];
+const FOILS = NAMES.map((_, i) => i), ALIKE = [[15, 21], [9, 19], [1, 6], [3, 11], [9, 16], [10, 14], [5, 7], [12, 13], [0, 6], [23, 26], [15, 24], [9, 27], [18, 28], [16, 29], [9, 29], [26, 31], [20, 31]];
 const newFoil = () => {                       // nor two that look alike
   const last = seen.foils.slice(-2);
   return next(FOILS, seen.foils, 5, f => ALIKE.some(p => p.includes(f) && p.some(o => o !== f && last.includes(o))) ? 0 : f === LENS ? 2 : 1);
@@ -739,7 +759,7 @@ function press(n) {
   const w = 384, h = Math.round(w * sheet.height / sheet.width); rough.width = w; rough.height = h;
   const c = rough.getContext('2d', { willReadFrequently: true }); c.drawImage(sheet, 0, 0, w, h);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, w, h, 0, gl.RG, gl.FLOAT, distances(c.getImageData(0, 0, w, h).data, w, h, sheets[n].foil[0] === PUFFY));
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, w, h, 0, gl.RG, gl.FLOAT, distances(c.getImageData(0, 0, w, h).data, w, h, [PUFFY, MAGNET].includes(sheets[n].foil[0])));
   printBack(n); stale = true;
 }
 /* how far to the nearest letter, for each picture. two sweeps, near enough */
@@ -817,7 +837,7 @@ function touching(dt) {
   if (drift > 1.5) p = [hw * .74 * Math.sin(drift * 2.1), -hh * .2 + hh * .5 * Math.sin(drift * 3.7)];     // nobody here, so it does it itself
   if (peel.grab || peel.off) p = null;
   lamp = p || [at.x * hw, -at.y * hh]; gl.uniform2f(U.lamp, ...lamp);
-  if (![OIL, PUFFY, FUZZY, WARM, SCRATCH, WATER, GLOW, LEAF].includes(f)) return;
+  if (![OIL, PUFFY, FUZZY, WARM, SCRATCH, WATER, GLOW, LEAF, MAGNET].includes(f)) return;
   const flows = f === OIL || f === WATER, soaks = f === WARM || f === PUFFY || f === GLOW;
   let stir = false;
   if (p) {
