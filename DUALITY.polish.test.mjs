@@ -9,7 +9,7 @@ const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/M
 // same dice every time, a swap counter, and helpers
 const HOOK = `(()=>{let s=7;Math.random=()=>{s=(s*1103515245+12345)&0x7fffffff;return s/0x7fffffff}})();window.T_cancel=0;addEventListener('pointercancel',()=>T_cancel++,true);`;
 const HELP = `window.N=0;sheets.shift=function(){N++;return Array.prototype.shift.call(this)};
-window.PUT=(f,o={})=>{Object.assign(sheets[0],{lens:f===18,slip:0,by:[],foil:f===18?[1,3]:[f,f],seed:[.3,.3],says:f===18?['DEATH METAL','A PEACEFUL LIFE']:['FRIED PLANTAINS'],way:[navy,amber,navy,amber]},o);since=9;press(0);wipe();announce()};
+window.PUT=(f,o={})=>{Object.assign(sheets[0],{stamp:null,lens:f===18,slip:0,by:[],foil:f===18?[1,3]:[f,f],seed:[.3,.3],says:f===18?['DEATH METAL','A PEACEFUL LIFE']:['FRIED PLANTAINS'],way:[navy,amber,navy,amber]},o);since=9;press(0);wipe();announce()};
 window.WORN=()=>{let n=0;for(let i=3;i<skin.length;i+=4)n+=skin[i]>.5;return +(n/(skin.length/4)).toFixed(3)};
 window.READ=()=>{const c=document.createElement('canvas');c.width=FW;c.height=FH;const x=c.getContext('2d');x.drawImage(sheet,0,0,FW,FH);const d=x.getImageData(0,0,FW,FH).data;let a=0,b=0;for(let j=0;j<FH;j++)for(let i=0;i<FW;i++)if(j>FH*.3&&d[(j*FW+i)*4]>127){a++;b+=skin[((FH-1-j)*FW+i)*4+3]>.5}return Math.round(100*b/a)};
 window.LIT=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>{const p=new Uint8Array(4*64);let t=0;for(let k=1;k<8;k++){gl.readPixels(canvas.width*k/8,canvas.height*.5,8,8,gl.RGBA,gl.UNSIGNED_BYTE,p);for(let i=0;i<p.length;i+=4)t+=p[i]+p[i+1]+p[i+2]}r(Math.round(t/64/21))})));0`;
