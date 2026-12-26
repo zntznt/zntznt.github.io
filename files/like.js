@@ -133,4 +133,5 @@ var alternatives = [
   'OSAMU DAZAI',
   'INGMAR BERGMAN',
   'THE SHIMANAMI KAIDO',
+  'MY WIFE',
 ]
