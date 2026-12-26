@@ -526,21 +526,17 @@ void main() {
   float on = smoothstep(aa, -aa, box(p, half_, R0));
   float fold = peel.z, r = peel.w, t = dot(p, d);
 
-  /* the flap: it rolls up at the fold, over the top, and lies face down */
-  float h = 2. * r, th = 3.14159, tu = 0.; vec2 pu = p;
-  for (int i = 0; i < 3; i++) {
-    pu = p + look * h; tu = dot(pu, d);
-    th = tu >= fold ? 3.14159 : 3.14159 - asin(clamp((fold - tu) / r, 0., 1.));
-    h = r * (1. - cos(th));
-  }
-  float su = fold - (tu >= fold ? 3.14159 * r + tu - fold : th * r);
+  /* it rolls up at the fold, over the top, and lies face down. your eye meets the outside of the roll first, then the inside */
+  float lk = dot(look, d), n_ = 1. + lk * lk, q_ = t - fold + lk * r, rim_ = r * sqrt(n_), dd = sqrt(max(rim_ * rim_ - q_ * q_, 0.)), sil = smoothstep(-aa, aa, q_ + rim_);
+  float h = 2. * r, th = 3.14159; vec2 pu = p + look * h; float tu = dot(pu, d), su = 2. * fold - 3.14159 * r - tu;
+  if (tu < fold) { h = r + (dd - q_ * lk) / n_; pu = p + look * h; tu = dot(pu, d); th = acos(clamp(1. - h / r, -1., 1.)); su = fold - th * r; }
   vec2 flap = pu + d * (su - tu);
-  float up = smoothstep(aa, -aa, box(flap, half_, R0)) * smoothstep(fold - r - aa, fold - r + aa, tu);
+  float up = smoothstep(aa, -aa, box(flap, half_, R0)) * sil;
 
-  /* what's still stuck down, and the first bit of the curl */
-  float tl = t < fold ? asin(clamp((fold - t) / r, 0., 1.)) : 0.;
-  vec2 stuck = p + d * (fold - tl * r - t) * step(t, fold);
-  float low = on * smoothstep(fold - r - aa, fold - r + aa, t) * smoothstep(aa, -aa, box(stuck, half_, R0));
+  /* what's still stuck down, and the inside of the curl */
+  float h2 = r - (dd + q_ * lk) / n_, tl = 0.; vec2 stuck = p; bool roll = q_ < rim_ && t + lk * h2 < fold;
+  if (roll) { stuck = p + look * h2; tl = acos(clamp(1. - h2 / r, -1., 1.)); stuck += d * (fold - tl * r - dot(stuck, d)); }
+  float low = (roll ? sil : on * step(fold, t)) * smoothstep(aa, -aa, box(stuck, half_, R0));
 
   /* the flap's shadow falls on everything below it */
   vec2 ps = p + vec2(-.35, .5) * r * 1.6; float ts = dot(ps, d);
@@ -797,17 +793,16 @@ const wet = { x: -.4, y: 0, vx: 0, vy: 0, bx: .3, by: .4 }; let night = 0;      
 let lastMove = -1e9, drift = 0;
 function hold(x, y) { hand.x = clamp(x, -1, 1); hand.y = clamp(y, -1, 1); lastMove = performance.now(); }
 const lookAt = e => hold((e.clientX / W * 2 - 1) * 1.3, (e.clientY / H * 2 - 1) * 1.2);
-const spot = e => [(e.clientX * 2 - W) / H * zoom, (H - e.clientY * 2) / H * zoom];    // where that is on the card
 
 /* ---------- touching it ----------
    a coarse map of the card that remembers your finger: how warm, which way it
    was stroked, how much has been scratched off. */
 const FW = 128; let FH = 88, skin, was_ = null, rub = 0;
 const mouse = { x: null, y: 0 };
-function under_(X, Y) {                       // the spot on the card itself, tilt and all
+function under_(X, Y, up = 0) {               // the spot on the card itself, tilt and all, or that far above it
   const x = (X * 2 - W) / H * zoom, y = (H - Y * 2) / H * zoom, cx = Math.cos(at.x * .44), sx = Math.sin(at.x * .44), cy = Math.cos(at.y * .32), sy = Math.sin(at.y * .32);
   const T = (a, b, c) => { const z = sx * a + cx * c; return [cx * a - sx * c, cy * b + sy * z, cy * z - sy * b]; };
-  const e = T(0, 0, 4.2), r = T(x, y, -4.2), k = e[2] / r[2]; return [e[0] - r[0] * k, e[1] - r[1] * k];
+  const e = T(0, 0, 4.2), r = T(x, y, -4.2), k = (e[2] - up) / r[2]; return [e[0] - r[0] * k, e[1] - r[1] * k];
 }
 function show() { stale = true; sent = CALM.matches ? skin.slice() : null; gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, touch); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, FW, FH, 0, gl.RGBA, gl.FLOAT, skin); }
 function changed() {                          // too little to see? then let it rest
@@ -855,34 +850,59 @@ function touching(dt) {
 
 /* ---------- peeling ---------- */
 const CORNER = Math.atan2(.62, -.78);         // the loose corner, bottom right
-const peel = { pull: 0, v: 0, turn: CORNER, grab: null, to: null, far: 0, off: false, near: 0 };
+const peel = { pull: 0, v: 0, turn: CORNER, aim: CORNER, grab: null, to: null, off: false, near: 0 };
 const reach = a => Math.abs(Math.cos(a)) * (hw - .075) + Math.abs(Math.sin(a)) * (hh - .075) + .075;    // from the middle to the edge, that way
 const mine = e => e.isPrimary && (!peel.grab || e.pointerId === peel.id);       // one finger at a time
+const curl_ = () => Math.min(.15, .012 + peel.pull * peel.pull * .42);
+function finger(x, y) {                       // what you're holding is up in the air a bit
+  const f = under_(x, y, 2 * curl_()); return peel.tip ? [Math.min(f[0], peel.grab[0]), Math.max(f[1], peel.grab[1])] : f;      // and the corner won't stretch past where it's stuck
+}
 addEventListener('pointermove', e => {
   if (!mine(e)) return;
   mouse.x = e.clientX; mouse.y = e.clientY;
-  const s = spot(e);
+  if (peel.grab && !(e.buttons & 1)) drop();             // you let go somewhere we couldn't see
+  const s = under_(e.clientX, e.clientY);
   peel.near = 1 - clamp((Math.hypot(s[0] - hw, s[1] + hh) - .15) / .5, 0, 1);
-  if (peel.grab) { peel.to = s; lastMove = performance.now(); } else lookAt(e);
+  if (peel.grab) { felt(e); lastMove = performance.now(); } else lookAt(e);
 });
 addEventListener('pointerdown', e => {
   if (!mine(e) || e.button) return;
   if (e.pointerType === 'touch') { mouse.x = e.clientX; mouse.y = e.clientY; was_ = null; }
   if (e.target !== canvas) return;
   if (peel.off) gone();                       // already reaching for the next one
-  const s = spot(e), x = Math.abs(s[0]), y = Math.abs(s[1]);
+  const s = under_(e.clientX, e.clientY), x = Math.abs(s[0]), y = Math.abs(s[1]);
   const edge = x > hw - .3 || y > hh - .25;
-  if (x < hw + .15 && y < hh + .15 && (e.pointerType !== 'touch' || edge)) { peel.grab = peel.to = s; peel.id = e.pointerId; peel.far = 0; canvas.setPointerCapture(e.pointerId); document.body.style.cursor = 'grabbing'; lastMove = performance.now(); }
-  else lookAt(e);
+  if (x < hw + .15 && y < hh + .15 && (e.pointerType !== 'touch' || edge)) {
+    const tip = Math.hypot(s[0] - hw, s[1] + hh) < .5;      // near the loose corner? then that's what you've got hold of
+    peel.tip = tip; peel.edge = edge; peel.grab = [hw - .075 - .075 * Math.cos(CORNER), .075 - hh - .075 * Math.sin(CORNER)];
+    peel.trail = []; felt(e); peel.last = peel.from = finger(...peel.to); if (!tip) peel.grab = peel.from;
+    peel.id = e.pointerId; canvas.setPointerCapture(e.pointerId); document.body.style.cursor = 'grabbing'; lastMove = performance.now();
+  } else lookAt(e);
 });
-function letGo() {
+function felt(e) { peel.to = [e.clientX, e.clientY]; peel.trail = [...peel.trail.filter(p => e.timeStamp - p[0] < 90), [e.timeStamp, ...peel.to]]; }
+function tug() {                              // where your finger has the sheet, which way that is, and whether it'll go
+  const f = finger(...peel.to), x = f[0] - peel.grab[0], y = f[1] - peel.grab[1], far = Math.hypot(x, y), a = far > .001 ? Math.atan2(y, x) : CORNER;
+  const behind = a => peel.grab[0] * Math.cos(a) + peel.grab[1] * Math.sin(a) + reach(a), k = clamp((behind(a) / reach(a) - (peel.edge ? .7 : 1.1)) / .5, 0, 1);
+  const go = 1 - k * k * (3 - 2 * k), w = Math.max(go < .05 ? .02 : 0, (peel.tip ? .25 : .08) - far);      // off the edge of the card isn't a way to peel. it's stuck down over there
+  let aim = Math.atan2(y * go + Math.sin(CORNER) * w, x * go + Math.cos(CORNER) * w);
+  if (peel.tip) {                              // the far corners are still stuck. the crease can't run all the way to them until you've really pulled
+    const k = clamp((far - .45) / .6, 0, 1), fold = (far + Math.PI * curl_()) / 2 * (1 - k * k * (3 - 2 * k)), least = h => Math.asin(Math.min(.6, fold / Math.min(h * 1.84, .25 + 3.5 * far)));
+    aim = clamp(aim, Math.PI / 2 + least(hw), Math.PI - least(hh));
+  }
+  const c = Math.cos(aim), s = Math.sin(aim);
+  return { f, go, aim, far, along: q => q[0] * c + q[1] * s, want: x * c + y * s + behind(aim) * Math.min(1, far / .45) + .09 };
+}
+function letGo(e) {
   if (!peel.grab) return;
-  if (peel.far > reach(peel.turn) * .55 || (peel.v > 3 && peel.far > .2)) peel.off = true;       // far enough, or a good yank
+  felt(e);
+  const t = tug(), [when, ...was] = peel.trail[0], ms = e.timeStamp - when, here = t.along(t.f);
+  const v = ms > 0 ? (here - t.along(finger(...was))) / ms * 1000 * t.go : 0, far = (here - t.along(peel.from)) * t.go;
+  if (far > .2 && far + v * .25 > reach(t.aim) * .55) { peel.off = true; peel.aim = t.aim; peel.v = clamp(v, 0, 8); }       // far enough, or it's going to be
   drop();
 }
-function drop() { peel.grab = null; document.body.style.cursor = ''; }
+function drop() { if (peel.grab) lastMove = performance.now(); peel.grab = null; document.body.style.cursor = ''; }
 addEventListener('blur', drop);
-addEventListener('pointerup', e => { if (!mine(e)) return; letGo(); if (e.pointerType === 'touch') mouse.x = null; }); addEventListener('pointercancel', e => { if (mine(e)) { drop(); mouse.x = null; } });
+addEventListener('pointerup', e => { if (!mine(e)) return; letGo(e); if (e.pointerType === 'touch') mouse.x = null; }); addEventListener('pointercancel', e => { if (mine(e)) { drop(); mouse.x = null; } });
 document.documentElement.addEventListener('pointerleave', () => { mouse.x = null; });
 const next_ = () => { if (peel.off) gone(); drop(); peel.off = true; };
 const WAY = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -903,25 +923,23 @@ function gone() {                             // here's the next one
   press(1); peel.off = false; peel.pull = .02; peel.v = 0; peel.turn = CORNER; announce();
 }
 function peeling(dt) {
+  let rate = peel.off ? 20 : 9;
   if (peel.off) { peel.v += 26 * dt; peel.pull += peel.v * dt; }
   else {
-    let want = .27 + .16 * peel.near + (CALM.matches ? 0 : .02 * Math.sin(performance.now() / 900)), turn = CORNER;
-    if (peel.grab) {
-      const dx = peel.to[0] - peel.grab[0], dy = peel.to[1] - peel.grab[1], far = Math.hypot(dx, dy);
-      peel.far = far;
-      if (far > .05) {                         // the loose edge comes to your finger and stays on it
-        turn = Math.atan2(dy, dx);
-        const gap = peel.grab[0] * Math.cos(turn) + peel.grab[1] * Math.sin(turn) + reach(turn);
-        want = Math.max(want, far + gap * Math.min(1, far / .45) + .06);
-      }
+    const rest = .27 + .16 * peel.near + (CALM.matches ? 0 : .02 * Math.sin(performance.now() / 900));
+    if (peel.grab) {                           // the loose edge comes to your finger and stays on it
+      const t = tug(), was = peel.pull, by = (t.along(t.f) - t.along(peel.last)) * t.go, want = rest + Math.max(0, t.want - rest) * t.go + .05 * (1 - t.go) * Math.min(1, t.far * 2);
+      peel.pull = Math.max(.02, was + by + (want - was - by) * (1 - Math.exp(-30 * dt)));
+      if (dt) peel.v = (peel.pull - was) / dt;
+      peel.last = t.f; peel.aim = t.aim; rate = peel.tip ? 70 : 30;
+    } else {
+      peel.aim = CORNER;
+      peel.v += ((rest - peel.pull) * 130 - peel.v * 15) * dt; peel.pull = Math.max(.02, peel.pull + peel.v * dt);
     }
-    const k = peel.grab ? 420 : 130, c = peel.grab ? 36 : 15;
-    peel.v += ((want - peel.pull) * k - peel.v * c) * dt; peel.pull = Math.max(.02, peel.pull + peel.v * dt);
-    let swing = turn - peel.turn; swing = Math.atan2(Math.sin(swing), Math.cos(swing));
-    if (peel.grab || peel.pull < .5) peel.turn += swing * Math.min(1, dt * (peel.grab ? 12 : 9));
   }
+  if (peel.off || peel.grab || peel.pull < .5) { const swing = peel.aim - peel.turn; peel.turn += Math.atan2(Math.sin(swing), Math.cos(swing)) * (1 - Math.exp(-rate * dt)); }
   if (peel.off && (CALM.matches || peel.pull > reach(peel.turn) * 4 + W / H * zoom + 1)) gone();
-  const curl = Math.min(.15, .012 + peel.pull * peel.pull * .42);
+  const curl = curl_();
   return [Math.cos(peel.turn), Math.sin(peel.turn), -reach(peel.turn) + (peel.pull + Math.PI * curl) / 2 - Math.PI * .01, curl];
 }
 
@@ -978,7 +996,7 @@ function frame(now) {
   const real = now - then, dt = Math.min(real / 1000, .25); then = now;
   const idle = now - lastMove;
   let tx = hand.x, ty = hand.y;
-  if (!CALM.matches && idle > 12000) {                 // nobody's holding it, so it turns over by itself
+  if (!CALM.matches && idle > 12000 && !peel.grab) {                 // nobody's holding it, so it turns over by itself
     drift += dt; tx = clamp(1.9 * Math.cos(drift * .5), -.82, .82) * (hand.x < 0 ? -1 : 1); ty = .55 * Math.sin(drift * .73 + .3);
     if (drift > 14 && drift - dt <= 14) { peel.off = true; peel.v = .2; } else if (drift > 20) drift -= 12.566;      // and helps itself to a new one
   } else {
