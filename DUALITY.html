@@ -49,11 +49,11 @@ uniform sampler2D far, far2;        // how far every spot is from the lettering
 uniform vec3 ground[4], print_[4], paper[2];     // the two colours of each picture, and the backing
 uniform vec2 kind[2];               // is it lenticular; did it come out wrong
 uniform highp sampler2D bits;            // what's rattling about in there
-uniform sampler2D feel, behind;       // where it's been touched: warmth, which way, how worn. and the print on the back
+uniform sampler2D feel, behind, glit;       // where it's been touched: warmth, which way, how worn. and the print on the back
 uniform vec2 lamp; uniform float metal;
 uniform float bare_;                // a clear sticker clears up once it's on top
 uniform vec4 post[2], mark[2]; uniform vec3 heat;      // a stamp: where, which way up, how big, which one. and where it's warm
-uniform vec4 wet; uniform float night;      // where the water's gone, and its bubble. and whether somebody turned the lights off
+uniform vec4 wet; uniform float night;      // where the bubbles are, in this one's water and the next one's. and whether somebody turned the lights off
 out vec4 o;
 vec3 glow_ = vec3(0.);              // light of its own
 
@@ -408,6 +408,16 @@ vec3 bitten(int what, vec2 p, float d, float hue, vec2 at, vec3 K, vec3 v, vec3 
   if (hue < .36) col = mix(col, film(330. + 260. * h1(seed_ + 4.), clamp(1. - .55 * l, .2, 1.)) * 1.2, .55);
   return col * (.30 + .55 * exp(-l * 1.6) + .22 * exp(-m * 2.)) + (col * .6 + .35) * (exp(-l * 14.) + .4 * exp(-m * 16.)) + .20 * smoothstep(-.004, -.0012, d) * col;
 }
+#if defined ALL || defined M24
+vec4 flecks(int sheet, float layer, vec2 g) { vec2 u = g / (4. * max(half_.x, half_.y)) + (vec2(layer, float(sheet)) + .5) * .5; ivec2 T = textureSize(glit, 0); vec4 t = texelFetch(glit, ivec2(u * vec2(T)), 0); float k = textureLod(glit, u, 0.).a; if (t.a < .5) { ivec2 q = ivec2(u * vec2(T) - .5); for (int i = 0; i < 4 && t.a < .5; i++) t = texelFetch(glit, q + ivec2(i & 1, i >> 1), 0); } return vec4(t.xyz, smoothstep(.15, .85, k)); }      // which way it's lying, what colour, how much of it
+vec3 glitter(vec4 s, vec3 K, vec3 G, float sd, vec3 v, vec3 a, vec3 b) {
+  vec2 n = (s.xy - .5) * 1.5, o1 = 2. * n - v.xy - a.xy, o2 = 2. * n - v.xy - b.xy; float l = dot(o1, o1), m = dot(o2, o2), id = s.z;
+  bool warm = K.r > K.b * 1.6 && K.r > .4 && K.g > .2 && K.b < .3, hot_ = G.r > G.b * 1.6 && G.r > .5; vec3 metal = warm ? vec3(.20, .72, .95) : hot_ && G.g > .3 ? vec3(1., .86, .55) : vec3(1., .60, .16), other = warm ? vec3(1., .30, .62) : hot_ ? vec3(1., .42, .20) : vec3(1., .22, .42);
+  float own = fract(id * 57.); vec3 col = id < .60 ? metal * mix(.55, 1., own) : id < .78 ? other : vec3(.62, .66, .74), rain = spectrum(440. + 210. * fract(id * 23. + .45 * n.x + .3 * v.x)); rain /= .25 + max(rain.r, max(rain.g, rain.b));
+  col = mix(col, rain, id < .60 ? .10 : id < .78 ? .10 : .70);
+  return col * col * (.15 + .75 * exp(-l * 1.6) + .30 * exp(-m * 2.) + .10 * own) + (mix(col, rain, .45) + .22) * (4.2 * exp(-l * 17.) + 1.6 * exp(-m * 22.));      // mostly dull, and then one goes off
+}
+#endif
 vec3 stuff(int fin, int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float d, float sd, vec3 v, vec3 a, vec3 b, float light) {
   vec4 f = felt(sheet, g); vec3 ha = normalize(v + a); vec2 e = vec2(.016, 0.), E = vec2(.03, 0.);
 #if defined ALL || defined M19
@@ -443,28 +453,34 @@ vec3 stuff(int fin, int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float d
 #endif
   /* these are loops only because a software renderer skips a loop, and never an if */
 #if defined ALL || defined M24
-  while (fin == 24) {                                       // water: a blister of it, with sequins in
-    float in_ = -box(g, half_ - .10, .15), wall = smoothstep(.0, .012, in_), roll = smoothstep(.13, .0, in_) * wall;
-    vec2 E2 = vec2(.01, 0.), out_ = normalize(vec2(box(g + E2, half_ - .10, .15) - box(g - E2, half_ - .10, .15), box(g + E2.yx, half_ - .10, .15) - box(g - E2.yx, half_ - .10, .15)) + 1e-5), look = v.xy / max(v.z, .12), n = out_ * roll * .8;
-    vec2 air = g - look * .02 - wet.zw; float R = .085, far_ = length(air), ball = sheet == 0 ? smoothstep(R, R - .008, far_) : 0.;
-    vec2 q = g - n * .035 + (ball > 0. ? air * -.9 * far_ / R : vec2(0.));
-    vec3 deepc = G * (1.05 + .35 * a.z) + vec3(.004, .012, .022), c = deepc * (.80 + .35 * smoothstep(-.6, .7, q.y / half_.y)) + .05 * pow(fbm(q * 5. + wet.xy * 2. - f.gb), 3.) * (G + .15);
-    c *= 1. - .62 * inks(sheet, (q - look * .10 + vec2(.02, -.035)) / half_ * .5 + .5, 2.6)[pic];                             // the words are on the front, so they shade the bottom
-    for (float i = 0.; i < 3.; i++) {
-      vec2 w = rot(.5 + i * .83) * (q - look * (.10 - i * .03) - wet.xy * (.55 + .3 * i) - f.gb * (.6 + .3 * i)) * (5.6 - i * .7) + i * 17.3 + sd * 5., id = floor(w), j = h2(id + i * 3.);
-      if (h1(id + 9. + i) > .60) continue;
-      float turn = j.x * 6.28 + dot(wet.xy + f.gb, vec2(9., 7.) * (j - .3)), tip = j.y * 6.28 + dot(wet.xy + f.gb, vec2(-11., 8.) * (j.yx + .4));
-      vec2 e2 = rot(turn) * (fract(w) - .22 - .56 * j); float flat_ = max(.16, abs(cos(tip))), D2 = length(vec2(e2.x, e2.y / flat_)), size_ = .13 + .08 * j.x;
-      float on = smoothstep(size_, size_ - .035, D2) * smoothstep(.022, .045, D2);                                            // a hole in the middle, like the real ones
-      vec2 t = vec2(cos(turn), sin(turn)) * sin(tip) * .5; float hit = exp(-dot(t - ha.xy, t - ha.xy) * 14.);
-      vec3 hue = spectrum(450. + 190. * fract(j.x * 7. + .4 * t.x + look.x * .5)); hue /= .3 + max(hue.r, max(hue.g, hue.b));
-      c = mix(c, hue * (.20 + .25 * i * .5) + .10 + 1.5 * hit * (hue * .6 + .4), on * (.72 + .14 * i));
+  while (fin == 24) {                                       // water: a dome of it, with glitter going round in it
+    float in_ = -box(g, half_ - .10, .15), px = 2. * zoom / res.y; vec2 E2 = vec2(.01, 0.), look = v.xy / max(v.z, .12), soft = g / (half_ - .10), out_ = normalize(sign(g) * pow(abs(soft), vec2(5.)) / (half_ - .10) + 1e-5);
+    vec3 tint = mix(G, G / max(G.r, max(G.g, G.b)) * .20, G.r + G.g + G.b < .3 ? .75 : .0), c;
+    if (in_ < 0.) {                                      // the flat bit where it's welded shut, in two steps
+      float s1 = abs(in_ + .016) - .0035, s2 = abs(in_ + .040) - .002; c = (STOCK * .45 + tint * .55) * (.42 + .5 * a.z); c *= 1. - .40 * smoothstep(-.03, .0, in_);
+      float up = dot(out_, normalize(a.xy + 1e-4)); c += smoothstep(px, -px, s1) * (.10 + .55 * max(up, 0.)) + smoothstep(px, -px, s2) * (.05 + .30 * max(-up, 0.)) + .30 * sheen(ha, 40.); return c;
     }
-    c = mix(c, c * 1.25 + .03, ball); c += ball * (.55 * smoothstep(.022, .008, length(air - vec2(-.032, .034))) + .22 * smoothstep(.55, 1., far_ / R) * smoothstep(-.3, .9, dot(air / max(far_, .001), vec2(.5, -.8)))) - .10 * smoothstep(.010, .0, abs(far_ - R)) * float(sheet == 0) * c;
-    c = mix(c, K * (.9 + .15 * sheen(ha, 8.)), k);
-    vec3 N = normalize(vec3(n, 1.)); c += wall * (.75 * pow(max(dot(N, ha), 0.), 160.) + .10 * room(-v.xy * .9 + n * 1.5) * (.25 + roll) + .12 * roll * max(dot(N, a) - .75, 0.) * 4.);
-    c *= 1. - .35 * smoothstep(.02, .0, abs(in_)) ;
-    return mix(G * .55 + .16 + .25 * sheen(ha, 30.), c, wall);                                                               // and the flat bit where it's welded shut
+    float steep = pow(max(1. - in_ / .42, 0.), 3.2); vec2 n = out_ * steep * .90 + g * .13; vec3 N = vec3(n, sqrt(max(1. - dot(n, n), .05))); float lens = .075 * steep;     // it bends what's in it, so near the edge you see things twice
+    vec2 lo = g - look * .115 - out_ * lens, mid = g - look * .075 - out_ * lens * .85, hi = g - look * .035 - out_ * lens * .6;
+    vec2 at_ = sheet == 0 ? wet.xy : wet.zw, air = hi - at_, E3 = E2, side = normalize(vec2(box(at_ + E3, half_ - .12, .13) - box(at_ - E3, half_ - .12, .13), box(at_ + E3.yx, half_ - .12, .13) - box(at_ - E3.yx, half_ - .12, .13)) + 1e-5);
+    float R = .080, squash = .42 * smoothstep(R * 1.6, R * .7, -box(at_, half_ - .12, .13)); air += side * dot(air, side) * squash; air *= 1. - squash * .30; float far_ = length(air) / R, ball = smoothstep(1. + px / R, 1. - px / R, far_);      // the bubble. it flattens against the side
+    vec2 bend_ = -air * far_ * far_ * .55 * ball; lo += bend_; mid += bend_; hi += bend_;
+
+    c = tint * (.34 + .50 * a.z) * mix(1.22, .58, steep) * (.86 + .22 * smoothstep(-.8, .8, lo.y / half_.y));
+    c *= 1. - .34 * inks(sheet, (lo + vec2(.02, -.035)) / half_ * .5 + .5, 4.2)[pic];      // the words are on the front, so they shade the bottom
+    c *= 1. - .42 * max(flecks(sheet, 1., lo + vec2(-.012, .020)).a, flecks(sheet, 0., lo + vec2(-.006, .011)).a);
+    vec3 glow = tint / max(tint.r, max(tint.g, tint.b)); float focus = max(dot(out_, -normalize(a.xy + 1e-4)), 0.); c += glow * (.10 + tint) * pow(focus, 2.) * smoothstep(.0, .05, in_) * smoothstep(.24, .04, in_) * .9;      // and the light gathers on the far side
+    vec4 f0 = flecks(sheet, 0., mid), f1 = flecks(sheet, 1., hi);
+    c = mix(c, glitter(f0, K, G, sd, v, a, b) * mix(vec3(1.), glow, .35) * .66, f0.a); c = mix(c, glitter(f1, K, G, sd, v, a, b), f1.a);
+    float rim_ = smoothstep(.80, .97, far_) * ball; vec2 dir = air / max(length(air), .001), toward = normalize(a.xy + 1e-4);
+    c = mix(c, c * 1.18 + .015, ball * (1. - rim_)); c *= 1. - .55 * rim_; c += ball * (rim_ * .75 * pow(max(dot(dir, toward), 0.), 6.) + smoothstep(.62, .86, far_) * smoothstep(1., .9, far_) * .30 * pow(max(dot(dir, -toward), 0.), 3.) * (glow + .2) + .9 * smoothstep(.16, .08, length(air / R - toward * .52)));
+
+    float shade = inks(sheet, (g - look * .004 + vec2(-.006, .009)) / half_ * .5 + .5, 1.2)[pic]; c *= 1. - .45 * shade * (1. - k);
+    c = mix(c, K * (.46 + .50 * a.z), k);                                                  // printed on the skin of it
+    vec3 h1_ = normalize(v + a), h2_ = normalize(v + b); vec2 w = 2. * N.xy * .62 - v.xy + vec2(0., .06); float pane = room(w), bars = smoothstep(.012, .022, abs(fract(w.x * 3.2 + .5) - .5) / 3.2);
+    c += .13 * max(pane - .16, 0.) * mix(.55, 1., bars) * mix(1., .55, k) + 1.1 * pow(max(dot(N, h1_), 0.), 520.) + .35 * pow(max(dot(N, h2_), 0.), 300.);
+    float skin_ = pow(1. - N.z, 2.5); c += skin_ * (.10 + .35 * max(dot(out_, toward), 0.)) * (glow * .5 + .5); c *= 1. - .45 * smoothstep(.014, .0, in_);
+    return c;
   }
 #endif
 #if defined ALL || defined M25
@@ -1278,7 +1294,7 @@ function press(n) {
   const f = sheets[n].foil[0], px = c.getImageData(0, 0, w, h).data.fill(0, 0, f === STRAIN ? Math.round(Math.min(w, h) * .27) * w * 4 : 0), far = distances(px, w, h, [PUFFY, MAGNET, STRAIN, ENAMEL, THREAD, SHAKER].includes(f));
   if (f === STRAIN) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.FLOAT, stress(px, far, w, h));
   else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, w, h, 0, gl.RG, gl.FLOAT, far);
-  post(n, far, w, h); pour(n, far, w, h);
+  post(n, far, w, h); pour(n, far, w, h); fill(n);
   gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, tex[n]); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sheet); gl.generateMipmap(gl.TEXTURE_2D);
   printBack(n); stale = true;
@@ -1402,22 +1418,22 @@ function loaded() {                           // can it draw what's on the table
   if (!prog || !covers(prog, list)) {
     const m = build(list); if (!done(m)) return false;
     prog = m; gl.useProgram(m.p); stale = true;
-    U = Object.fromEntries(['res', 'half_', 'tilt', 'ridges', 'time', 'zoom', 'foil', 'seed', 'peel', 'ink', 'ink2', 'far', 'far2', 'bare_', 'ground', 'print_', 'paper', 'kind', 'feel', 'behind', 'lamp', 'metal', 'wet', 'night', 'post', 'mark', 'heat', 'bits'].map(n => [n, gl.getUniformLocation(m.p, n)]));
-    gl.uniform1i(U.ink, 0); gl.uniform1i(U.ink2, 1); gl.uniform1i(U.far, 2); gl.uniform1i(U.far2, 3); gl.uniform1i(U.feel, 4); gl.uniform1i(U.behind, 5); gl.uniform1i(U.bits, 6); fit();
+    U = Object.fromEntries(['res', 'half_', 'tilt', 'ridges', 'time', 'zoom', 'foil', 'seed', 'peel', 'ink', 'ink2', 'far', 'far2', 'bare_', 'ground', 'print_', 'paper', 'kind', 'feel', 'behind', 'lamp', 'metal', 'wet', 'night', 'post', 'mark', 'heat', 'bits', 'glit'].map(n => [n, gl.getUniformLocation(m.p, n)]));
+    gl.uniform1i(U.ink, 0); gl.uniform1i(U.ink2, 1); gl.uniform1i(U.far, 2); gl.uniform1i(U.far2, 3); gl.uniform1i(U.feel, 4); gl.uniform1i(U.behind, 5); gl.uniform1i(U.bits, 6); gl.uniform1i(U.glit, 7); fit();
   }
   if (ahead !== soon) { ahead = soon; build(needs(sheets[1], soon)); }
   return true;
 }
 function start() {
   const who = gl.getExtension('WEBGL_debug_renderer_info'); whole = /Apple/.test(gl.getParameter(who ? who.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
-  par = gl.getExtension('KHR_parallel_shader_compile'); made.clear(); prog = ahead = null; U = {}; build(needs(...sheets));
+  par = gl.getExtension('KHR_parallel_shader_compile'); made.clear(); prog = ahead = tiny = null; U = {}; build(needs(...sheets));
   tex = [0, 1].map(() => gl.createTexture()); map = [0, 1].map(() => gl.createTexture()); backs = [0, 1].map(() => gl.createTexture()); touch = gl.createTexture(); tray = gl.createTexture(); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, tray); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST); spill(); gl.activeTexture(gl.TEXTURE0);
   for (const t of [...tex, ...map, ...backs, touch]) for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, tex.includes(t) || backs.includes(t) ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) { gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, k, v); }
 }
 
 /* ---------- your hand ---------- */
 const hand = { x: -.8, y: .1 }, at = { x: -.8, y: .1, vx: 0, vy: 0 };
-const wet = { x: -.4, y: 0, vx: 0, vy: 0, bx: .3, by: .4 }; let night = 0, hot = [0, 0, 0];       // the water comes along a bit later than the card does
+let night = 0, hot = [0, 0, 0];
 let lastMove = -1e9, drift = 0;
 function hold(x, y) { hand.x = clamp(x, -1, 1); hand.y = clamp(y, -1, 1); lastMove = performance.now(); }
 const lookAt = e => hold((e.clientX / W * 2 - 1) * 1.3, (e.clientY / H * 2 - 1) * 1.2);
@@ -1477,6 +1493,98 @@ function shaking(dt) {
   if (moved) spill();
 }
 
+/* ---------- glitter in water ----------
+   the flakes sink, each at its own speed, and a lot of them together drag the water
+   down with them and go faster. the water only goes round and round, because there's
+   nowhere else for it to go. so all it needs is how fast it's turning, everywhere */
+const MANY = 4400, GAP = .0122, NET = 40, WIDE = 2.4 / NET, NOOK = 198, load = new Float32Array(NET * NET), bed = new Float32Array(NET * NET); let nudge = null, tiny;
+function fill(n) {
+  const s = sheets[n], key = [hw, hh].join(); if (s.foil[0] !== WATER || s.glit && s.glit.key === key) { if (sheets.some(s => s.glit)) glints(); return; }
+  const f = () => new Float32Array(MANY), b = s.glit = { key, w: hw - .118, h: hh - .118, x: f(), y: f(), a: f(), t: f(), r: f(), hue: f(), rest: new Uint8Array(MANY), full: new Uint8Array(NOOK * NOOK * 2), turn: new Float32Array(NET * NET), flow: new Float32Array(NET * NET), bx: hw * (Math.random() - .5), by: hh - .118 - .07, bvx: 0, bvy: 0 };
+  for (let L = 0, i = 0; L < 2; L++) for (let row = 0; i < MANY / 2 * (L + 1); row++) for (let x = -b.w + (row & 1 ? GAP / 2 : 0); x < b.w && i < MANY / 2 * (L + 1); x += GAP) {
+    const y = -b.h + row * GAP * .87 + .035 * Math.sin(x * 3.1 + L * 2 + b.bx * 9) * Math.min(1, row / 5) + .035 * Math.min(1, row / 5); if (inside(b, x, y) < 0) continue;
+    b.x[i] = x + (Math.random() - .5) * .006; b.y[i] = y; b.a[i] = Math.random() * 6.28; b.t[i] = Math.random() * 6.28; b.rest[i] = 0;
+    const big = Math.random(); b.r[i] = big > .988 ? .0175 : big > .93 ? .0100 : .0048 + Math.random() * .0024; b.hue[i] = Math.random() * .98 + L;
+    if (Math.random() < .10) { b.x[i] = (Math.random() * 2 - 1) * b.w * .95; b.y[i] = (Math.random() * 2 - 1) * b.h * .95; } else { b.rest[i] = 1; b.full[nook(b, i, b.x[i], b.y[i])] = 1; }      // a few still on their way down
+    i++;
+  }
+  glints();
+}
+const nook = (b, i, x, y) => (((y + 1.2) / GAP | 0) * NOOK + ((x + 1.2) / GAP | 0)) * 2 + (b.hue[i] | 0);
+function inside(b, x, y) { const qx = Math.abs(x) - b.w + .13, qy = Math.abs(y) - b.h + .13; return .13 - Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) - Math.min(Math.max(qx, qy), 0); }
+function push_(b, x, y, fx, fy, wide) {       // shove the water here
+  const i0 = Math.floor((x + 1.2) / WIDE), j0 = Math.floor((y + 1.2) / WIDE), R = Math.ceil(wide * 2.5 / WIDE);
+  for (let j = Math.max(1, j0 - R); j <= Math.min(NET - 2, j0 + R); j++) for (let i = Math.max(1, i0 - R); i <= Math.min(NET - 2, i0 + R); i++) {
+    const dx = i * WIDE - 1.2 - x, dy = j * WIDE - 1.2 - y; b.turn[j * NET + i] += (fx * dy - fy * dx) / (wide * wide) * Math.exp(-(dx * dx + dy * dy) / (2 * wide * wide));
+  }
+}
+function swim(b, dt, gx, gy) {
+  const { x, y, a, t, r, hue, rest, full, turn, flow } = b, g = Math.hypot(gx, gy) || 1, dx = gx / g, dy = gy / g; let moved = false, wx, wy;
+  if (nudge && Math.hypot(nudge[2], nudge[3]) > .002) push_(b, nudge[0], nudge[1], clamp(nudge[2] / dt, -4, 4) * dt * 26, clamp(nudge[3] / dt, -4, 4) * dt * 26, .13); nudge = null;
+  const water = (X, Y) => { const u = clamp((X + 1.2) / WIDE, 1, NET - 2.01), v = clamp((Y + 1.2) / WIDE, 1, NET - 2.01), p = u | 0, q = v | 0, fu = u - p, fv = v - q, o = q * NET + p, A = flow[o], B = flow[o + 1], D = flow[o + NET], E = flow[o + NET + 1]; wx = ((D - A) * (1 - fu) + (E - B) * fu) / WIDE; wy = -((B - A) * (1 - fv) + (E - D) * fv) / WIDE; };
+  load.fill(0); bed.fill(0);
+  for (let i = 0; i < MANY; i++) if (rest[i]) bed[((y[i] + 1.2) / WIDE + .5 | 0) * NET + ((x[i] + 1.2) / WIDE + .5 | 0)]++; else { const u = (x[i] + 1.2) / WIDE, v = (y[i] + 1.2) / WIDE, p = u | 0, q = v | 0, fu = u - p, fv = v - q, m = Math.min(4, r[i] * r[i] * 26000), o = q * NET + p; load[o] += m * (1 - fu) * (1 - fv); load[o + 1] += m * fu * (1 - fv); load[o + NET] += m * (1 - fu) * fv; load[o + NET + 1] += m * fu * fv; }
+  water(b.bx, b.by); push_(b, b.bx, b.by, (b.bvx - wx) * dt * 2.2, (b.bvy - wy) * dt * 2.2, .08);      // it drags a bit of water along with it
+  const drag = Math.exp(-dt * 3), C = .013 * dt / (2 * WIDE);
+  for (let j = 1; j < NET - 1; j++) for (let i = 1; i < NET - 1; i++) { const o = j * NET + i; turn[o] = (turn[o] + C * (gy * (load[o + 1] - load[o - 1]) - gx * (load[o + NET] - load[o - NET]))) * drag / (1 + bed[o] * dt * 4); }      // it can hardly get through a heap
+  for (let k = 0; k < 10; k++) for (let j = 1; j < NET - 1; j++) for (let i = 1; i < NET - 1; i++) { const o = j * NET + i, X = i * WIDE - 1.2, Y = j * WIDE - 1.2; if (Math.abs(X) > b.w || Math.abs(Y) > b.h) { flow[o] = 0; continue; } flow[o] += 1.6 * ((flow[o - 1] + flow[o + 1] + flow[o - NET] + flow[o + NET] + WIDE * WIDE * turn[o]) / 4 - flow[o]); }
+  /* is there anything in the way over there? a flake lands on whatever's under it, unless there's a gap to one side */
+  const down = GAP * 1.3, side = GAP * 1.05, look = (i, c, X, Y) => { if (inside(b, X, Y) < 0) return 1; const d = nook(b, i, X, Y); return d === c ? 2 : full[d]; };      // 0 nothing there, 1 something, 2 too close to say
+  for (let i = 0; i < MANY; i++) {
+    const X = x[i], Y = y[i], c = nook(b, i, X, Y); water(X, Y); const fast = Math.hypot(wx, wy), way = Math.random() < .5 ? 1 : -1;
+    if (rest[i]) {
+      if (fast < .22 && look(i, c, X + dx * down, Y + dy * down) && !(Math.random() < .10 && !look(i, c, X + (dx - dy * way) * side, Y + (dy + dx * way) * side))) continue;
+      if (fast >= .22 && look(i, c, X - dx * down, Y - dy * down)) continue;      // the ones on top have to go first
+      if (rest[i] === 1) full[c] = 0; rest[i] = 0;
+    }
+    const sink = .034 * Math.min(2.6, r[i] * r[i] * 20800 + .25), glide = sink * .55 * Math.sin(t[i]) * Math.cos(a[i]);      // a flake lying at an angle slides off sideways
+    let vx = wx + gx * sink - gy * glide, vy = wy + gy * sink + gx * glide; const v = Math.hypot(vx, vy); moved = true;
+    t[i] += (.5 + 6 * v) * (hue[i] * 7 % 1 + .3) * dt; a[i] += (wx - wy) * (hue[i] * 13 % 1 - .5) * 6 * dt;
+    if (fast < .22 && !full[c] && look(i, c, X + dx * down, Y + dy * down) === 1) {
+      if (!look(i, c, X + (dx - dy * way) * side, Y + (dy + dx * way) * side)) { vx = (dx - dy * way) * Math.max(.15, v); vy = (dy + dx * way) * Math.max(.15, v); }
+      else { rest[i] = 1; full[c] = 1; continue; }
+    }
+    let nx = X + vx * dt, ny = Y + vy * dt;
+    if (full[c]) { if (fast < .05 && Math.random() < .006) { rest[i] = 2; continue; } nx -= dx * GAP * .3; ny -= dy * GAP * .3; }      // squeezed out from under, or it gives up and stays there
+    const ex = nx - b.bx, ey = ny - b.by, d = Math.hypot(ex, ey); if (d < .084 && d > 1e-5) { nx = b.bx + ex / d * .084; ny = b.by + ey / d * .084; }
+    const w = inside(b, nx, ny); if (w < .001) { const e = .004, mx = inside(b, nx + e, ny) - inside(b, nx - e, ny), my = inside(b, nx, ny + e) - inside(b, nx, ny - e), l = Math.hypot(mx, my) || 1; nx -= mx / l * (w - .001); ny -= my / l * (w - .001); }
+    x[i] = nx; y[i] = ny;
+  }
+  water(b.bx, b.by); const k = 1 - Math.exp(-dt * 5); b.bvx += (wx * .7 - gx * .16 - b.bvx) * k; b.bvy += (wy * .7 - gy * .16 - b.bvy) * k;      // the bubble goes to whichever side is up
+  const lx = b.bx, ly = b.by; b.bx += b.bvx * dt; b.by += b.bvy * dt; const w = inside(b, b.bx, b.by) - .062;
+  if (w < 0) { const e = .004, nx = inside(b, b.bx + e, b.by) - inside(b, b.bx - e, b.by), ny = inside(b, b.bx, b.by + e) - inside(b, b.bx, b.by - e), l = Math.hypot(nx, ny) || 1; b.bx -= nx / l * w; b.by -= ny / l * w; }
+  if (dt) { b.bvx = (b.bx - lx) / dt; b.bvy = (b.by - ly) / dt; }
+  return moved || Math.hypot(b.bvx, b.bvy) > .002;
+}
+function glints() {                           // draw every flake: which way it's lying, and what colour. the light comes later
+  if (!gl) return;
+  if (!tiny) {
+    const p = gl.createProgram(), T = clamp(Math.round(Math.max(canvas.width, canvas.height) * .6 / 64) * 64, 512, 1408);
+    for (const [k, src] of [[gl.VERTEX_SHADER, `#version 300 es
+in vec3 at; in vec3 how; uniform vec3 big; out vec3 is; out vec2 lie;
+void main() { float L = floor(how.z), S = big.y / 2.; vec2 p = at.xy / big.x * .5 + .5; gl_Position = vec4((p + vec2(L, big.z)) - 1., 0., 1.); gl_PointSize = at.z / big.x * S * 2.6 + 1.5; lie = vec2(cos(how.x), sin(how.x)) * sin(how.y); is = vec3(how.x * 3., fract(how.z), at.z > .015 ? 1. : 0.); }`], [gl.FRAGMENT_SHADER, `#version 300 es
+precision highp float; in vec3 is; in vec2 lie; out vec4 o;
+void main() { vec2 q = (gl_PointCoord - .5) * 2.6; q.y = -q.y; vec2 u = normalize(lie + 1e-5); q += u * dot(q, u) * (1. / max(.35, sqrt(1. - .8 * dot(lie, lie))) - 1.); float c = cos(is.x), s = sin(is.x); q = mat2(c, -s, s, c) * q; vec2 e = abs(q); float d = max(e.x * .866 + e.y * .5, e.y) - .86;
+if (is.z > .5) { float A = abs(mod(atan(q.x, q.y) + .6283, 1.2566) - .6283); d = dot(length(q) * vec2(cos(A), sin(A)) - vec2(1.12, 0.), vec2(.36, .933)); }
+if (d > 0.) discard; o = vec4(lie * .5 + .5, is.y, 1.); }`]]) { const h = gl.createShader(k); gl.shaderSource(h, src); gl.compileShader(h); gl.attachShader(p, h); }
+    gl.bindAttribLocation(p, 0, 'at'); gl.bindAttribLocation(p, 1, 'how'); gl.linkProgram(p);
+    tiny = { p, T, big: gl.getUniformLocation(p, 'big'), vao: gl.createVertexArray(), buf: gl.createBuffer(), tex: gl.createTexture(), fbo: gl.createFramebuffer(), data: new Float32Array(MANY * 6) };
+    gl.bindVertexArray(tiny.vao); gl.bindBuffer(gl.ARRAY_BUFFER, tiny.buf); gl.bufferData(gl.ARRAY_BUFFER, tiny.data.byteLength, gl.DYNAMIC_DRAW); for (const i of [0, 1]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 24, i * 12); } gl.bindVertexArray(null);
+    gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, tiny.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, T * 2, T * 2, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, tiny.fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tiny.tex, 0);
+  }
+  const { T, data } = tiny; gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, null);
+  gl.useProgram(tiny.p); gl.bindVertexArray(tiny.vao); gl.bindBuffer(gl.ARRAY_BUFFER, tiny.buf); gl.bindFramebuffer(gl.FRAMEBUFFER, tiny.fbo); gl.viewport(0, 0, T * 2, T * 2); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+  sheets.forEach((s, n) => { const b = s.glit; if (!b || s.foil[0] !== WATER) return; for (let i = 0, o = 0; i < MANY; i++) { data[o++] = b.x[i]; data[o++] = b.y[i]; data[o++] = b.r[i]; data[o++] = b.a[i]; data[o++] = b.t[i]; data[o++] = b.hue[i]; } gl.bufferSubData(gl.ARRAY_BUFFER, 0, data); gl.uniform3f(tiny.big, Math.max(hw, hh), T * 2, n); gl.drawArrays(gl.POINTS, 0, MANY); });
+  gl.bindVertexArray(null); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); gl.useProgram(prog ? prog.p : null); gl.bindTexture(gl.TEXTURE_2D, tiny.tex); gl.activeTexture(gl.TEXTURE0); stale = true;
+}
+function swirling(dt) {
+  const b = sheets[0].glit; if (sheets[0].foil[0] !== WATER || !b || !dt) return;
+  const d = Math.min(dt, .036), n = 1, gx = 9 * Math.sin(at.x * .44) - clamp(ax * .05, -7, 7), gy = -1.4 - 9 * Math.sin(at.y * .32) * Math.cos(at.x * .44) + clamp(ay * .035, -5, 5); let moved = false;
+  for (let i = 0; i < n; i++) moved = swim(b, d / n, gx, gy) || moved;
+  if (moved) glints();
+}
+
 /* ---------- touching it ----------
    a coarse map of the card that remembers your finger: how warm, which way it
    was stroked, how much has been scratched off. */
@@ -1506,15 +1614,15 @@ function touching(dt) {
   if (s && s.at && s.what === RECORD && drift > 4 && drift < 11) p = [s.at[0] + .17 * Math.cos(drift * 3.49), s.at[1] + .17 * Math.sin(drift * 3.49)];
   groove(s && s.at && s.what === RECORD ? p : null, s, dt);
   lamp = p || [at.x * hw, -at.y * hh]; gl.uniform2f(U.lamp, ...lamp);
-  if (![OIL, PUFFY, FUZZY, WARM, SCRATCH, WATER, GLOW, LEAF, MAGNET, FLIP].includes(f)) return;
-  const flows = f === OIL || f === WATER, soaks = f === WARM || f === PUFFY || f === GLOW;
+  if (![OIL, PUFFY, FUZZY, WARM, SCRATCH, GLOW, LEAF, MAGNET, FLIP].includes(f)) { nudge = p && was_ ? [...p, p[0] - was_[0], p[1] - was_[1]] : null; was_ = p; return; }
+  const flows = f === OIL, soaks = f === WARM || f === PUFFY || f === GLOW;
   let stir = false;
   if (p) {
-    const from = was_ || p, dx = p[0] - from[0], dy = p[1] - from[1], far = Math.hypot(dx, dy), n = Math.min(40, Math.ceil(far / .03) || 1), cell = 2 * hw / FW, R = Math.ceil(.32 / cell), dry = f === WATER ? 1 : 0;      // the outermost cells never fade, so keep the water off them
+    const from = was_ || p, dx = p[0] - from[0], dy = p[1] - from[1], far = Math.hypot(dx, dy), n = Math.min(40, Math.ceil(far / .03) || 1), cell = 2 * hw / FW, R = Math.ceil(.32 / cell);
     rub = far / dt; stir = far > 0 || soaks;
     for (let s = 1; s <= n; s++) {
       const x = (from[0] + dx * s / n + hw) / cell, y = (from[1] + dy * s / n + hh) / cell;
-      for (let j = Math.max(dry, Math.floor(y) - R); j < Math.min(FH - dry, y + R); j++) for (let i = Math.max(dry, Math.floor(x) - R); i < Math.min(FW - dry, x + R); i++) {
+      for (let j = Math.max(0, Math.floor(y) - R); j < Math.min(FH, y + R); j++) for (let i = Math.max(0, Math.floor(x) - R); i < Math.min(FW, x + R); i++) {
         const d2 = ((i + .5 - x) ** 2 + (j + .5 - y) ** 2) * cell * cell, o = (j * FW + i) * 4;
         if (soaks) { const q = Math.exp(-d2 / (f === PUFFY ? .009 : f === WARM ? .016 : .022)); skin[o] += (1.12 - skin[o]) * q * (1 - Math.exp(-dt * (f === WARM ? 4.5 : 16) / Math.sqrt(n))); }
         else if (f === SCRATCH) skin[o + 3] = Math.min(1.5, skin[o + 3] + Math.exp(-d2 / .0036) * far / n * 11);
@@ -1533,7 +1641,7 @@ function touching(dt) {
     const x = skin[o]; if (skin[o + 1] > 0) { skin[o + 1] -= dt; stir = true; } else if (x > 0 && x < 1) { skin[o] = clamp(x + (x < .5 ? -1 : 1) * (Math.abs(x - .5) * 5 + .25) * dt, 0, 1); stir = true; }
   }
   if (soaks || flows) {          // it spreads, and it fades
-    const keep = Math.exp(-dt / (f === WARM ? 12 : f === OIL ? 7 : f === WATER ? 2.5 : f === GLOW ? 1e9 : .4)), k = flows ? 1 : 0, z = flows ? 2 : 0, mix_ = f === GLOW ? 0 : f === PUFFY ? .05 : .16;
+    const keep = Math.exp(-dt / (f === WARM ? 12 : f === OIL ? 7 : f === GLOW ? 1e9 : .4)), k = flows ? 1 : 0, z = flows ? 2 : 0, mix_ = f === GLOW ? 0 : f === PUFFY ? .05 : .16;
     for (let c = k; c <= z; c++) for (let j = 1; j < FH - 1; j++) for (let i = 1; i < FW - 1; i++) {
       const o = (j * FW + i) * 4 + c; skin[o] = (skin[o] + ((skin[o - 4] + skin[o + 4] + skin[o - FW * 4] + skin[o + FW * 4]) / 4 - skin[o]) * mix_) * keep; if (f === GLOW) skin[o] /= 1 + skin[o] * dt * .05; if (Math.abs(skin[o]) > 1e-4) stir = true;      // a glow drops by half in twenty seconds, and then takes minutes over the rest
     }
@@ -1732,8 +1840,6 @@ function frame(now) {
     const d = Math.min(left, .033);
     at.vx += ((tx - at.x) * 70 - at.vx * 13) * d; at.vy += ((ty - at.y) * 70 - at.vy * 13) * d;
     at.x += at.vx * d; at.y += at.vy * d; sheetNow = peeling(d); left -= d;
-    wet.vx += ((at.x * .5 - wet.x) * 16 - wet.vx * 2.4) * d; wet.vy += ((-at.y * .5 - wet.y) * 16 - wet.vy * 2.4) * d; wet.x += wet.vx * d; wet.y += wet.vy * d;
-    wet.bx += (-at.x * hw * .62 - wet.bx) * d * 1.7; wet.by += (hh * .30 + at.y * hh * .5 - wet.by) * d * 1.7;       // the bubble goes to whichever side is up
     night += ((sheets[0].foil[0] === GLOW ? 1 : 0) - night) * d * 3.2; if (night < .002) night = 0;
   } while (left > 0);
   zip(at.x - was, dt);
@@ -1741,18 +1847,18 @@ function frame(now) {
   const now_ = sheets[0].lens && at.x < 0 ? 1 : 0;
   if (now_ !== side) { side = now_; announce(); }
   let on = false; try { on = gl && loaded(); } catch (e) { flat(); }
-  if (gl) { touching(dt); shaking(dt); }
+  if (gl) { touching(dt); shaking(dt); swirling(dt); }
   const [top, under] = sheets;
   if (on) {
     const st = [top.stamp, under.stamp].map(s => s && s.at ? s : null); gl.uniform3f(U.heat, ...hot);
     gl.uniform4fv(U.post, st.flatMap(s => s ? [...s.at, Math.cos(s.turn), Math.sin(s.turn)] : [0, 0, 1, 0])); gl.uniform4fv(U.mark, st.flatMap(s => s ? [...POSTAGE[s.what], s.what, s.seed + s.oops] : [1, 1, 0, 0]));
-    gl.uniform1f(U.metal, top.metal); gl.uniform4f(U.wet, wet.x, wet.y - (CALM.matches ? 0 : now / 9e4 % 40), wet.bx, wet.by); gl.uniform1f(U.night, night);
+    gl.uniform1f(U.metal, top.metal); gl.uniform4f(U.wet, ...sheets.flatMap(s => s.glit ? [s.glit.bx, s.glit.by] : [9, 9])); gl.uniform1f(U.night, night);
     gl.uniform2f(U.tilt, at.x * .44, at.y * .32); gl.uniform1f(U.time, now % 1000 / 1000);
     gl.uniform4i(U.foil, ...top.foil, ...under.foil); gl.uniform4f(U.seed, ...top.seed, ...under.seed);
     const w = [...top.way, ...under.way]; gl.uniform3fv(U.ground, w.filter((_, i) => i % 2 === 0).flat()); gl.uniform3fv(U.print_, w.filter((_, i) => i % 2).flat());
     gl.uniform3fv(U.paper, [...top.paper, ...under.paper]); gl.uniform2fv(U.kind, [+top.lens, top.slip, +under.lens, under.slip]); gl.uniform4f(U.peel, ...sheetNow);
     since += dt; gl.uniform1f(U.bare_, Math.min(1, since * 1.6));
-    const still = [at.x * .44, at.y * .32, ...sheetNow, ...hot, ...lamp, Math.min(1, since * 1.6), night, ...top.foil[0] === WATER || under.foil[0] === WATER ? Object.values(wet) : []].map(Math.fround).join();
+    const still = [at.x * .44, at.y * .32, ...sheetNow, ...hot, ...lamp, Math.min(1, since * 1.6), night].map(Math.fround).join();
     if (!CALM.matches || stale || still !== shown) { gl.drawArrays(gl.TRIANGLES, 0, 3); shown = still; stale = false; }      // nothing moved? leave it be
     pace += (Math.min(real, 1000) - pace) * .08; slow = real > bar ? slow + Math.min(real / 24, 10) : Math.max(0, slow - .5);
     const least = clamp(Math.sqrt(15e4 / (W * H)), .66, 1);
