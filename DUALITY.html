@@ -342,6 +342,40 @@ vec3 cut(vec2 g, vec3 tint, vec3 v, vec3 a, vec3 b, float s) {
   for (float i = 0.; i < 2.; i++) { vec2 o = normalize(v + (i < 1. ? a : b)).xy - n; float l = dot(o, o); c += (.16 + .95 * exp(-l * 7.) + .8 * exp(-l * 45.)) * (i < 1. ? 1. : .5); }
   return c * pow(max(tint, vec3(.004)), vec3(.55 + .45 / max(v.z, .3)));
 }
+/* silk's shiny along its length, so the same thread's light one way and dark the other. t is the way it runs, rise is how much it climbs, u counts the threads */
+const float YARN = .0088;
+vec3 silk(vec3 col, vec2 t, float rise, float u, float px, vec3 v, vec3 a, vec3 b) {
+  float n = floor(u), f = fract(u) * 2. - 1., j = h1(vec2(n, 7.3)), see = smoothstep(.75, .30, px / YARN); vec3 T = normalize(vec3(rot((j - .5) * .17) * t, rise)), c = vec3(0.), hi = mix(col, vec3(dot(col, vec3(.3, .55, .15))), .10) + .012;
+  for (float i = 0.; i < 2.; i++) { vec3 l = i < 1. ? a : b, h = normalize(v + l); float x = dot(h, T), y = dot(l, T), k = i < 1. ? 1. : .35; c += k * (col * .36 * sqrt(max(1. - y * y, 0.)) + hi * (1.05 * exp(-x * x * 34.) + .95 * exp(-x * x * 220.))); }
+  return c * (.90 + .20 * j) * mix(1., 1.12 - .62 * f * f * f * f - .22 * f * f, see);
+}
+/* long stretches get done in rows, every thread going down and coming up a bit further along than the one next to it */
+vec3 rows(vec3 col, vec2 t, vec2 g, float long_, float px, vec3 v, vec3 a, vec3 b) {
+  float u = dot(g, vec2(-t.y, t.x)) / YARN, l = fract(dot(g, t) / long_ + floor(u) * .37 + .13 * h1(vec2(floor(u), 2.))) - .5;
+  return silk(col, t, -l * .42, u, px, v, a, b) * (1. - .45 * smoothstep(.43, .5, abs(l)) * smoothstep(.75, .30, px / YARN));
+}
+/* a crane, rolled up in a circle like on a family crest. which way the thread goes, how far across the stitch you are, and what colour */
+bool crane(vec2 q, out vec3 col, out vec2 t, out float x, out float along, out float gap) {
+  col = vec3(.80, .79, .74); t = vec2(1., 0.); x = 0.; along = 0.; gap = 1.; if (dot(q, q) > 1.02) return false;
+  const vec3 INK = vec3(.010, .011, .016), RED = vec3(.62, .018, .012); vec2 at[8] = vec2[8](vec2(-.02, -.50), vec2(.07, -.26), vec2(.125, -.06), vec2(.10, .10), vec2(.035, .23), vec2(.015, .36), vec2(.035, .47), vec2(-.055, .545)); float wide[8] = float[8](.125, .135, .072, .050, .043, .040, .042, .056);
+  float best = 9.; for (int i = 0; i < 7; i++) { vec2 w = at[i + 1] - at[i], e = q - at[i]; float s = clamp(dot(e, w) / dot(w, w), 0., 1.), R = mix(wide[i], wide[i + 1], s), d = length(e - w * s) - R; if (d < best) { best = d; w = normalize(w); t = vec2(-w.y, w.x); x = dot(e, t) / R; along = float(i) * .3 + dot(e, w); col = i < 1 || i == 1 && s < .35 || i == 6 && s > .25 ? vec3(.80, .79, .74) : INK; } }      // neck
+  vec2 k = q - vec2(-.10, .54), kb = vec2(-.31, -.055); float kl = clamp(dot(k, kb) / dot(kb, kb), 0., 1.), kd = length(k - kb * kl) - mix(.030, .005, kl); if (kd < best && kl > .0) { best = kd; t = normalize(vec2(-kb.y, kb.x)); x = dot(k, t) / .030; along = dot(k, normalize(kb)); col = vec3(.50, .36, .10); }      // beak
+  if (length((q - vec2(-.050, .588)) * vec2(1., 1.7)) < .050) col = RED; if (length(q - vec2(-.078, .548)) < .011) col = INK * .5;
+  if (best < 0.) { gap = -best; return true; } if (best < .018) { gap = 0.; return true; }
+  vec2 C = vec2(0., -.44), m = vec2(abs(q.x), q.y) - C; float r = length(m), an = atan(m.x, m.y), side = q.x < 0. ? -1. : 1.; vec2 dn = m / max(r, .001); float cd = dot(dn, C), L = -cd + sqrt(max(cd * cd + 1. - dot(C, C), 0.)), p = r / L;
+  if (an > 2.42) { p = r / .42; r = p * .42; }
+  for (int i = an > 2.42 ? 4 : 0; i < 5; i++) {          // wings, the small feathers lying on top of the big ones. then the tail
+    float n = i == 0 ? 5. : i == 1 ? 7. : i == 2 ? 9. : i == 3 ? 12. : 3., lo = i == 4 ? 2.45 : i == 3 ? .13 : .10, hi = i == 4 ? 3.1416 : i == 3 ? 2.12 : 1.98 - .08 * float(2 - i), z = (an - lo) / (hi - lo) * n, f = fract(z) * 2. - 1., tip = (i == 0 ? .27 : i == 1 ? .43 : i == 2 ? .64 : 1.) - (i == 3 ? .085 : .06) * f * f * (1. + f * f); if (z < 0. || z > n) continue;
+    if (p < tip) { float wid = 1.5708 * (hi - lo) / n * r / 3.14159, edge_ = min((1. - abs(f)) * wid, (tip - p) * (i == 4 ? .42 : L)); bool dark = i == 4 || i == 3 && floor(z) > 8.; col = dark ? INK : mix(vec3(.80, .79, .74), vec3(.42, .46, .50), smoothstep(tip - .10, tip - .32, p) * .75);
+      vec2 ax = vec2(dn.x * side, dn.y); float lean = (f < 0. ? -1. : 1.) * side; t = rot(lean * .62) * ax; x = 0.; along = 0.; gap = min(edge_, abs(f) * wid + (i > 1 ? 0. : .02)); return true; }
+  }
+  return false;
+}
+/* and round the edge of a patch the thread goes right over the side */
+vec3 hem(vec2 p, vec3 col, float px, vec3 v, vec3 a, vec3 b) {
+  const float R = .075; vec2 q = abs(p) - half_ + R, sg = sign(p), n = q.x > 0. && q.y > 0. ? normalize(q) : q.x > q.y ? vec2(1., 0.) : vec2(0., 1.); float s = q.x > 0. && q.y > 0. ? atan(q.y, q.x) * R : q.x > q.y ? q.y : 1.5708 * R - q.x, x = clamp(-box(p, half_, R) / .062, 0., 1.) * 2. - 1.;
+  float turn = sg.x * sg.y, T = half_.x + half_.y - R * .4292, N = floor(T / (YARN * 1.35) + .5), u = ((s + half_.y - R) * turn + x * .010) / T * N; vec2 t = rot(-.30) * (n * sg); return silk(col, t, x * 1.15, u, px * .75, v, a, b) * (.55 + .45 * sqrt(max(1. - x * x, 0.)));
+}
 vec3 stuff(int fin, int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float d, float sd, vec3 v, vec3 a, vec3 b, float light) {
   vec4 f = felt(sheet, g); vec3 ha = normalize(v + a); vec2 e = vec2(.016, 0.), E = vec2(.03, 0.);
   if (fin == 19) {                                       // puffy: foam under soft vinyl, sealed round the letters
@@ -514,6 +548,31 @@ vec3 stuff(int fin, int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float d
     vec3 c = tone < .4 ? mix(deep, mid, tone / .4) : mix(mid, pale, min((tone - .4) / .6, 1.2)); c *= .55 + .5 * a.z;
     c = mix(c, vec3(.62, .66, .52) * (.6 + .4 * a.z), k * quiet);
     return c + .16 * sheen(ha, 26.) + .045 * room(-v.xy * 1.25);
+  }
+  while (fin == 35) {                                    // embroidered. the waves are the same thread as what's behind them, going the other way
+    float px = 2. * zoom / res.y, h = depth_(sheet, pic, g), quiet = fine(g), see = smoothstep(.75, .30, px / YARN); vec3 c = rows(G, vec2(.966, .259), g, .085, px, v, a, b);
+    if (quiet < .99) {
+      const float R = .205; float j0 = ceil((g.y - R) / (R * .5)); for (float i = 0.; i < 5.; i++) {
+        float j = j0 + i; vec2 q = g - vec2(0., j * R * .5); q.x = mod(q.x + R * mod(j, 2.), 2. * R) - R; float l = length(q); if (l > R || q.y < -R) continue;
+        float z = l / R * 3.5 + .5, n = floor(z), f = (fract(z) - .5) / .36; if (n < 1. || abs(f) > 1.) break;
+        float th = atan(q.y, q.x), jag = .10 * (h1(vec2(floor(th * n * R / 3.5 / YARN), n)) - .5); vec3 w = silk(G, q / l, -f * .55, th * n * R / 3.5 / YARN, px, v, a, b) * (.62 + .38 * smoothstep(1., .55, abs(f))); c = mix(w, c, max(quiet, smoothstep(.93, 1., abs(f) + jag * see))); break;
+      }
+      vec2 at = vec2(0.); float room_ = 0.; for (float i = 0.; i < 12.; i++) { vec2 o = (vec2(mod(i, 4.), floor(i / 4.)) / vec2(3., 2.) * 2. - 1.) * vec2(.62, .50) * half_ + vec2(0., .02); float d = min(min(depth_(sheet, pic, o), half_.y - .37 - o.y), -box(o, half_, .05) - .075); if (d > room_) { room_ = d; at = o; } }      // the crane goes wherever there's the most room
+      float S = min(room_ * .98, .44); vec2 q = (g - at) / S, t; vec3 col; float x, along, gap;
+      if (S > .20 && length(q) < 1.12) {
+        c *= .62 + .38 * smoothstep(1.0, 1.12, length(q)); 
+        if (crane(q, col, t, x, along, gap)) { vec3 w = x != 0. ? silk(col, t, -x * .75, along * S / YARN, px, v, a, b) : rows(col, t, g, .07, px, v, a, b); float e = gap * S; c = mix(G * .10, w * (.70 + .30 * smoothstep(0., .012, e)), smoothstep(.0008, .0008 + max(px, .003), e)); }
+      }
+    }
+    if (quiet > .5) { vec2 t = vec2(.94, .34); return mix(c, silk(K, t, .0, dot(g, vec2(-t.y, t.x)) / YARN * 1.15, px, v, a, b) * 1.10, k); }
+    c *= 1. - .72 * smoothstep(.030, .0, h);
+    if (h < .02) {                                       // satin stitch goes straight across a stroke, whichever way that is, over a bit of padding
+      vec4 far_ = vec4(0.); for (int i = 0; i < 4; i++) { vec2 d_ = i == 0 ? vec2(1., 0.) : i == 1 ? vec2(-1., 0.) : i == 2 ? vec2(0., 1.) : vec2(0., -1.); float l = 0.; for (int j = 0; j < 9; j++) { float e = -depth_(sheet, pic, g + d_ * l); if (e < .001 || l > .5) break; l += e; } far_[i] = l; }
+      bool flat_ = far_.x + far_.y < far_.z + far_.w; vec2 t = flat_ ? vec2(1., 0.) : vec2(0., 1.); float w = flat_ ? far_.x + far_.y : far_.z + far_.w, x = flat_ ? (far_.y - far_.x) / max(w, .001) : (far_.w - far_.z) / max(w, .001), u = (flat_ ? g.y + g.x * .10 : g.x + g.y * .10) / YARN;
+      t = rot(flat_ ? -.10 : .10) * t; float jag = (h1(vec2(floor(u), 5.)) - .5) * .0065 * see; vec3 word = silk(K, t, -x * .80, u, px, v, a, b) * 1.12 * (.58 + .42 * smoothstep(1., .72, abs(x)));
+      c = mix(c, word, smoothstep(.0015 + px * .6, .0015 - px * .6, h + jag));
+    }
+    return c;
   }
   while (fin == 34) {                                    // cloisonne, the way namikawa did it. flowers on mirror black, or on clear glass with engraved silver under it
     vec3 L = vec3(.21, .72, .07), gold = vec3(1., .50, .10) * (.16 + .42 * a.z * a.z) + vec3(1., .8, .45) * (.9 * sheen(ha, 26.).x + .4 * sheen(normalize(v + b), 20.).x); bool clear_ = dot(G, L) > dot(K, L);
@@ -800,8 +859,9 @@ vec4 face(int sheet, vec2 p, vec3 v, vec3 a, vec3 b, float aa) {
   float rim = smoothstep(-aa, aa, box(g, half_ - .05, .045));
   vec4 rf = pattern(5, g * 1.4, 0.);
   vec3 bare = (.20 + .5 * sheen(normalize(v + a), 14.) + grating(v + a, rf.x, rf.y) * .9 + grating(v + b, rf.x + .8, rf.y) * .6) * vec3(.95, 1., 1.05);
-  int fin = foil[sheet * 2]; bool dull = fin == 19 || fin == 20 || fin == 22 || fin == 24 || fin == 26 || fin == 30 || fin == 31 || fin == 32;
+  int fin = foil[sheet * 2]; bool dull = fin == 19 || fin == 20 || fin == 22 || fin == 24 || fin == 26 || fin == 30 || fin == 31 || fin == 32 || fin == 35;
   c = mix(c, dull ? STOCK * (.4 + .6 * a.z) : bare, rim);
+  if (fin == 35 && rim > 0.) c = mix(c, hem(g, print_[sheet * 2], 2. * zoom / res.y, v, a, b), rim);
   if (between) c = gutter(g, GAP, aa) * (.45 + .55 * a.z);
 
   if (ridged) {                                          // each ridge is a little lens with its own thin glint
@@ -811,7 +871,7 @@ vec4 face(int sheet, vec2 p, vec3 v, vec3 a, vec3 b, float aa) {
     c += ga * vec3(.40, .39, .36) + gb * vec3(.06, .08, .13);
   } else if (!dull) c += .10 * sheen(normalize(v + a), 60.);        // the rest are just glossy
   float solid = foil[sheet * 2] != 17 || sheet == 1 ? 1. : mix(1., max(max(rim, inks(0, (g + look * .012) / half_ * .5 + .5, .2).r), max(clamp(.05 + max(c.r, c.b) * .75, 0., 1.), .50 * inks(0, (g - look * .07 + vec2(.024, -.034)) / half_ * .5 + .5, 2.4).r)), bare_);
-  c += .10 * smoothstep(-.02, 0., box(p, half_, .075));
+  if (fin != 35) c += .10 * smoothstep(-.02, 0., box(p, half_, .075));
   int what = int(mark[sheet].z);
   while (what > 0) {                                     // somebody's put a stamp on it
     mat2 M = mat2(post[sheet].z, -post[sheet].w, post[sheet].w, post[sheet].z); vec2 q = M * (p - post[sheet].xy), H = mark[sheet].xy;
@@ -951,9 +1011,9 @@ function draw() {                             // and not two kinds of GAMES in a
 
 const NAMES = ['GALAXY', 'CRACKED ICE', 'DISC', 'PIXEL', 'SEAL', 'REFRACTOR', 'GLITTER', 'SURGE', 'SECRET', 'RELIEF', 'GHOST', 'STARLIGHT',
   'PRISM', '', 'HOLOGRAM', 'OIL', 'METAL', 'CLEAR', 'LENTICULAR', 'PUFFY', 'FUZZY', 'LIQUID CRYSTAL', 'ROAD SIGN', 'SCRATCH',
-  'WATER', 'GLOW', 'DECODER', 'TEXTURED', 'MOTION', 'GOLD LEAF', 'SHIFTING INK', 'MAGNETIC', 'POLARIZED', 'MOTHER OF PEARL', 'CLOISONNÉ'];
-const OIL = 15, LENS = 18, PUFFY = 19, FUZZY = 20, WARM = 21, SIGN = 22, SCRATCH = 23, WATER = 24, GLOW = 25, DECODER = 26, LEAF = 29, MAGNET = 31, STRAIN = 32, ENAMEL = 34, UNDER_LENS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 11];
-const FOILS = NAMES.map((_, i) => i).filter(i => NAMES[i]), ALIKE = [[15, 21], [9, 19], [1, 6], [3, 11], [9, 16], [10, 14], [5, 7], [0, 6], [23, 26], [15, 24], [9, 27], [18, 28], [16, 29], [9, 29], [26, 31], [20, 31], [29, 33], [15, 33], [33, 34]];
+  'WATER', 'GLOW', 'DECODER', 'TEXTURED', 'MOTION', 'GOLD LEAF', 'SHIFTING INK', 'MAGNETIC', 'POLARIZED', 'MOTHER OF PEARL', 'CLOISONNÉ', 'EMBROIDERED'];
+const OIL = 15, LENS = 18, PUFFY = 19, FUZZY = 20, WARM = 21, SIGN = 22, SCRATCH = 23, WATER = 24, GLOW = 25, DECODER = 26, LEAF = 29, MAGNET = 31, STRAIN = 32, ENAMEL = 34, THREAD = 35, UNDER_LENS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 11];
+const FOILS = NAMES.map((_, i) => i).filter(i => NAMES[i]), ALIKE = [[15, 21], [9, 19], [1, 6], [3, 11], [9, 16], [10, 14], [5, 7], [0, 6], [23, 26], [15, 24], [9, 27], [18, 28], [16, 29], [9, 29], [26, 31], [20, 31], [29, 33], [15, 33], [33, 34], [20, 35]];
 const newFoil = () => {                       // nor two that look alike
   const last = seen.foils.slice(-2);
   return next(FOILS, seen.foils, 5, f => ALIKE.some(p => p.includes(f) && p.some(o => o !== f && last.includes(o))) ? 0 : f === LENS ? 2 : 1);
@@ -1081,7 +1141,7 @@ function press(n) {
   const w = 384, h = Math.round(w * sheet.height / sheet.width); rough.width = w; rough.height = h;
   const c = rough.getContext('2d', { willReadFrequently: true }); c.drawImage(sheet, 0, 0, w, h);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-  const f = sheets[n].foil[0], px = c.getImageData(0, 0, w, h).data.fill(0, 0, f === STRAIN ? Math.round(Math.min(w, h) * .27) * w * 4 : 0), far = distances(px, w, h, [PUFFY, MAGNET, STRAIN, ENAMEL].includes(f));
+  const f = sheets[n].foil[0], px = c.getImageData(0, 0, w, h).data.fill(0, 0, f === STRAIN ? Math.round(Math.min(w, h) * .27) * w * 4 : 0), far = distances(px, w, h, [PUFFY, MAGNET, STRAIN, ENAMEL, THREAD].includes(f));
   if (f === STRAIN) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.FLOAT, stress(px, far, w, h));
   else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, w, h, 0, gl.RG, gl.FLOAT, far);
   post(n, far, w, h);
