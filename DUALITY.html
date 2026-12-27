@@ -293,6 +293,19 @@ float moon(vec2 m) {
 }
 
 /* the ones that aren't foil. G and K are the two colours, k is where the letters are */
+/* one chip of shell. it's clear layers a few hundred nanometres thick, and the colour is only how thick.
+   none of them lie quite flat, so they light up one at a time */
+vec3 chip(vec2 id, vec2 q, float gold, vec3 v, vec3 a, vec3 b) {
+  vec2 j = h2(id + 3.), n = (h2(id + 8.) - .5) * mix(.62, .44, gold); float thick = 289. + 32. * j.x + 82. * step(.84, j.y) + 9. * sin(q.x * 90. + q.y * 60. + j.x * 40.); vec3 c = vec3(0.);
+  for (float i = 0.; i < 2.; i++) {                      // a lamp each
+    vec3 h = normalize(v + (i < 1. ? a : b)); float in_ = dot(h, v), way = 3.3 * thick * sqrt(1. - (1. - in_ * in_) / 2.72);      // there and back through one layer. 1.65 is how much shell bends light
+    vec3 hue = spectrum(way / 2. - 17.) + spectrum(way / 2. + 17.) + .8 * spectrum(way / 3.); hue = mix(mix(hue, vec3(dot(hue, vec3(.33))), .26), vec3(1., .50, .10), gold); vec2 o = h.xy - n; float l = dot(o, o);
+    c += (hue * (mix(.09, .075, gold) + mix(1.6, .95, gold) * exp(-l * mix(17., 15., gold))) + mix(vec3(.30), vec3(.55, .42, .22), gold) * exp(-l * 90.)) * (i < 1. ? 1. : .55);
+  }
+  return c;
+}
+/* a honeycomb: from the middle of the cell, and which cell */
+vec4 comb(vec2 p) { vec2 r = vec2(1., 1.7320508), h = r * .5, A = mod(p, r) - h, B = mod(p - h, r) - h; A = dot(A, A) < dot(B, B) ? A : B; return vec4(A, floor((p - A) * 8. + .5)); }
 vec3 stuff(int fin, int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float d, float sd, vec3 v, vec3 a, vec3 b, float light) {
   vec4 f = felt(sheet, g); vec3 ha = normalize(v + a); vec2 e = vec2(.016, 0.), E = vec2(.03, 0.);
   if (fin == 19) {                                       // puffy: foam under soft vinyl, sealed round the letters
@@ -465,6 +478,32 @@ vec3 stuff(int fin, int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float d
     vec3 c = tone < .4 ? mix(deep, mid, tone / .4) : mix(mid, pale, min((tone - .4) / .6, 1.2)); c *= .55 + .5 * a.z;
     c = mix(c, vec3(.62, .66, .52) * (.6 + .4 * a.z), k * quiet);
     return c + .16 * sheen(ha, 26.) + .045 * room(-v.xy * 1.25);
+  }
+  while (fin == 33) {                                    // mother of pearl, cut in hundreds of bits and set in black lacquer with gold leaf, the way the somada family did it
+    vec3 L = vec3(.21, .72, .07), lac = dot(G, L) < dot(K, L) ? G : K; lac *= min(1., .010 / max(dot(lac, L), .001)); bool pearly = sd < .5;
+    float h = depth_(sheet, pic, g), quiet = fine(g), px = 2. * zoom / res.y; vec3 c = lac * (.5 + .5 * a.z);
+    if (h > .0 && quiet < .5) {                          // the ground: flowers of six, in whatever the letters aren't, and what goes between them
+      float S = 1. / .150;
+      vec4 u = comb(g * S); float t = atan(u.y, u.x), k6 = floor(t / 1.0472 + .5), aa = px * S * .8; vec2 e = rot(-k6 * 1.0472) * u.xy;
+      float petal = (abs(e.x - .245) / .165 + abs(e.y) / .082 - 1.) * .073; vec2 id = u.zw + k6 * 1.7;
+      float k3 = floor(t / 1.0472) + .5; vec2 w = rot(-k3 * 1.0472) * u.xy - vec2(.57735, 0.), at_ = g * S - u.xy + .57735 * vec2(cos(k3 * 1.0472), sin(k3 * 1.0472)); float tri = max(w.x, -w.x * .5 + abs(w.y) * .866) - .082;
+      vec2 mid = petal < aa ? rot(k6 * 1.0472) * vec2(.245, 0.) : tri < aa ? rot(k3 * 1.0472) * vec2(.57735, 0.) : vec2(0.); mid = (g * S - u.xy + mid) / S;      // a piece goes in whole, or it doesn't go in
+      float edge_ = step(.066, depth_(sheet, pic, mid)) * step(fine(mid), .01) * step(box(mid, half_, .06), -.092);
+      vec3 bits = vec3(0.); float on = 0.;
+      if (petal < aa) { on = smoothstep(aa, -aa, petal); bits = chip(id, g, float(pearly), v, a, b); }
+      else if (tri < aa) { on = smoothstep(aa, -aa, tri); bits = chip(floor(at_ * 8. + .5), g, float(!pearly), v, a, b); }
+      c = mix(c, bits, on * edge_);
+      float wire = abs(h - .017) - .0055, twist = .55 + .45 * sin((g.x + g.y) * 260.); c = mix(c, chip(floor(g * 30.), g, 1., v, a, b) * twist * 1.25, smoothstep(px, -px * .5, wire));      // two brass wires twisted together, all round the letters
+    }
+    vec3 word;
+    if (quiet > .5) word = vec3(.86, .45, .09) * (.45 + .5 * a.z) + .25 * sheen(ha, 9.) * vec3(1., .8, .5);
+    else if (pearly) { vec3 s = shard(g * 25. + sd * 50.); word = mix(lac, chip(s.xy, g, step(.93, h1(s.xy + 6.)), v, a, b) * 1.35 + vec3(.010, .030, .032), smoothstep(.02, .10, s.z)); }      // crushed, and packed in
+    else {                                               // or gold, in little boxes
+      vec4 u = comb(g * 24.); float t = atan(u.y, u.x) + 1.5708, n3 = floor(t / 2.0944), in3 = (fract(t / 2.0944) - .5) * 2.0944, l = length(u.xy), gap = min(.5 - max(abs(u.x), abs(u.x) * .5 + abs(u.y) * .866), l * sin(1.0472 - abs(in3)));
+      word = mix(lac, chip(u.zw + n3 * 2.3, g, step(h1(u.zw + n3), .88), v, a, b) * 1.55 + vec3(.05, .022, .003), smoothstep(.02, .02 + px * 30., gap));
+    }
+    c = mix(c, word, k);
+    vec2 win = -v.xy * 1.2 + vec2(.30, .55) * g; return c + .30 * sheen(ha, 260.) + .009 * smoothstep(.10, .13, win.y + .25 * win.x) * smoothstep(.34, .31, win.y + .25 * win.x);       // and it's all one flat shiny surface
   }
   while (fin == 32) {                                    // clear plastic between two polarizers. nothing in it is coloured: strain twists the light, and each colour twists its own amount
     float h = depth_(sheet, pic, g), out_ = max(h, 0.), in_ = max(-h, 0.), quiet = smoothstep(.40, .27, half_.y - g.y); vec2 q = g / half_;
@@ -847,9 +886,9 @@ function draw() {                             // and not two kinds of GAMES in a
 
 const NAMES = ['GALAXY', 'CRACKED ICE', 'DISC', 'PIXEL', 'SEAL', 'REFRACTOR', 'GLITTER', 'SURGE', 'SECRET', 'RELIEF', 'GHOST', 'STARLIGHT',
   'PRISM', '', 'HOLOGRAM', 'OIL', 'METAL', 'CLEAR', 'LENTICULAR', 'PUFFY', 'FUZZY', 'LIQUID CRYSTAL', 'ROAD SIGN', 'SCRATCH',
-  'WATER', 'GLOW', 'DECODER', 'TEXTURED', 'MOTION', 'GOLD LEAF', 'SHIFTING INK', 'MAGNETIC', 'POLARIZED'];
+  'WATER', 'GLOW', 'DECODER', 'TEXTURED', 'MOTION', 'GOLD LEAF', 'SHIFTING INK', 'MAGNETIC', 'POLARIZED', 'MOTHER OF PEARL'];
 const OIL = 15, LENS = 18, PUFFY = 19, FUZZY = 20, WARM = 21, SIGN = 22, SCRATCH = 23, WATER = 24, GLOW = 25, DECODER = 26, LEAF = 29, MAGNET = 31, STRAIN = 32, UNDER_LENS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 11];
-const FOILS = NAMES.map((_, i) => i).filter(i => NAMES[i]), ALIKE = [[15, 21], [9, 19], [1, 6], [3, 11], [9, 16], [10, 14], [5, 7], [0, 6], [23, 26], [15, 24], [9, 27], [18, 28], [16, 29], [9, 29], [26, 31], [20, 31]];
+const FOILS = NAMES.map((_, i) => i).filter(i => NAMES[i]), ALIKE = [[15, 21], [9, 19], [1, 6], [3, 11], [9, 16], [10, 14], [5, 7], [0, 6], [23, 26], [15, 24], [9, 27], [18, 28], [16, 29], [9, 29], [26, 31], [20, 31], [29, 33], [15, 33]];
 const newFoil = () => {                       // nor two that look alike
   const last = seen.foils.slice(-2);
   return next(FOILS, seen.foils, 5, f => ALIKE.some(p => p.includes(f) && p.some(o => o !== f && last.includes(o))) ? 0 : f === LENS ? 2 : 1);
