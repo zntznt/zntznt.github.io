@@ -376,6 +376,18 @@ vec3 hem(vec2 p, vec3 col, float px, vec3 v, vec3 a, vec3 b) {
   const float R = .075; vec2 q = abs(p) - half_ + R, sg = sign(p), n = q.x > 0. && q.y > 0. ? normalize(q) : q.x > q.y ? vec2(1., 0.) : vec2(0., 1.); float s = q.x > 0. && q.y > 0. ? atan(q.y, q.x) * R : q.x > q.y ? q.y : 1.5708 * R - q.x, x = clamp(-box(p, half_, R) / .062, 0., 1.) * 2. - 1.;
   float turn = sg.x * sg.y, T = half_.x + half_.y - R * .4292, N = floor(T / (YARN * 1.35) + .5), u = ((s + half_.y - R) * turn + x * .010) / T * N; vec2 t = rot(-.30) * (n * sg); return silk(col, t, x * 1.15, u, px * .75, v, a, b) * (.55 + .45 * sqrt(max(1. - x * x, 0.)));
 }
+/* one sequin, hanging off its thread by a hole near the edge. down is one side, up's the other, and brushed halfway it just stands there */
+const float DISC = .041, HOLE = .029;
+vec3 disc(vec2 at, vec2 q, float turn, float tall, int sheet, int pic, vec3 G, vec3 K, vec2 g, vec3 v, vec3 a, vec3 b) {
+  bool back = tall > 0.; vec2 e = vec2(q.x, q.y - HOLE), home = at + vec2(q.x, back ? q.y : -q.y), j = h2(at * 41. + 3.) - .5; float k = inks(sheet, home / half_ * .5 + .5, .2)[pic], r = length(e) / DISC, small = fine(home);
+  vec3 col = back ? mix(K, G, k) : mix(G, K, k), n = (vec3((back ? -1. : 1.) * e.x / DISC * .26 + j.x * .44, (back ? -1. : 1.) * (sin(turn) * .9 - .117) + e.y / DISC * .26 * (back ? -1. : 1.) + j.y * .40, 1.)); n.xy *= 1. - .6 * small;
+  vec3 c = col * mix(.15, .40, small) + .001, tint = col + .022 * (col / max(max(col.r, max(col.g, col.b)), .01)) + .004;
+  for (float i = 0.; i < 2.; i++) {                      // shiny plastic, so it's a little round mirror. mostly you see the dark room, and then the light goes across it in a slash
+    vec2 o = rot(j.x * 1.6 + .5) * (2. * n.xy - v.xy - (i < 1. ? a : b).xy); o.y *= .55; float l = dot(o, o); c += (i < 1. ? 1. : .40) * mix(tint * (.30 * exp(-l * 1.1) + .46 * smoothstep(.50, .06, l)) + (tint * .75 + .24 * sqrt(tint) + .13 * smoothstep(.02, .3, dot(col, vec3(.4, .5, .1))) + .02) * smoothstep(.060, .004, l), tint * .42 * exp(-l * .9), small);
+  }
+  c *= .93 + .14 * h1(at * 17.); c += (.10 * col + .012) * smoothstep(.88, .96, r) * (1. - small);
+  c = mix(c, c * .12, smoothstep(.0055, .0030, length(q))); c = mix(c, G * .7 + .03, smoothstep(.0024, .0010, abs(q.x)) * step(q.y, .002) * step(-.012, q.y)); return c;      // the hole, and the thread through it
+}
 vec3 stuff(int fin, int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float d, float sd, vec3 v, vec3 a, vec3 b, float light) {
   vec4 f = felt(sheet, g); vec3 ha = normalize(v + a); vec2 e = vec2(.016, 0.), E = vec2(.03, 0.);
   if (fin == 19) {                                       // puffy: foam under soft vinyl, sealed round the letters
@@ -548,6 +560,22 @@ vec3 stuff(int fin, int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float d
     vec3 c = tone < .4 ? mix(deep, mid, tone / .4) : mix(mid, pale, min((tone - .4) / .6, 1.2)); c *= .55 + .5 * a.z;
     c = mix(c, vec3(.62, .66, .52) * (.6 + .4 * a.z), k * quiet);
     return c + .16 * sheen(ha, 26.) + .045 * room(-v.xy * 1.25);
+  }
+  while (fin == 36) {                                    // sequins that flip. the print goes right across them, and there's another one on the back
+    const vec2 STEP = vec2(.074, .0315); float px = 2. * zoom / res.y, z[14], d_[14], best = -1., next_ = -1.; int one = -1, two = -1; vec2 look = v.xy / max(v.z, .12), hook[14], on[14]; float turn[14], tall[14], row = floor(g.y / STEP.y + .5);
+    for (int i = 0; i < 14; i++) {
+      float n = row + float(i / 2) - 3., x = g.x / STEP.x - .5 * mod(n, 2.); vec2 at = vec2((floor(x) + float(i % 2) + .5 * mod(n, 2.)) * STEP.x, n * STEP.y); float lazy = h1(at * 23. + 1.), t = .30 + .34 * lazy, f = sheet == 0 ? texelFetch(feel, clamp(ivec2((at / half_ * .5 + .5) * vec2(textureSize(feel, 0))), ivec2(0), textureSize(feel, 0) - 1), 0).g : 0.;
+      float w = mix(.13, 3.0116, smoothstep(t - .08, t + .08, f)), up = -cos(w) - look.y * sin(w); vec2 q = g - at; float y = q.y / (abs(up) < .04 ? .04 * (up < 0. ? -1. : 1.) : up); q = vec2(q.x + look.x * y * sin(w), y);
+      hook[i] = at; on[i] = q; turn[i] = w; tall[i] = up; vec2 e = q - vec2(0., HOLE); float l = length(e); d_[i] = (l - DISC) / max(length(e * vec2(1., 1. / max(abs(up), .08))) / max(l, .0001), 1.); z[i] = w < .45 ? 100. + n * .1 : w > 2.69 ? 200. - n * .1 : 300. + sin(w) + .1 * lazy;      // they can't go through each other. hanging, the row above's on top. flipped, it's the row below. standing up, it's over everybody
+      if (d_[i] < px) { if (z[i] > best) { two = one; next_ = best; one = i; best = z[i]; } else if (z[i] > next_) { two = i; next_ = z[i]; } }
+    }
+    vec3 c = G * .10 * (.7 + .3 * sin(g.x * 700.) * sin(g.y * 700.)); 
+    if (two >= 0) c = disc(hook[two], on[two], turn[two], tall[two], sheet, pic, G, K, g, v, a, b) * .55;
+    if (one >= 0) {
+      float dim = 1.; for (int i = 0; i < 14; i++) if (i != one && z[i] > best) dim = min(dim, .34 + .66 * smoothstep(-.002, .014, d_[i]));      // the one on top leaves a shadow
+      c = mix(c, disc(hook[one], on[one], turn[one], tall[one], sheet, pic, G, K, g, v, a, b) * mix(dim, 1., .5 * fine(g)), smoothstep(px * .7, -px * .7, d_[one]));
+    }
+    return c;
   }
   while (fin == 35) {                                    // embroidered. the waves are the same thread as what's behind them, going the other way
     float px = 2. * zoom / res.y, h = depth_(sheet, pic, g), quiet = fine(g), see = smoothstep(.75, .30, px / YARN); vec3 c = rows(G, vec2(.966, .259), g, .085, px, v, a, b);
@@ -859,9 +887,9 @@ vec4 face(int sheet, vec2 p, vec3 v, vec3 a, vec3 b, float aa) {
   float rim = smoothstep(-aa, aa, box(g, half_ - .05, .045));
   vec4 rf = pattern(5, g * 1.4, 0.);
   vec3 bare = (.20 + .5 * sheen(normalize(v + a), 14.) + grating(v + a, rf.x, rf.y) * .9 + grating(v + b, rf.x + .8, rf.y) * .6) * vec3(.95, 1., 1.05);
-  int fin = foil[sheet * 2]; bool dull = fin == 19 || fin == 20 || fin == 22 || fin == 24 || fin == 26 || fin == 30 || fin == 31 || fin == 32 || fin == 35;
+  int fin = foil[sheet * 2]; bool dull = fin == 19 || fin == 20 || fin == 22 || fin == 24 || fin == 26 || fin == 30 || fin == 31 || fin == 32 || fin == 35 || fin == 36;
   c = mix(c, dull ? STOCK * (.4 + .6 * a.z) : bare, rim);
-  if (fin == 35 && rim > 0.) c = mix(c, hem(g, print_[sheet * 2], 2. * zoom / res.y, v, a, b), rim);
+  if ((fin == 35 || fin == 36) && rim > 0.) c = mix(c, hem(g, print_[sheet * 2], 2. * zoom / res.y, v, a, b), rim);
   if (between) c = gutter(g, GAP, aa) * (.45 + .55 * a.z);
 
   if (ridged) {                                          // each ridge is a little lens with its own thin glint
@@ -871,7 +899,7 @@ vec4 face(int sheet, vec2 p, vec3 v, vec3 a, vec3 b, float aa) {
     c += ga * vec3(.40, .39, .36) + gb * vec3(.06, .08, .13);
   } else if (!dull) c += .10 * sheen(normalize(v + a), 60.);        // the rest are just glossy
   float solid = foil[sheet * 2] != 17 || sheet == 1 ? 1. : mix(1., max(max(rim, inks(0, (g + look * .012) / half_ * .5 + .5, .2).r), max(clamp(.05 + max(c.r, c.b) * .75, 0., 1.), .50 * inks(0, (g - look * .07 + vec2(.024, -.034)) / half_ * .5 + .5, 2.4).r)), bare_);
-  if (fin != 35) c += .10 * smoothstep(-.02, 0., box(p, half_, .075));
+  if (fin < 35) c += .10 * smoothstep(-.02, 0., box(p, half_, .075));
   int what = int(mark[sheet].z);
   while (what > 0) {                                     // somebody's put a stamp on it
     mat2 M = mat2(post[sheet].z, -post[sheet].w, post[sheet].w, post[sheet].z); vec2 q = M * (p - post[sheet].xy), H = mark[sheet].xy;
@@ -1011,9 +1039,9 @@ function draw() {                             // and not two kinds of GAMES in a
 
 const NAMES = ['GALAXY', 'CRACKED ICE', 'DISC', 'PIXEL', 'SEAL', 'REFRACTOR', 'GLITTER', 'SURGE', 'SECRET', 'RELIEF', 'GHOST', 'STARLIGHT',
   'PRISM', '', 'HOLOGRAM', 'OIL', 'METAL', 'CLEAR', 'LENTICULAR', 'PUFFY', 'FUZZY', 'LIQUID CRYSTAL', 'ROAD SIGN', 'SCRATCH',
-  'WATER', 'GLOW', 'DECODER', 'TEXTURED', 'MOTION', 'GOLD LEAF', 'SHIFTING INK', 'MAGNETIC', 'POLARIZED', 'MOTHER OF PEARL', 'CLOISONNÉ', 'EMBROIDERED'];
-const OIL = 15, LENS = 18, PUFFY = 19, FUZZY = 20, WARM = 21, SIGN = 22, SCRATCH = 23, WATER = 24, GLOW = 25, DECODER = 26, LEAF = 29, MAGNET = 31, STRAIN = 32, ENAMEL = 34, THREAD = 35, UNDER_LENS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 11];
-const FOILS = NAMES.map((_, i) => i).filter(i => NAMES[i]), ALIKE = [[15, 21], [9, 19], [1, 6], [3, 11], [9, 16], [10, 14], [5, 7], [0, 6], [23, 26], [15, 24], [9, 27], [18, 28], [16, 29], [9, 29], [26, 31], [20, 31], [29, 33], [15, 33], [33, 34], [20, 35]];
+  'WATER', 'GLOW', 'DECODER', 'TEXTURED', 'MOTION', 'GOLD LEAF', 'SHIFTING INK', 'MAGNETIC', 'POLARIZED', 'MOTHER OF PEARL', 'CLOISONNÉ', 'EMBROIDERED', 'SEQUINS'];
+const OIL = 15, LENS = 18, PUFFY = 19, FUZZY = 20, WARM = 21, SIGN = 22, SCRATCH = 23, WATER = 24, GLOW = 25, DECODER = 26, LEAF = 29, MAGNET = 31, STRAIN = 32, ENAMEL = 34, THREAD = 35, FLIP = 36, UNDER_LENS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 11];
+const FOILS = NAMES.map((_, i) => i).filter(i => NAMES[i]), ALIKE = [[15, 21], [9, 19], [1, 6], [3, 11], [9, 16], [10, 14], [5, 7], [0, 6], [23, 26], [15, 24], [9, 27], [18, 28], [16, 29], [9, 29], [26, 31], [20, 31], [29, 33], [15, 33], [33, 34], [20, 35], [35, 36], [20, 36]];
 const newFoil = () => {                       // nor two that look alike
   const last = seen.foils.slice(-2);
   return next(FOILS, seen.foils, 5, f => ALIKE.some(p => p.includes(f) && p.some(o => o !== f && last.includes(o))) ? 0 : f === LENS ? 2 : 1);
@@ -1290,7 +1318,7 @@ function touching(dt) {
   if (s && s.at && s.what === RECORD && drift > 4 && drift < 11) p = [s.at[0] + .17 * Math.cos(drift * 3.49), s.at[1] + .17 * Math.sin(drift * 3.49)];
   groove(s && s.at && s.what === RECORD ? p : null, s, dt);
   lamp = p || [at.x * hw, -at.y * hh]; gl.uniform2f(U.lamp, ...lamp);
-  if (![OIL, PUFFY, FUZZY, WARM, SCRATCH, WATER, GLOW, LEAF, MAGNET].includes(f)) return;
+  if (![OIL, PUFFY, FUZZY, WARM, SCRATCH, WATER, GLOW, LEAF, MAGNET, FLIP].includes(f)) return;
   const flows = f === OIL || f === WATER, soaks = f === WARM || f === PUFFY || f === GLOW;
   let stir = false;
   if (p) {
@@ -1302,6 +1330,7 @@ function touching(dt) {
         const d2 = ((i + .5 - x) ** 2 + (j + .5 - y) ** 2) * cell * cell, o = (j * FW + i) * 4;
         if (soaks) { const q = Math.exp(-d2 / (f === PUFFY ? .009 : f === WARM ? .016 : .022)); skin[o] += (1.12 - skin[o]) * q * (1 - Math.exp(-dt * (f === WARM ? 4.5 : 16) / Math.sqrt(n))); }
         else if (f === SCRATCH) skin[o + 3] = Math.min(1.5, skin[o + 3] + Math.exp(-d2 / .0036) * far / n * 11);
+        else if (f === FLIP) { const q = Math.min(1, Math.exp(-d2 / .0075) * Math.abs(dy) / n * 26); skin[o + 1] += ((dy > 0 ? 1 : 0) - skin[o + 1]) * q; if (q > .004) skin[o + 2] = .12; }      // up turns them over, down puts them back. sideways does nothing
         else if (f === LEAF) skin[o + 3] = Math.min(1, skin[o + 3] + Math.exp(-d2 / .011) * far / n * 2.6);      // a few passes
         else if (far > .0005) {
           const q = Math.exp(-d2 / (flows ? .026 : .012));
@@ -1312,6 +1341,9 @@ function touching(dt) {
     }
   }
   was_ = p;
+  if (f === FLIP) for (let o = 1; o < skin.length; o += 4) {     // let go of one halfway and it falls over, whichever way's nearer
+    const x = skin[o]; if (skin[o + 1] > 0) { skin[o + 1] -= dt; stir = true; } else if (x > 0 && x < 1) { skin[o] = clamp(x + (x < .5 ? -1 : 1) * (Math.abs(x - .5) * 5 + .25) * dt, 0, 1); stir = true; }
+  }
   if (soaks || flows) {          // it spreads, and it fades
     const keep = Math.exp(-dt / (f === WARM ? 12 : f === OIL ? 7 : f === WATER ? 2.5 : f === GLOW ? 1e9 : .4)), k = flows ? 1 : 0, z = flows ? 2 : 0, mix_ = f === GLOW ? 0 : f === PUFFY ? .05 : .16;
     for (let c = k; c <= z; c++) for (let j = 1; j < FH - 1; j++) for (let i = 1; i < FW - 1; i++) {
@@ -1478,7 +1510,7 @@ function groove(p, s, dt) {
   needle.gain.setTargetAtTime(Math.min(1, Math.abs(spin) * 2.5) * 1.6, ac.currentTime, .03);
 }
 function zip(moved, dt) {
-  const f = sheets[0].foil[0], nail = f === SCRATCH ? Math.min(.8, rub * .3) : f === FUZZY ? Math.min(.14, rub * .05) : 0;
+  const f = sheets[0].foil[0], nail = f === SCRATCH ? Math.min(.8, rub * .3) : f === FUZZY ? Math.min(.14, rub * .05) : f === FLIP ? Math.min(.3, rub * .1) : 0;
   if (ac) tack.gain.setTargetAtTime(nail && peel.pull < .47 ? nail : peel.pull > .47 ? Math.min(1.1, Math.abs(peel.v) * .32) * (peel.pull < reach(peel.turn) * 2.2 ? 1 : 0) : 0, ac.currentTime, .018);
   if (!ac || $('sound').getAttribute('aria-pressed') !== 'true') return;
   owed = sheets[0].lens ? Math.min(owed + Math.abs(moved) * 55, 6) : 0;      // only the ridged ones zip
