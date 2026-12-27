@@ -306,6 +306,42 @@ vec3 chip(vec2 id, vec2 q, float gold, vec3 v, vec3 a, vec3 b) {
 }
 /* a honeycomb: from the middle of the cell, and which cell */
 vec4 comb(vec2 p) { vec2 r = vec2(1., 1.7320508), h = r * .5, A = mod(p, r) - h, B = mod(p - h, r) - h; A = dot(A, A) < dot(B, B) ? A : B; return vec4(A, floor((p - A) * 8. + .5)); }
+/* enamel: every petal's a little fence of gold wire with melted glass inside. these say what colour the glass is, and how far off the wire you are */
+bool mum(vec2 q, float R, float s, out vec3 c, out float w) {
+  float r = length(q) / R, t = atan(q.y, q.x) / 6.2832 + s; c = vec3(0.); w = 1.; if (r > 1.) return false;
+  bool wild = s > .62; if (wild) t += .10 * r; float was = .13; vec3 tip = s < .24 ? vec3(.80, .80, .70) : s < .44 ? vec3(.40, .018, .012) : s < .62 ? vec3(.85, .42, .015) : vec3(.78, .13, .13), root = s < .24 ? vec3(.34, .42, .20) : s < .44 ? vec3(.09, .003, .006) : s < .62 ? vec3(.42, .07, .004) : vec3(.86, .52, .40);
+  if (r < was) { c = vec3(.90, .52, .04); w = (was - r) * R; return true; }
+  for (float i = 0.; i < 5.; i++) {                      // rings of petals, the inside ones on top
+    float at_ = (wild ? .13 : .14) + i * (wild ? .125 : .165), m = floor((wild ? 8. : 6.) + i * (wild ? 2.6 : 4.6)), f = fract(t * m + .5 * mod(i, 2.)) * 2. - 1., long_ = wild ? .36 : .195, end = at_ + long_ * pow(max(1. - f * f, 0.), wild ? .8 : .5);
+    if (r < end) { c = mix(root, tip, smoothstep(0., .75, (r - was) / max(end - was, .01))); w = min(min(end - r, r - was), (1. - abs(f)) * 3.14159 * max(r, at_) / m) * R; return true; }
+    was = max(was, end);
+  }
+  return false;
+}
+bool frond(vec2 q, float l, float s, out vec3 c, out float w) {
+  float x = q.x / l, y = abs(q.y) / l; c = vec3(0.); w = 1.; if (x < 0. || x > 1. || y > .5) return false;
+  float d = .43 * pow(sin(3.14159 * pow(x, .72)), .75) * (.70 + .30 * abs(cos(x * 10.5))) - y; if (d < 0.) return false;
+  float n = fract((x - y * .75) * 3.34 + .5); w = min(min(d * .8, y), min(n, 1. - n) * .24) * l;
+  c = mix(vec3(.035, .20, .075), s < .4 ? vec3(.42, .40, .035) : s < .7 ? vec3(.06, .36, .22) : vec3(.40, .10, .03), smoothstep(.25, 1., x + y * .8)); return true;
+}
+bool moth(vec2 q, float R, out vec3 c, out float w) {    // well, a butterfly
+  q /= R; vec2 p = vec2(abs(q.x), q.y); c = vec3(0.); w = 1.;
+  float body = length(p * vec2(6.5, 1.55) - vec2(0., -.03)) - .5; if (body < 0.) { c = vec3(.10, .13, .03); w = min(-body * .16, abs(fract(q.y * 9.) - .5) * .11) * R; return true; }
+  float t = atan(p.y + .02, p.x), r = length(p + vec2(0., .02)); bool top = t > -.10; float a = top ? (t + .10) / 1.20 : (-.10 - t) / 1.22; if (a > 1.) return false;
+  float end = top ? .50 + .56 * pow(a, .8) * (1.25 - .85 * a * a) : .74 - .34 * abs(a - .42) + .17 * smoothstep(.12, .0, abs(a - .62)), rays = top ? 7. : 6., f = fract(a * rays) * 2. - 1.; end *= 1. - .035 * (1. - f * f) * 2.; if (r > end) return false;
+  float u = r / end, edge_ = min(min(end - r, (1. - abs(f)) * r * .085), min(a, 1. - a) * r * 1.2), scal = .84 - .07 * f * f;
+  if (u > scal) { c = top ? vec3(.055, .11, .035) : vec3(.05, .15, .13); w = min(edge_, (u - scal) * end); }
+  else if (u > .50) { c = top ? mix(vec3(.80, .52, .07), vec3(.72, .20, .02), smoothstep(.80, .52, u)) : mix(vec3(.36, .42, .40), vec3(.10, .34, .20), smoothstep(.80, .55, u)); w = min(edge_, min(scal - u, u - .50) * end); }
+  else { c = top ? vec3(.34, .30, .07) : vec3(.55, .28, .24); w = min(min((.50 - u) * end, min(a, 1. - a) * r * 1.2), .010 + abs(fract(u * 9. + .5 * abs(fract(a * 9.) - .5)) - .5) * .06); if (u > .43) { c = vec3(.05, .36, .55); w = min((.50 - u), (u - .43)) * end; } }
+  w *= R; return true;
+}
+/* silver with lines cut in it by a machine, at the bottom of clear glass. the light goes down through the colour, and back up through it again */
+vec3 cut(vec2 g, vec3 tint, vec3 v, vec3 a, vec3 b, float s) {
+  vec2 p = g - v.xy / max(v.z, .12) * .035, q = p - vec2(.25, .10); float r = length(q), t = atan(q.y, q.x), ph = s < .5 ? t * 120. + 4. * sin(r * 40.) : p.y * 330. + 5. * sin(p.x * 21.);
+  vec2 way = s < .5 ? vec2(-q.y, q.x) / max(r, .03) : vec2(0., 1.); vec2 n = way * .12 * cos(ph) * smoothstep(.02, .16, r) * smoothstep(2.4, 1.2, fwidth(ph)) + (s < .5 ? q / max(r, .03) * .22 * cos(r * 40.) : vec2(.26 * cos(p.x * 21.), 0.)); vec3 c = vec3(0.);
+  for (float i = 0.; i < 2.; i++) { vec2 o = normalize(v + (i < 1. ? a : b)).xy - n; float l = dot(o, o); c += (.16 + .95 * exp(-l * 7.) + .8 * exp(-l * 45.)) * (i < 1. ? 1. : .5); }
+  return c * pow(max(tint, vec3(.004)), vec3(.55 + .45 / max(v.z, .3)));
+}
 vec3 stuff(int fin, int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float d, float sd, vec3 v, vec3 a, vec3 b, float light) {
   vec4 f = felt(sheet, g); vec3 ha = normalize(v + a); vec2 e = vec2(.016, 0.), E = vec2(.03, 0.);
   if (fin == 19) {                                       // puffy: foam under soft vinyl, sealed round the letters
@@ -478,6 +514,35 @@ vec3 stuff(int fin, int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float d
     vec3 c = tone < .4 ? mix(deep, mid, tone / .4) : mix(mid, pale, min((tone - .4) / .6, 1.2)); c *= .55 + .5 * a.z;
     c = mix(c, vec3(.62, .66, .52) * (.6 + .4 * a.z), k * quiet);
     return c + .16 * sheen(ha, 26.) + .045 * room(-v.xy * 1.25);
+  }
+  while (fin == 34) {                                    // cloisonne, the way namikawa did it. flowers on mirror black, or on clear glass with engraved silver under it
+    vec3 L = vec3(.21, .72, .07), gold = vec3(1., .50, .10) * (.16 + .42 * a.z * a.z) + vec3(1., .8, .45) * (.9 * sheen(ha, 26.).x + .4 * sheen(normalize(v + b), 20.).x); bool clear_ = dot(G, L) > dot(K, L);
+    float h = depth_(sheet, pic, g), quiet = fine(g), px = 2. * zoom / res.y, wire = max(.0030, px * .55), w = 1.; vec2 look = v.xy / max(v.z, .12); vec3 c, cell; float grit = .80 + .26 * fbm(g * 46.) + .16 * h1(floor(g * 210.));
+    c = min(G, vec3(.012)) * .5 + vec3(.0012, .0016, .0022); if (clear_) c = mix(G * (.42 + .40 * a.z), cut(g, G, v, a, b, .9), .50);
+    {
+      bool leaf_ = false; vec3 lc = vec3(0.); float lw = 1.;
+      if (h > -.004 && quiet < .5) {
+        vec2 A_ = vec2(-.10, .26) * half_, B_ = vec2(1.02, .52) * half_, C_ = vec2(.86, -.92) * half_; bool got = false;
+        for (float i = 0.; i < 9.; i++) {                // a spray of them, hanging down one side. the rest stays empty, that's half of it
+          float t = (i + .35) / 9., s = h1(vec2(i * 3.7, sd * 40.)), R = mix(.085, .165, h1(vec2(i, sd * 9. + 2.))) * (s > .62 ? 1.25 : 1.); vec2 at = mix(mix(A_, B_, t), mix(B_, C_, t), t) + (h2(vec2(i + 4., sd * 30.)) - .5) * .17, q = g - at; float l = length(q);
+          if (l > R * 2.3 || at.y + R > half_.y - .37 || depth_(sheet, pic, at) < R * .6) continue;      // and out of the way of the word
+          if (mum(q, R, s, cell, w)) { got = true; break; }
+          if (!leaf_) for (float j = 0.; j < 3.; j++) { float an = 6.2832 * (h1(vec2(i, j + sd * 7.)) + j) / 3.; if (at.y + sin(an) * R * 2.1 > half_.y - .40 || depth_(sheet, pic, at + vec2(cos(an), sin(an)) * R * 1.45) < R * .4) continue; vec2 e_ = rot(-an) * q - vec2(R * .72, 0.); if (frond(e_, R * 1.35, h1(vec2(i, j)), lc, lw)) { leaf_ = true; break; } }
+        }
+        if (!got && leaf_) { got = true; cell = lc; w = lw; }
+        vec2 mo = vec2(-.50, half_.x > half_.y ? .22 : .02) * half_; float mr = .185;
+        if (!got && depth_(sheet, pic, mo) > mr * .95 && length(g - mo) < mr * 1.5) got = moth(rot(.5 - sd * .5) * (g - mo), mr, cell, w);
+        if (got) { cell *= grit * (.62 + .50 * a.z); cell += .05 * cell / (.05 + max(cell.r, max(cell.g, cell.b))) * smoothstep(.0, .02, w); c = mix(gold, cell, smoothstep(wire - px * .5, wire + px * .5, w)); }
+      }
+      if (!clear_) c += (.013 * max(room(-v.xy * 1.25 + g * .30) - .1, 0.)) * vec3(.55, .78, 1.);      // black glass, so you can see the window in it
+    }
+    vec3 word;
+    if (quiet > .5) return mix(c, clear_ ? K * .8 : gold, k) + .30 * sheen(ha, 260.);
+    /* the letters are the deepest cells. you can see the gold going down the side */
+    float deep_ = inks(sheet, (g - look * .030) / half_ * .5 + .5, .2)[pic]; word = clear_ ? mix(K, vec3(.002, .004, .012), .35) * (.7 + .5 * a.z) * grit + .010 * room(-v.xy * 1.25 + g * .30) : cut(g, K, v, a, b, 1. - sd);
+    if (!clear_) word = mix(gold * K * .55, word, deep_);
+    c = mix(c, word, k); float ring = abs(h - .004) - max(.0065, px * .8); c = mix(c, gold, smoothstep(px * .7, -px * .3, ring));
+    return c + .34 * sheen(ha, 260.);
   }
   while (fin == 33) {                                    // mother of pearl, cut in hundreds of bits and set in black lacquer with gold leaf, the way the somada family did it
     vec3 L = vec3(.21, .72, .07), lac = dot(G, L) < dot(K, L) ? G : K; lac *= min(1., .010 / max(dot(lac, L), .001)); bool pearly = sd < .5;
@@ -886,9 +951,9 @@ function draw() {                             // and not two kinds of GAMES in a
 
 const NAMES = ['GALAXY', 'CRACKED ICE', 'DISC', 'PIXEL', 'SEAL', 'REFRACTOR', 'GLITTER', 'SURGE', 'SECRET', 'RELIEF', 'GHOST', 'STARLIGHT',
   'PRISM', '', 'HOLOGRAM', 'OIL', 'METAL', 'CLEAR', 'LENTICULAR', 'PUFFY', 'FUZZY', 'LIQUID CRYSTAL', 'ROAD SIGN', 'SCRATCH',
-  'WATER', 'GLOW', 'DECODER', 'TEXTURED', 'MOTION', 'GOLD LEAF', 'SHIFTING INK', 'MAGNETIC', 'POLARIZED', 'MOTHER OF PEARL'];
-const OIL = 15, LENS = 18, PUFFY = 19, FUZZY = 20, WARM = 21, SIGN = 22, SCRATCH = 23, WATER = 24, GLOW = 25, DECODER = 26, LEAF = 29, MAGNET = 31, STRAIN = 32, UNDER_LENS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 11];
-const FOILS = NAMES.map((_, i) => i).filter(i => NAMES[i]), ALIKE = [[15, 21], [9, 19], [1, 6], [3, 11], [9, 16], [10, 14], [5, 7], [0, 6], [23, 26], [15, 24], [9, 27], [18, 28], [16, 29], [9, 29], [26, 31], [20, 31], [29, 33], [15, 33]];
+  'WATER', 'GLOW', 'DECODER', 'TEXTURED', 'MOTION', 'GOLD LEAF', 'SHIFTING INK', 'MAGNETIC', 'POLARIZED', 'MOTHER OF PEARL', 'CLOISONNÉ'];
+const OIL = 15, LENS = 18, PUFFY = 19, FUZZY = 20, WARM = 21, SIGN = 22, SCRATCH = 23, WATER = 24, GLOW = 25, DECODER = 26, LEAF = 29, MAGNET = 31, STRAIN = 32, ENAMEL = 34, UNDER_LENS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 11];
+const FOILS = NAMES.map((_, i) => i).filter(i => NAMES[i]), ALIKE = [[15, 21], [9, 19], [1, 6], [3, 11], [9, 16], [10, 14], [5, 7], [0, 6], [23, 26], [15, 24], [9, 27], [18, 28], [16, 29], [9, 29], [26, 31], [20, 31], [29, 33], [15, 33], [33, 34]];
 const newFoil = () => {                       // nor two that look alike
   const last = seen.foils.slice(-2);
   return next(FOILS, seen.foils, 5, f => ALIKE.some(p => p.includes(f) && p.some(o => o !== f && last.includes(o))) ? 0 : f === LENS ? 2 : 1);
@@ -1016,7 +1081,7 @@ function press(n) {
   const w = 384, h = Math.round(w * sheet.height / sheet.width); rough.width = w; rough.height = h;
   const c = rough.getContext('2d', { willReadFrequently: true }); c.drawImage(sheet, 0, 0, w, h);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-  const f = sheets[n].foil[0], px = c.getImageData(0, 0, w, h).data.fill(0, 0, f === STRAIN ? Math.round(Math.min(w, h) * .27) * w * 4 : 0), far = distances(px, w, h, [PUFFY, MAGNET, STRAIN].includes(f));
+  const f = sheets[n].foil[0], px = c.getImageData(0, 0, w, h).data.fill(0, 0, f === STRAIN ? Math.round(Math.min(w, h) * .27) * w * 4 : 0), far = distances(px, w, h, [PUFFY, MAGNET, STRAIN, ENAMEL].includes(f));
   if (f === STRAIN) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.FLOAT, stress(px, far, w, h));
   else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, w, h, 0, gl.RG, gl.FLOAT, far);
   post(n, far, w, h);
