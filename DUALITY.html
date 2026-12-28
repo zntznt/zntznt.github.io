@@ -435,12 +435,20 @@ vec3 stuff(int fin, int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float d
   }
 #endif
 #if defined ALL || defined M20
-  if (fin == 20) {                                       // fuzzy: it goes dark or light depending which way it's been stroked
-    vec2 cell = floor(g * 185.), j = (h2(cell) - .5) * .014 * (1. - .7 * number(g)); float fib = h1(cell + 3.), l = min(1., length(f.gb));
-    k = inks(sheet, (g + j) / half_ * .5 + .5, .6)[pic];
-    vec2 nap = mix(vec2(.22, -.30) + .25 * (fbm(g * 2.4 + sd * 9.) - .5), f.gb, l);
-    float lum = .74 + .62 * dot(nap, a.xy - v.xy * 1.4) + 1.15 * dot(f.gb, vec2(.72, .69)) + .6 * (1. - v.z);
-    return mix((G * 1.25 + vec3(.012, .015, .028)) * (1. - .5 * d), K, k) * clamp(lum, .22, 1.6) * (.62 + .62 * fib);
+  if (fin == 20) {                                       // fuzzy: short fibres stood on end in glue. they lie whichever way they were last stroked
+    vec2 cell = floor(g * 185.), own = (h2(cell) - .5) * .016, was = vec2(.20, -.27) + .22 * (fbm(g * 2.4 + sd * 9.) - .5);      // they never stand quite straight
+    vec2 to = felt(sheet, g + own).gb, nap = was * (1. - .45 * length(to)) + to * .85;      // each one goes over whole, so the edge of a stroke is ragged
+    vec3 T = normalize(vec3(nap * 1.35, 1.)); float ta = dot(T, a), tb = dot(T, b), tv = dot(T, v);
+    float hair = 0.; for (float i = 0.; i < 4.; i++) hair += h1(floor((g - nap * i * .0055) * 185.) + 3.); hair = clamp((hair * .25 - .5) * 1.7 + .5, 0., 1.);      // from above you see them lying along it
+    vec2 lie = nap * .027 * (1. - .72 * fine(g)), up = vec2(0.); float bare = 1.;      // a letter's a patch of fibres that colour. each is one colour to the root, so ask whose tip this is and where it's glued
+    float near = inks(sheet, g / half_ * .5 + .5, 6.)[pic];      // nowhere near an edge, there's nothing to ask
+    if (near > 0. && near < 1.) for (float i = 6.; i >= 0.; i--) {
+      vec2 c = floor((g - lie * i / 6.) * 185.), q = h2(c), m = g - (c + .25 + .5 * q) / 185., t = lie * (.35 + .65 * h1(c + 7.)) + (q.yx - .5) * .005;
+      float e = bare * (1. - smoothstep(.30, .62, 185. * length(m - t * clamp(dot(m, t) / dot(t, t), 0., 1.)))); up += e * m; bare -= e;
+    }
+    k = smoothstep(.30, .70, inks(sheet, (g - up) / half_ * .5 + .5, mix(2., .6, fine(g)))[pic]);
+    float side = .30 + .70 * sqrt(max(0., 1. - tv * tv)), lum = .13 + 1.02 * side * sqrt(max(0., 1. - ta * ta)) + .26 * side * sqrt(max(0., 1. - tb * tb));      // light catches the side of a fibre, not the end. look down into them and it's dark
+    return mix((G * 1.25 + vec3(.012, .015, .028)) * (1. - .5 * d), K * .80, k) * clamp(lum, .12, 1.6) * (.58 + .72 * hair);      // short of full, or a stroke in the light has no fibres in it
   }
 #endif
 #if defined ALL || defined M21
@@ -1795,9 +1803,9 @@ function touching(dt) {
         else if (f === FLIP) { const q = Math.min(1, Math.exp(-d2 / .0075) * Math.abs(dy) / n * 26); skin[o + 1] += ((dy > 0 ? 1 : 0) - skin[o + 1]) * q; if (q > .004) skin[o + 2] = .12; }      // up turns them over, down puts them back. sideways does nothing
         else if (f === LEAF) skin[o + 3] = Math.min(1, skin[o + 3] + Math.exp(-d2 / .011) * far / n * 2.6);      // a few passes
         else if (far > .0005) {
-          const q = Math.exp(-d2 / (flows ? .026 : .012));
+          const q = flows ? Math.exp(-d2 / .026) : clamp((.135 - Math.sqrt(d2)) / .030, 0, 1);
           if (flows) { skin[o + 1] = clamp(skin[o + 1] + dx / n * q, -.6, .6); skin[o + 2] = clamp(skin[o + 2] + dy / n * q, -.6, .6); }
-          else { const k = Math.min(1, q * far / n * 14); skin[o + 1] += (dx / far - skin[o + 1]) * k; skin[o + 2] += (dy / far - skin[o + 2]) * k; }
+          else { const k = 1 - Math.exp(-q * far / n * 22); skin[o + 1] += (dx / far - skin[o + 1]) * k; skin[o + 2] += (dy / far - skin[o + 2]) * k; }
         }
       }
     }
