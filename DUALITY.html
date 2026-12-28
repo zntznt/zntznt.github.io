@@ -56,6 +56,12 @@ uniform float bare_;                // a clear sticker clears up once it's on to
 uniform vec4 post[2], mark[2]; uniform vec3 heat;      // a stamp: where, which way up, how big, which one. and where it's warm
 uniform vec4 wet; uniform float night;      // where the bubbles are, in this one's water and the next one's. and whether somebody turned the lights off
 out vec4 o;
+#if defined ALL || defined M0 || defined M1 || defined M2 || defined M3 || defined M4 || defined M5 || defined M6 || defined M7 || defined M8 || defined M11 || defined M23
+#define GRATED
+#endif
+#if defined ALL || defined M0 || defined M1 || defined M2 || defined M3 || defined M4 || defined M5 || defined M6 || defined M7 || defined M8 || defined M11 || defined M23 || defined M9 || defined M10 || defined M12 || defined M14 || defined M15 || defined M16 || defined M17 || defined M18
+#define PLAIN
+#endif
 vec3 glow_ = vec3(0.);              // light of its own
 
 const float D = 4.2;                // how far away your eye is
@@ -92,6 +98,7 @@ vec3 shard(vec2 p) {
 /* the foils. returns groove angle, groove gap, brightness, sparkle */
 vec4 pattern(int k, vec2 p, float s) {
   p += s * 31.;
+#if defined ALL || defined M0
   if (k == 0) {                                          // cosmos
     vec4 r = vec4(.5 + .5 * sin(p.x * .9 + p.y * 1.3), 1500., .35, 0.);
     for (float i = 0.; i < 3.; i++) {
@@ -103,10 +110,12 @@ vec4 pattern(int k, vec2 p, float s) {
     if (h1(n + 2.) > .45 && d < .40) { float on = max(smoothstep(.40, .85, arm) * smoothstep(.40, .28, d), smoothstep(.08, .05, d)); if (on > .1 || d < .24) r = vec4(h1(n + 9.) * 6.28 + 2.2 * d, 1400. + 500. * d, 1.7 * on, 0.); }      // and a swirl now and then
     return r;
   }
-  if (k == 1) { vec3 v = shard(p * 3.2); return vec4(h1(v.xy) * 6.28, 1200. + 900. * h1(v.xy + 5.), .55 + .6 * h1(v.xy + 9.) + .8 * (1. - smoothstep(.0, .05, v.z)), 0.); }  // cracked ice
+#endif
+#if defined ALL || defined M2
   if (k == 2) { p -= s * 31.; p -= vec2(.25, -.2) * half_; float t = atan(p.y, p.x); if (s > .5) t = floor(t / .3927 + .5) * .3927;    // the cheap ones went round in sixteen steps
     return vec4(t, 1650., .95 + .15 * sin(length(p) * 90.), 0.); }  // disc
-  if (k == 3) { vec2 n = floor(p * 11.); return vec4(floor(h1(n) * 6.) * .5236, 1300. + 600. * h1(n + 2.), .5 + .7 * h1(n + 4.), 0.); }  // pixels
+#endif
+#if defined ALL || defined M4 || defined M23
   if (k == 4) {                                          // ※ over and over, like a seal
     vec2 q = p * 5.; q.x += .5 * mod(floor(q.y), 2.); q = fract(q) - .5;
     vec2 e = rot(.7854) * q; float m = min(max(abs(e.x) - .035, abs(e.y) - .34), max(abs(e.y) - .035, abs(e.x) - .34));
@@ -114,21 +123,27 @@ vec4 pattern(int k, vec2 p, float s) {
     float in_ = smoothstep(.012, -.012, m);
     return vec4(mix(.35, 1.75, in_), mix(1450., 1750., in_), mix(.55, 1.25, in_), 0.);
   }
+#endif
   if (k == 5) { float b = p.x * 1.1 + p.y * .55; return vec4(.45 + 1.1 * sin(b * 9.) , 1500. + 250. * sin(b * 31.), .75 + .25 * sin(b * 160.), 0.); }  // refractor
-  if (k == 6) { vec3 v = shard(p * 26.); return vec4(h1(v.xy) * 6.28, 1100. + 1100. * h1(v.xy + 5.), .5, 1. + h1(v.xy + 8.)); }  // glitter
+#if defined ALL || defined M7
   if (k == 7) {                                          // surge: one long ripple over everything
     float b = p.x * 1.6 + .5 * sin(p.y * 2.3 + sin(p.x * 1.7) * 1.2) + .16 * sin(p.y * 7. + p.x * 3.);
     return vec4(.2 + 1.2 * sin(b * 3.2), 1450. + 260. * sin(b * 11.), .55 + .45 * sin(b * 24.), 0.);
   }
+#endif
+#if defined ALL || defined M8
   if (k == 8) {                                          // secret: dashes woven on the diagonal
     vec2 q = rot(.7854) * p * 34.; float row = floor(q.y); q.x += row * .5; vec2 f = abs(fract(q) - .5);
     return vec4(mod(row + floor(q.x), 2.) * 1.57 + .35 * sin(row * .7), 1350. + 350. * mod(row, 3.), 1.5 * smoothstep(.46, .3, f.x) * smoothstep(.4, .2, f.y), 0.);
   }
+#endif
+#if defined ALL || defined M11
   if (k == 11) {                                         // starlight: a cross-hatch, some threads across, some down
     vec2 q = p * 46., f = abs(fract(q) - .5), n = floor(q); float over = step(.5, h1(floor(p * 9.)));
     float across = smoothstep(.34, .2, f.y), down = smoothstep(.34, .2, f.x);
     return vec4(mix(.12, 1.45, over) + .3 * h1(n), 1250. + 700. * h1(floor(p * 9.) + 3.), 1.35 * mix(across, down, over), 0.);
   }
+#endif
   return vec4(.8, 1500., .3, 0.);
 }
 /* a room to reflect: a window, a lamp, a lot of dark */
@@ -152,6 +167,7 @@ int stamp(int k) { return k == 1 || k == 9 || k == 12 || k == 16 ? 2 : k == 5 ||
 float mirror_;                          // how much of the room the bare metal is showing you
 vec3 foiled(int k, vec2 p, float s, vec3 v, vec3 a, vec3 b, int sheet, int pic, vec2 g) {
   vec3 ha = normalize(v + a), hb = normalize(v + b); vec2 look = v.xy / max(v.z, .12), shine = 2. * vec2(0.) - v.xy;
+#if defined ALL || defined M9 || defined M16
   if (k == 9 || k == 16) {                               // stamped metal: lines that follow the letters, or a brushed plate
     float e = .012, d = depth_(sheet, pic, g); vec2 n = vec2(depth_(sheet, pic, g + vec2(e, 0.)) - d, depth_(sheet, pic, g + vec2(0., e)) - d) / e;
     vec3 c;
@@ -165,6 +181,8 @@ vec3 foiled(int k, vec2 p, float s, vec3 v, vec3 a, vec3 b, int sheet, int pic, 
     }
     return max(c, 0.);
   }
+#endif
+#if defined ALL || defined M12
   if (k == 12) {                                         // prism: a sheet of little pyramids, each with four faces
     vec2 q = (s > .5 ? rot(.7854) * p : p) * 6.5, f = fract(q) - .5; bool side = abs(f.x) > abs(f.y);
     vec2 n = (side ? vec2(sign(f.x), 0.) : vec2(0., sign(f.y))) * .30; if (s > .5) n = rot(-.7854) * n;
@@ -172,6 +190,8 @@ vec3 foiled(int k, vec2 p, float s, vec3 v, vec3 a, vec3 b, int sheet, int pic, 
     vec3 c = grating(v + a - vec3(n, 0.) * 1.5, side ? .1 : 1.47, 1550. + 380. * ring) * 1.2 + grating(v + b - vec3(n, 0.) * 1.5, side ? 1.3 : .3, 1700.) * .8;
     return c * (.75 + .5 * ring) + .07 + .8 * sheen(ha - vec3(n, 0.), 34.) + .22 * room(shine + n * 2.) + .22 * smoothstep(.47, .5, ring);
   }
+#endif
+#if defined ALL || defined M14 || defined M10
   if (k == 14 || k == 10) {                              // hologram: the words again, further and further in
     vec3 c = vec3(.05); float n = k == 14 ? 7. : 5.;
     for (float i = n; i > 0.; i--) {
@@ -186,21 +206,34 @@ vec3 foiled(int k, vec2 p, float s, vec3 v, vec3 a, vec3 b, int sheet, int pic, 
     }
     return k == 14 ? c * 1.2 + .06 * sheen(ha, 5.) : c * .9 + .16 * sheen(ha, 3.) + (grating(v + a, .9 + g.x, 1500.) * .20 + .05) * (.6 + .4 * sin(g.y * 260.));
   }
+#endif
+#if defined ALL || defined M15
   if (k == 15) {                                         // oil, sealed under plastic. push it
     p -= felt(sheet, g).gb;
     float t = fbm(p * 1.7 + s * 9. + .8 * fbm(p * 2.6 + look * .5)); vec2 n = vec2(fbm(p * 2.2 + 3.) - .47, fbm(p * 2.2 + 8.) - .47) * .5;
     vec3 c = film(240. + 330. * t + 150. * dot(look, vec2(.6, .8)), .72 + .28 * v.z); c = mix(vec3(dot(c, vec3(.33))), c, .8);
     float lit = room(shine * 1.1 + n * 1.5); return c * c * (.05 + .62 * lit * lit) + .7 * sheen(ha - vec3(n, 0.), 60.);
   }
+#endif
   if (k == 17) return vec3(.02) + .9 * sheen(ha, 90.) + .30 * smoothstep(.02, .0, abs(shine.y + .3 * shine.x - .2) - .06) + grating(v + a, 1.2, 1500.) * .05;      // clear
+#ifndef GRATED
+  return vec3(0.);
+#else
   vec4 f = vec4(0.); float gap_ = 0.;
-  if (k == 3) {                                          // a dot hologram: a crowd in dots too small to see. everybody's there twice, a step apart, in grooves cut at two angles, and the light only ever finds a few
+  if (k < 0) f.x = 0.;
+#if defined ALL || defined M3
+  else if (k == 3) {                                     // a dot hologram: a crowd in dots too small to see. everybody's there twice, a step apart, in grooves cut at two angles, and the light only ever finds a few
     vec2 q = g / .27 + s * 11.; q.x += .5 * mod(floor(q.y), 2.) + .25; vec2 n = floor(q), u = floor(fract(q) * 9.), id = n + floor(s * 90.), at = (n + .5 - vec2(.5 * mod(n.y, 2.) + .25, 0.) - s * 11.) * .27; float col = abs(u.x - 4.);
     float left = step(u.x, 4.), feet = step(abs(u.y - 1.), .5) * step(1., col) * step(col, 2.), room_ = step(.045, depth_(sheet, pic, at)) * step(.40, half_.y - at.y);
     float chance = mix(mix(.34, .80, step(col, 2.) * step(3., u.y) * step(u.y, 6.)), .92, step(col, .5)), body = step(h1(vec2(col + 1.3, u.y) + id * 7.1), chance) * step(2., u.y) * step(u.y, 7.) * step(col, 3.);
     body *= 1. - step(abs(u.y - 5.), .5) * step(abs(col - 1. - step(.6, h1(id + 3.))), .5);                                                   // eyes
     f = vec4(n.x * .47 + n.y * 1.13 + .5 * h1(id + 5.), 1380. + 340. * h1(id + 6.), max(body, feet * left) * room_, max(body, feet * (1. - left)) * room_);
-  } else if (k == 5) f = vec4(.62 + .22 * p.x, 1480. + 330. * (g.x * .7 + g.y * .5), .92 + .05 * sin(g.y * 170.), 0.);      // refractor: one smooth sweep of everything, over lines too fine to see
+  }
+#endif
+#if defined ALL || defined M5
+  else if (k == 5) f = vec4(.62 + .22 * p.x, 1480. + 330. * (g.x * .7 + g.y * .5), .92 + .05 * sin(g.y * 170.), 0.);      // refractor: one smooth sweep of everything, over lines too fine to see
+#endif
+#if defined ALL || defined M6
   else if (k == 6) {                                     // glitter: punched out as hexagons and shaken over glue, so they land on top of each other
     gap_ = 1.;
     for (float i = 0.; i < 4.; i++) {
@@ -209,27 +242,41 @@ vec3 foiled(int k, vec2 p, float s, vec3 v, vec3 a, vec3 b, int sheet, int pic, 
       if (d < 0. && h1(n + 2.7) < .86) { f = vec4(h1(n + 1.3) * 6.28, 1100. + 900. * h1(n + 5.), .55 + .5 * smoothstep(-.07, -.03, -abs(d)), 1. + h1(n + 6.1)); gap_ = 0.; }
       else if (d < .10) f.z *= .55, gap_ = max(gap_, .4);      // each one shades what it's lying on
     }
-  } else if (k == 1) {                                   // cracked ice: splinters, all printed on the one flat film. only the grooves change direction
+  }
+#endif
+#if defined ALL || defined M1
+  else if (k == 1) {                                     // cracked ice: splinters, all printed on the one flat film. only the grooves change direction
     vec3 c_ = shard(p * 2.7 + s * 80.); vec2 id = c_.xy, mid = id + h2(id); float edge = c_.z, cut = h1(id + 2.) * 6.28, d_ = dot(p * 2.7 + s * 80. - mid, vec2(cos(cut), sin(cut))) + .16 * (h1(id + 6.) - .5);
     edge = min(edge, abs(d_) * 2.); id += .31 * step(0., d_);
     if (h1(id + 4.) > .45) { cut += 1. + h1(id + 7.); d_ = dot(p * 2.7 + s * 80. - mid, vec2(cos(cut), sin(cut))); edge = min(edge, abs(d_) * 2.); id += .17 * step(0., d_); }      // some broke again, and again
     f = vec4(h1(id) * 6.28, 1200. + 700. * h1(id + 5.), .95 + .5 * h1(id + 9.), 0.); gap_ = .35 * smoothstep(.035, .010, edge);
-  } else f = pattern(k, p, s);
+  }
+#endif
+#if defined ALL || defined M0 || defined M2 || defined M4 || defined M7 || defined M8 || defined M11 || defined M23
+  else f = pattern(k, p, s);
+#endif
   vec2 lean = vec2(cos(f.x), sin(f.x)) * (k == 6 ? .10 + .34 * (f.w - 1.) : 0.);      // loose flakes lie at their own angle. printed film is flat, whatever's on it
   vec2 m_ = shine * 1.25 + vec2(.10, .34) * g + lean + .07 * vec2(sin(g.y * 3.1 + s * 9.), cos(g.x * 2.3 + s * 5.));      // and no sheet is ever quite flat
   mirror_ = room(m_); mirror_ = .035 + .20 * mirror_ + .42 * mirror_ * mirror_ * mirror_ + .60 * sheen(ha - vec3(lean, 0.), 16.).x + .22 * sheen(hb - vec3(lean, 0.), 16.).x; mirror_ *= (1. - .80 * gap_) * (1. - .16 * min(f.z, 1.));      // what the grooves bend away, the mirror doesn't get back
   vec3 c = grating(v + a, f.x, f.y) * 1.15 + grating(v + b, f.x, f.y) * .7;
+#if defined ALL || defined M3
   if (k == 3) {                                          // half the dots are one step and half are the other. as one turns out of the light the next turns in
     vec2 A = vec2(-sin(f.x), cos(f.x)), B = vec2(-sin(f.x + .42), cos(f.x + .42)); vec2 oa = vec2(dot(v.xy + a.xy, A), dot(v.xy + a.xy, B)), ob = vec2(dot(v.xy + b.xy, A), dot(v.xy + b.xy, B)); oa = exp(-oa * oa * 22.); ob = exp(-ob * ob * 22.);
     c = f.z * (grating(v + a, f.x, f.y) * oa.x + grating(v + b, f.x, f.y) * ob.x * .7) + f.w * (grating(v + a, f.x + .42, f.y) * oa.y + grating(v + b, f.x + .42, f.y) * ob.y * .7); f.zw = vec2(1.6, 0.);
   }
+#endif
   c = c * f.z + .10 + .35 * sheen(normalize(v + a), 9.);
+#if defined ALL || defined M6
   if (f.w > 0.) {                                        // flakes lie at all angles, a few always catch it
     vec2 t = vec2(cos(f.x), sin(f.x)) * (f.w - 1.) * .55;
     c += 3.2 * exp(-dot(t - ha.xy, t - ha.xy) * 260.) * (.5 + spectrum(430. + 230. * (f.w - 1.)));
   }
+#endif
+#if defined ALL || defined M0
   if (k == 0) { vec3 z = shard(p * 15. + 40.); float t = h1(z.xy) * 6.28; c += (grating(v + a, t, 1500.) + grating(v + b, t, 1500.) * .7) * 1.6 * smoothstep(.25, .5, z.z) * step(.6, h1(z.xy + 3.)); }     // and stars between the bubbles
+#endif
   return c;
+#endif
 }
 /* the letters, if they're foil too */
 vec3 lettering(int k, vec3 ink_, vec2 g, vec3 v, vec3 a, vec3 b, vec2 e) {
@@ -239,6 +286,7 @@ vec3 lettering(int k, vec3 ink_, vec2 g, vec3 v, vec3 a, vec3 b, vec2 e) {
   if (t == 3) return ink_ * .55 + film(330. + 260. * g.x + 190. * g.y + 240. * v.x, v.z) * .22 * (.35 + room(-v.xy + n)) * (.12 + ink_.r) + .5 * sheen(ha - vec3(n, 0.), 70.) * (.1 + ink_.r);
   return ink_ * (.93 + .25 * sheen(ha, 6.));
 }
+float posted(int sheet, vec2 p) { vec2 uv = p / half_ * .5 + .5; float lod = max(0., log2(float(textureSize(ink, 0).x) * zoom / (half_.x * res.y))); return sheet == 0 ? textureLod(ink, uv, lod).b : textureLod(ink2, uv, lod).b; }      // not texture(): in a loop, that's half a minute on windows
 vec2 inks(int sheet, vec2 uv, float lod) { lod += max(0., log2(float(textureSize(ink, 0).x) * zoom / (half_.x * res.y))); return sheet == 0 ? textureLod(ink, uv, lod).rg : textureLod(ink2, uv, lod).rg; }
 
 const vec3 STOCK = vec3(.80, .78, .73);
@@ -784,6 +832,9 @@ vec3 picture(int sheet, int pic, vec2 g, vec2 deep, vec2 look, vec3 v, vec3 a, v
   float e = inks(sheet, uv + vec2(-.0022, .003), .2)[pic] - inks(sheet, uv - vec2(-.0022, .003), .2)[pic];   // stamped edges
 
   if (fin > 18 && fin != 23) return stuff(fin, sheet, pic, g, G, K, k, d, sd, v, a, b, light);
+#ifndef PLAIN
+  return vec3(0.);
+#else
   vec3 f = foiled(fin, deep, sd, v, a, b, sheet, pic, g);
   float haze = fin < 9 || fin == 11  ? .30 * sheen(normalize(v + a), 9.).x : 0.;      // black should stay black
   vec3 dark = G * 1.5 + max(f - .09 - haze, 0.) * vec3(.78, .72, .95), pale = G * (.52 + .62 * f) + max(f - .36, 0.) * vec3(.26, .32, .48);
@@ -794,14 +845,19 @@ vec3 picture(int sheet, int pic, vec2 g, vec2 deep, vec2 look, vec3 v, vec3 a, v
     dark = pale = dye * mirror_ + max(f - .10 - .35 * sheen(normalize(v + a), 9.).x, 0.) * mix(vec3(1.05), dye, .22) + .34 * mirror_ * mirror_ * mirror_; pale = mix(pale, dye * .50, .62 * smoothstep(.60, .26, half_.y - g.y) * light); dark = pale *= 1. - .45 * smoothstep(.62, .24, half_.y - g.y) * (1. - light);
   }
   vec3 c = mix(dark, pale, light) * (1. - mix(.85, .55, light) * d);
+#if defined ALL || defined PLATES
   if (loose) {                                          // four plates, and none of them lined up
     c = mix(c, STOCK, max(inks(sheet, hole, .2)[pic], smoothstep(-.002, .002, box(g + off * 1.6, half_ - .05, .045))));
     c = mix(c, vec3(.0, .46, .80), .92 * inks(sheet, hole + off * vec2(1.1, .5) / half_ * .5, .2)[pic]);
     c = mix(c, vec3(.86, .02, .30), .92 * inks(sheet, hole + off * vec2(-.1, -1.5) / half_ * .5, .2)[pic]);
   }
+#endif
   c = mix(c, fin == 6 && fine(g) < .5 ? K * (.34 + 1.5 * mirror_) + mirror_ * mirror_ * .5 * (.3 + K) + max(f - .5, 0.) * .16 : lettering(fin, K, g, v, a, b, vec2(e)), k);
+#if defined ALL || defined M7
   if (fin == 7) c += foiled(7, g, sd, v, a, b, sheet, pic, g) * .14;
+#endif
   c -= e * mix(vec3(.55, .42, .22), vec3(.30, .24, .16), light) * .8;
+#if defined ALL || defined M23
   if (fin == 23) {                                       // silver latex over the good part
     float kept = sheet == 0 ? textureLod(scraped, (g + 1.28) / 2.56, 0.).r : 1., off_ = smoothstep(.56, .44, kept), lip = sheet == 0 ? kept - textureLod(scraped, (g + a.xy * .007 + 1.28) / 2.56, 0.).r : 0.;
     float worn = 1.5 * off_ + (h1(floor(g * 150.)) - .5) * .22 + (fbm(g * 15.) - .47) * .5;
@@ -811,7 +867,9 @@ vec3 picture(int sheet, int pic, vec2 g, vec2 deep, vec2 look, vec3 v, vec3 a, v
     latex = latex * mix(.60, 1., clamp(kept * 2. - 1., 0., 1.)) + .16 * lip;      // rubbed thin, it's darker. and there's an edge to it
     c = mix(c * (1. - .40 * on * smoothstep(.80, .50, worn)) + on * off_ * (.45 * sheen(ha, 500.) + .30 * sheen(normalize(v + b), 500.)) * (.75 + .5 * h1(floor(g * 260.))), latex + .22 * smoothstep(.36, .47, worn), left);      // what it was sitting on is clear varnish, so there's glare on it
   }
+#endif
   return c;
+#endif
 }
 
 /* ---------- stamps ----------
@@ -990,7 +1048,13 @@ vec3 reel(int sheet, vec2 p, vec3 c, vec3 v, vec3 a) {
 #endif
 
 vec4 face(int sheet, vec2 p, vec3 v, vec3 a, vec3 b, float aa) {
+#ifdef FLAT
+  /* only what's printed. it's ready long before the foil is, so it stands in for it */
+  vec3 plain = mix(ground[sheet * 2], print_[sheet * 2], inks(sheet, p / half_ * .5 + .5, .2).r);
+  return vec4(mix(plain, STOCK, smoothstep(-aa, aa, box(p, half_ - .05, .045))) * (.4 + .6 * a.z), 1.);
+#else
   vec2 look = v.xy / max(v.z, .12), g = p; float m = 0., s = 0.; bool ridged = kind[sheet].x > .5;
+#if defined ALL || defined LENS
   if (ridged) {
     /* one ridge shows you one slice, stretched across its whole width */
     float r = (p.x / half_.x * .5 + .5) * ridges, n = floor(r); s = fract(r) * 2. - 1.;
@@ -1000,12 +1064,15 @@ vec4 face(int sheet, vec2 p, vec3 v, vec3 a, vec3 b, float aa) {
     m = smoothstep(-.016, .016, at);
     m = mix(m, 1. - m, .09 * (1. - smoothstep(.08, .22, abs(at))));                   // the other one never quite leaves
   }
+#endif
   bool between = false; const float GAP = .085;
+#if defined ALL || defined CUT
   if (kind[sheet].y > .5 && kind[sheet].y < 1.5) {       // cut in the wrong place, so you get a bit of the next one
     float t = seed[sheet * 2 + 1] > .5 ? 1. : -1.; g -= vec2(.075 * t, .20); g += vec2(-g.y, g.x) * .055 * t;
     vec2 n = floor(g / (2. * half_ + GAP) + .5); g -= n * (2. * half_ + GAP);
     m = n == vec2(0.) ? 0. : 1.; between = box(g, half_, .0) > 0.;
   }
+#endif
   vec2 deep = g - look * .16;
   vec3 c = vec3(0.);
   /* a software renderer runs every branch, taken or not. but it does
@@ -1018,8 +1085,12 @@ vec4 face(int sheet, vec2 p, vec3 v, vec3 a, vec3 b, float aa) {
   vec3 bare = (.20 + .5 * sheen(normalize(v + a), 14.) + grating(v + a, rf.x, rf.y) * .9 + grating(v + b, rf.x + .8, rf.y) * .6) * vec3(.95, 1., 1.05);
   int fin = foil[sheet * 2]; bool dull = fin == 19 || fin == 20 || fin == 22 || fin == 24 || fin == 26 || fin == 30 || fin == 31 || fin == 32 || fin == 35 || fin == 36;
   c = mix(c, dull ? STOCK * (.4 + .6 * a.z) : bare, rim);
+#if defined ALL || defined M35 || defined M36
   if ((fin == 35 || fin == 36) && rim > 0.) c = mix(c, hem(g, print_[sheet * 2], 2. * zoom / res.y, v, a, b), rim);
+#endif
+#if defined ALL || defined CUT
   if (between) c = gutter(g, GAP, aa) * (.45 + .55 * a.z);
+#endif
 
   if (ridged) {                                          // each ridge is a little lens with its own thin glint
     vec3 lens = normalize(vec3(s * .55, 0., 1.));
@@ -1029,6 +1100,7 @@ vec4 face(int sheet, vec2 p, vec3 v, vec3 a, vec3 b, float aa) {
   } else if (!dull) c += .10 * sheen(normalize(v + a), 60.);        // the rest are just glossy
   float solid = foil[sheet * 2] != 17 || sheet == 1 ? 1. : mix(1., max(max(rim, inks(0, (g + look * .012) / half_ * .5 + .5, .2).r), max(clamp(.05 + max(c.r, c.b) * .75, 0., 1.), .50 * inks(0, (g - look * .07 + vec2(.024, -.034)) / half_ * .5 + .5, 2.4).r)), bare_);
   if (fin < 35 || fin > 36) c += .10 * smoothstep(-.02, 0., box(p, half_, .075));
+#if defined ALL || defined S1 || defined S2 || defined S3 || defined S4 || defined S5 || defined S6 || defined S7 || defined S8 || defined S9 || defined S10 || defined S11 || defined S12
   int what = int(mark[sheet].z);
   while (what > 0) {                                     // somebody's put a stamp on it
     mat2 M = mat2(post[sheet].z, -post[sheet].w, post[sheet].w, post[sheet].z); vec2 q = M * (p - post[sheet].xy), H = mark[sheet].xy;
@@ -1036,17 +1108,19 @@ vec4 face(int sheet, vec2 p, vec3 v, vec3 a, vec3 b, float aa) {
       float e = edge(what, q, H), lift = what == 3 || what == 5 ? .012 : .006, on = smoothstep(aa * .6, -aa * .6, e); c *= 1. - .55 * smoothstep(lift * 1.6, -lift * .5, edge(what, M * (p - post[sheet].xy + vec2(-.7, 1.) * lift), H));
       if (on > 0.) { c = mix(c, postage(what, q, H, mark[sheet].w, vec3(M * v.xy, v.z), vec3(M * a.xy, a.z), vec3(M * b.xy, b.z), p, aa * .7), on); solid = max(solid, on); if (sheet == 0) glow_ *= 1. - on; }
     }
-    float k = (sheet == 0 ? texture(ink, p / half_ * .5 + .5) : texture(ink2, p / half_ * .5 + .5)).b; k *= abs(q.x) < H.x && abs(q.y + H.y - .026) < .016 ? 1. : .62 + .55 * smoothstep(.30, .62, fbm(p * 34.));      // and somebody's cancelled it
+    float k = posted(sheet, p); k *= abs(q.x) < H.x && abs(q.y + H.y - .026) < .016 ? 1. : .62 + .55 * smoothstep(.30, .62, fbm(p * 34.));      // and somebody's cancelled it
     if (what == 7) {                                     // foil won't take ink, so this one's just pressed in
-      vec2 o = vec2(-.0016, .0022); float up = sheet == 0 ? texture(ink, (p + o) / half_ * .5 + .5).b - texture(ink, (p - o) / half_ * .5 + .5).b : texture(ink2, (p + o) / half_ * .5 + .5).b - texture(ink2, (p - o) / half_ * .5 + .5).b;
+      vec2 o = vec2(-.0016, .0022); float up = posted(sheet, p + o) - posted(sheet, p - o);
       c *= 1. - .16 * min(k, 1.); c += up * (.10 + .55 * c); break;
     }
     c = mix(c, vec3(.012, .012, .020) * (.4 + .6 * a.z), min(k, 1.) * .90); solid = max(solid, k * .9); break;
   }
+#endif
 #if defined ALL || defined M26
   if (fin == 26) c = reel(sheet, p, c, v, a);
 #endif
   return vec4(c, solid);
+#endif
 }
 /* the same vector as felt by a sheet that has curled by th */
 vec3 bent(vec3 v, vec2 d, float th) {
@@ -1099,7 +1173,11 @@ void main() {
   float shade = smoothstep(r * .9 + .01, -r * .9, box(ps + d * (2. * (fold - ts) - 3.14159 * r), half_, R0)) * smoothstep(fold - r * 1.5, fold, ts);
   col *= 1. - .6 * shade;
 
+#if defined ALL || defined M17
   bool clear = foil.x == 17;
+#else
+  const bool clear = false;
+#endif
   bool seen = up < 1. || clear, below = seen && (on > low || clear), above = seen && low > 0.;
   vec4 u = vec4(0.), c = vec4(0.); int n = below ? 1 : 0, end = above ? 0 : n; float curl = tl * .4;
   if (below || above) do {                               // the one underneath, then the one on top
@@ -1414,14 +1492,14 @@ function fit() {
    so only the ones on the table get made, and the next card's while you're busy with this one.
    apple's are quick to make and slow to start, so there it's still all of them, once */
 const made = new Set(); let prog, whole, par, ahead, fell = 0;
-const needs = (...of) => whole ? ['ALL'] : [...new Set(of.flatMap(s => [...s.foil.filter(f => f > 18).map(f => 'M' + f), ...s.stamp ? ['S' + s.stamp.what] : []]))];
+const needs = (...of) => whole ? ['ALL'] : [...new Set(of.flatMap(s => [...s.foil.map(f => 'M' + f), ...s.lens ? ['LENS'] : [], ...s.slip ? [s.slip > 1 ? 'PLATES' : 'CUT'] : [], ...s.stamp ? ['S' + s.stamp.what] : []]))];
 const covers = (m, list) => list.every(x => m.list.includes(x));
 function build(list) {
-  for (const m of made) if (covers(m, list)) return m;
+  const had = [...made].filter(m => covers(m, list)); if (had[0]) return had.find(m => m.ok) || had[0];
   const p = gl.createProgram(), m = { p, list };
   for (const [t, src] of [[gl.VERTEX_SHADER, '#version 300 es\nvoid main(){gl_Position=vec4(vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.,0.,1.);}'], [gl.FRAGMENT_SHADER, $('fs').textContent.replace(/^#version.*/, v => [v, ...list.map(x => '#define ' + x)].join('\n'))]]) { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(p, s); gl.deleteShader(s); }
   gl.linkProgram(p); made.add(m);
-  for (const old of made) if (made.size > 12 && old !== m && old !== prog) { gl.deleteProgram(old.p); made.delete(old); }
+  for (const old of made) if (made.size > 12 && old !== m && old !== prog && !covers(old, needs(...sheets))) { gl.deleteProgram(old.p); made.delete(old); }
   return m;
 }
 function done(m) {
@@ -1432,17 +1510,18 @@ function done(m) {
 function loaded() {                           // can it draw what's on the table?
   const list = needs(...sheets);
   if (!prog || !covers(prog, list)) {
-    const m = build(list); if (!done(m)) return false;
+    let m = build(list); if (!done(m)) { if (prog) return prog.list[0] === 'FLAT'; if (whole || !done(m = build(['FLAT']))) return false; }
     prog = m; gl.useProgram(m.p); stale = true;
     U = Object.fromEntries(['res', 'half_', 'tilt', 'ridges', 'time', 'zoom', 'foil', 'seed', 'peel', 'ink', 'ink2', 'far', 'far2', 'bare_', 'ground', 'print_', 'paper', 'kind', 'feel', 'behind', 'lamp', 'metal', 'wet', 'night', 'post', 'mark', 'heat', 'bits', 'glit', 'nickel', 'scraped', 'cel'].map(n => [n, gl.getUniformLocation(m.p, n)]));
     gl.uniform1i(U.ink, 0); gl.uniform1i(U.ink2, 1); gl.uniform1i(U.far, 2); gl.uniform1i(U.far2, 3); gl.uniform1i(U.feel, 4); gl.uniform1i(U.behind, 5); gl.uniform1i(U.bits, 6); gl.uniform1i(U.glit, 7); gl.uniform1i(U.nickel, 8); gl.uniform1i(U.scraped, 9); fit();
   }
+  if (prog.list[0] === 'FLAT') return true;
   if (ahead !== soon) { ahead = soon; build(needs(sheets[1], soon)); }
   return true;
 }
 function start() {
   const who = gl.getExtension('WEBGL_debug_renderer_info'); whole = /Apple/.test(gl.getParameter(who ? who.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
-  par = gl.getExtension('KHR_parallel_shader_compile'); made.clear(); prog = ahead = tiny = null; U = {}; build(needs(...sheets));
+  par = gl.getExtension('KHR_parallel_shader_compile'); made.clear(); prog = ahead = tiny = null; U = {}; if (!whole) build(['FLAT']); build(needs(...sheets));
   tex = [0, 1].map(() => gl.createTexture()); map = [0, 1].map(() => gl.createTexture()); backs = [0, 1].map(() => gl.createTexture()); touch = gl.createTexture(); tray = gl.createTexture(); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, tray); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST); spill();
   film = gl.createTexture(); gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, film); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, FILM, FILM * 2); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST); develop(); gl.activeTexture(gl.TEXTURE0);
   scraped = gl.createTexture(); gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_2D, scraped); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.R8, RUB, RUB); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR);
@@ -1899,7 +1978,12 @@ addEventListener('keydown', e => {
 });
 canvas.addEventListener('click', e => { if (!e.detail) next_(); });      // a click with no pointer behind it: a screen reader
 function gone() {                             // here's the next one
-  sheets.shift(); if (!gl || done(build(needs(sheets[0], soon)))) { sheets.push(soon); soon = sheet_(); } else sheets.push({ ...sheet_(sheets[0].foil[0]), stamp: null });      // not made yet? then another like this one
+  sheets.shift(); const list = gl && needs(sheets[0], soon), all = [...made];
+  if (!gl || all.some(m => covers(m, list)) && done(build(list))) { sheets.push(soon); soon = sheet_(); } else {      // not made yet? then something that is. best of all, the one it's being made to go under
+    const top = sheets[0].foil[0], can = all.filter(m => m.ok && covers(m, needs(sheets[0]))).flatMap(m => m.list.filter(x => x[0] === 'M').map(x => +x.slice(1))).filter(f => f !== top);
+    let f = can.find(f => all.some(m => covers(m, [...needs(soon), 'M' + f]))); if (f === undefined) { build(list); f = can[Math.random() * can.length | 0] ?? top; }
+    sheets.push({ ...sheet_(f), foil: [f, f], slip: 0, stamp: null });
+  }
   side = sheets[0].lens && at.x < 0 ? 1 : 0; tex.reverse(); map.reverse(); if (gl) { backs.reverse(); wipe(); } since = 0; hot = [0, 0, 0];
   if (gl) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex[0]); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, map[0]); }
   press(1); peel.off = false; peel.pull = .02; peel.v = 0; peel.turn = CORNER; announce();
