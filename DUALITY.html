@@ -51,7 +51,7 @@ uniform vec2 kind[2];               // is it lenticular; did it come out wrong
 uniform highp sampler2D bits;            // what's rattling about in there
 uniform sampler2D feel, behind, glit, nickel;       // where it's been touched: warmth, which way, how worn. and the print on the back
 uniform sampler2D scraped;          // what's left of the silver
-uniform vec2 lamp; uniform float metal;
+uniform vec2 lamp; uniform float metal; uniform vec4 cel[2];      // where the red film's got to, and which way it's lying
 uniform float bare_;                // a clear sticker clears up once it's on top
 uniform vec4 post[2], mark[2]; uniform vec3 heat;      // a stamp: where, which way up, how big, which one. and where it's warm
 uniform vec4 wet; uniform float night;      // where the bubbles are, in this one's water and the next one's. and whether somebody turned the lights off
@@ -494,18 +494,12 @@ vec3 stuff(int fin, int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float d
   }
 #endif
 #if defined ALL || defined M26
-  while (fin == 26) {                                       // a message in blue under a mess of red, and a bit of red film to read it with
-    vec2 look = v.xy / max(v.z, .12), hs = vec2(min(.50, half_.x * .54), .25), at = clamp(lamp, -half_ + hs + .07, half_ - hs - .07) * (sheet == 0 ? 1. : 0.);
+  while (fin == 26) {                                       // a message in blue under a mess of red. you need the red film to read it
     float quiet = fine(g); vec3 paper_ = vec3(.80, .77, .69), blue = vec3(.24, .62, .72), red = vec3(.86, .13, .15);
     vec2 u = g * 30., n = floor(u); float mess = step(.44, h1(n + sd * 40.)) * .85 + .15, bits = step(.5, h1(floor(u * 2.) + 7.)); mess = mix(mess, bits, step(.6, h1(floor(u / 3.) + 3.)));
     vec3 c = mix(paper_, mix(paper_, red, .35 + .6 * h1(n + 2.)), mess * (1. - quiet));
     c = mix(c, mix(mix(blue, vec3(.70, .16, .24), mess * .80), vec3(.10, .22, .42), quiet), k);
     c *= .975 + .05 * fbm(g * 90.);
-    vec2 f_ = rot(.10 - .12 * v.x) * (g - look * .035 - at), fs = rot(.10) * (g - at + vec2(-.02, .035)); float in_ = box(f_, hs, .03), sh = box(fs, hs, .05);
-    if (sheet == 0) { c *= 1. - .45 * smoothstep(.05, -.04, sh) * smoothstep(-.004, .004, in_);
-      float cov = smoothstep(.003, -.003, in_); vec3 seen_ = vec3(.80, .035, .04) * mix(1., .10, k) * (.93 + .07 * mess);
-      seen_ += .5 * smoothstep(.008, .0, abs(in_ + .006)) * vec3(.9, .25, .25) + .55 * sheen(normalize(v + a) - vec3(f_ * .35, 0.), 70.) + .07 * room(-v.xy * 1.2 + f_ * .5);
-      c = mix(c, seen_, cov); }
     return c * (.62 + .42 * a.z) + .06 * sheen(ha, 12.);
   }
 #endif
@@ -975,6 +969,18 @@ vec3 postage(int what, vec2 q, vec2 H, float s, vec3 v, vec3 a, vec3 b, vec2 g, 
 }
 
 /* one printed sheet, seen from v and lit from a and b */
+#if defined ALL || defined M26
+/* the red film. it's a separate thing, lying on top of the card */
+vec3 reel(int sheet, vec2 p, vec3 c, vec3 v, vec3 a) {
+  vec2 hs = half_.x > half_.y ? vec2(.56, .20) : vec2(.42, .16), f = p - v.xy / max(v.z, .12) * .006 - cel[sheet].xy; mat2 turn = mat2(cel[sheet].z, -cel[sheet].w, cel[sheet].w, cel[sheet].z); float in_ = box(turn * f, hs, .006);
+  if (in_ > .15) return c;
+  c *= 1. - .42 * smoothstep(.016, -.010, box(turn * (p - cel[sheet].xy + a.xy * .012), hs, .008)) * smoothstep(-.004, .004, in_);      // it's lying on it, so there's hardly a shadow
+  vec3 red = vec3(.80, .035, .04) * mix(1., .10, inks(sheet, p / half_ * .5 + .5, .2).r) * (.92 + .10 * min(c.r, 1.));      // only red gets through, so the red goes and the blue comes out black
+  red += .5 * smoothstep(.006, .0, abs(in_ + .005)) * vec3(.9, .25, .25) + .40 * sheen(normalize(v + a) - vec3(f * .35, 0.), 300.) + .07 * room(-v.xy * 1.2 + f * .5);
+  return mix(c, red * (.62 + .42 * a.z), smoothstep(.003, -.003, in_));
+}
+#endif
+
 vec4 face(int sheet, vec2 p, vec3 v, vec3 a, vec3 b, float aa) {
   vec2 look = v.xy / max(v.z, .12), g = p; float m = 0., s = 0.; bool ridged = kind[sheet].x > .5;
   if (ridged) {
@@ -1029,6 +1035,9 @@ vec4 face(int sheet, vec2 p, vec3 v, vec3 a, vec3 b, float aa) {
     }
     c = mix(c, vec3(.012, .012, .020) * (.4 + .6 * a.z), min(k, 1.) * .90); solid = max(solid, k * .9); break;
   }
+#if defined ALL || defined M26
+  if (fin == 26) c = reel(sheet, p, c, v, a);
+#endif
   return vec4(c, solid);
 }
 /* the same vector as felt by a sheet that has curled by th */
@@ -1417,7 +1426,7 @@ function loaded() {                           // can it draw what's on the table
   if (!prog || !covers(prog, list)) {
     const m = build(list); if (!done(m)) return false;
     prog = m; gl.useProgram(m.p); stale = true;
-    U = Object.fromEntries(['res', 'half_', 'tilt', 'ridges', 'time', 'zoom', 'foil', 'seed', 'peel', 'ink', 'ink2', 'far', 'far2', 'bare_', 'ground', 'print_', 'paper', 'kind', 'feel', 'behind', 'lamp', 'metal', 'wet', 'night', 'post', 'mark', 'heat', 'bits', 'glit', 'nickel', 'scraped'].map(n => [n, gl.getUniformLocation(m.p, n)]));
+    U = Object.fromEntries(['res', 'half_', 'tilt', 'ridges', 'time', 'zoom', 'foil', 'seed', 'peel', 'ink', 'ink2', 'far', 'far2', 'bare_', 'ground', 'print_', 'paper', 'kind', 'feel', 'behind', 'lamp', 'metal', 'wet', 'night', 'post', 'mark', 'heat', 'bits', 'glit', 'nickel', 'scraped', 'cel'].map(n => [n, gl.getUniformLocation(m.p, n)]));
     gl.uniform1i(U.ink, 0); gl.uniform1i(U.ink2, 1); gl.uniform1i(U.far, 2); gl.uniform1i(U.far2, 3); gl.uniform1i(U.feel, 4); gl.uniform1i(U.behind, 5); gl.uniform1i(U.bits, 6); gl.uniform1i(U.glit, 7); gl.uniform1i(U.nickel, 8); gl.uniform1i(U.scraped, 9); fit();
   }
   if (ahead !== soon) { ahead = soon; build(needs(sheets[1], soon)); }
@@ -1703,6 +1712,45 @@ function dust([i, j, I, J] = [0, 0, RUB - 1, RUB - 1]) {      // show it
   gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_2D, scraped); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texSubImage2D(gl.TEXTURE_2D, 0, x, j, w, J + 1 - j, gl.RED, gl.UNSIGNED_BYTE, t); gl.activeTexture(gl.TEXTURE0); stale = true;
 }
 
+/* ---------- a loose bit of red film ----------
+   nothing's holding it. put a finger on it and that spot stays under your finger:
+   by the middle it slides, by a corner it swings round behind. let go and it stays
+   there, unless you tip the card so far it can't hang on */
+const REACH = .30, STICKS = .36, SLIPS = .26, PULL = 253;      // how far out the paper drags on it, how well it grips (by feel), and gravity in cards
+let nab = null;
+const cel = s => { if (s.cel) return s.cel; const [p, q] = s.seed; return s.cel = kept({ x: (p - .5) * hw, y: (q - .5) * hh, a: (p * 97 % 1 - .5) * .9, w: 0, vx: 0, vy: 0, h: hw > hh ? [.56, .20] : [.42, .16] }); };
+const on = (b, [X, Y]) => { const c = Math.cos(b.a), s = Math.sin(b.a), x = X - b.x, y = Y - b.y; return Math.abs(c * x + s * y) < b.h[0] && Math.abs(c * y - s * x) < b.h[1]; };
+function kept(b) {                            // on the card
+  const c = Math.abs(Math.cos(b.a)), s = Math.abs(Math.sin(b.a)), X = Math.max(0, hw - .03 - c * b.h[0] - s * b.h[1]), Y = Math.max(0, hh - .03 - s * b.h[0] - c * b.h[1]);
+  if (Math.abs(b.x) > X) { b.x = clamp(b.x, -X, X); b.vx = 0; } if (Math.abs(b.y) > Y) { b.y = clamp(b.y, -Y, Y); b.vy = 0; } return b;
+}
+function haul(b, from, to) {                  // your finger went from here to there with the film under it
+  const n = Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]) / .01), u = (to[0] - from[0]) / n, v = (to[1] - from[1]) / n, L = REACH * REACH;
+  for (let i = 1; i <= n; i++) {
+    const p = [from[0] + u * (i - 1), from[1] + v * (i - 1)]; if (!on(b, p)) continue;      // run off the edge of the card and your finger comes off it
+    const x = p[0] - b.x, y = p[1] - b.y, k = L + x * x + y * y, vx = ((L + x * x) * u + x * y * v) / k, vy = (x * y * u + (L + y * y) * v) / k;      // a flat thing, pulled by one spot (lynch, 1992)
+    b.x += vx; b.y += vy; b.a += (x * vy - y * vx) / L; kept(b);
+  }
+}
+function slither(b, dt) {                     // nobody's got it
+  const gx = PULL * Math.sin(at.x * .44), gy = -PULL * Math.sin(at.y * .32) * Math.cos(at.x * .44), down = PULL * Math.cos(at.x * .44) * Math.cos(at.y * .32);
+  for (let left = Math.min(dt, .1); left > 0; left -= .004) {
+    const d = Math.min(left, .004), go = Math.hypot(b.vx, b.vy, b.w * REACH);
+    if (!go && Math.hypot(gx, gy) < STICKS * down) return;
+    b.vx += gx * d; b.vy += gy * d; const s = Math.hypot(b.vx, b.vy, b.w * REACH), k = Math.max(0, 1 - SLIPS * down * d / s); b.vx *= k; b.vy *= k; b.w *= k;
+    b.x += b.vx * d; b.y += b.vy * d; b.a += b.w * d; kept(b);
+  }
+}
+function sliding(dt) {
+  if (sheets[0].foil[0] !== DECODER) { nab = null; return; }
+  const b = kept(cel(sheets[0])); if (!dt) return; if (!nab) return slither(b, dt);
+  const { x, y, a } = b; let p = under_(mouse.x ?? W / 2, mouse.y);
+  if (nab.keys) { b.a = (b.a - Math.round(b.a / Math.PI) * Math.PI) * Math.exp(-dt * 4); const X = nab.to[0] - x, Y = nab.to[1] - y, d = Math.hypot(X, Y), k = Math.min(1, 2.4 * dt / d); if (d < .004) { nab = null; b.vx = b.vy = b.w = 0; return; } haul(b, [x, y], [x + X * k, y + Y * k]); if (Math.hypot(b.x - x, b.y - y) < 1e-5) nab = null; }
+  else { haul(b, nab.at, p); nab.at = p; }
+  if (dt > .002) { const k = Math.min(1, 6 * dt / (Math.hypot(b.x - x, b.y - y) || 1)) / dt; b.vx = (b.x - x) * k; b.vy = (b.y - y) * k; b.w = (b.a - a) * k; }
+}
+function letFilm(e) { if (!nab) return; if (!nab.keys && e) haul(sheets[0].cel, nab.at, under_(e.clientX, e.clientY)); nab = null; document.body.style.cursor = ''; lastMove = performance.now(); }
+
 /* ---------- touching it ----------
    a coarse map of the card that remembers your finger: how warm, which way it
    was stroked, how much has been scratched off. */
@@ -1782,6 +1830,7 @@ addEventListener('pointermove', e => {
   if (peel.grab && !(e.buttons & 1)) drop();             // you let go somewhere we couldn't see
   const s = under_(e.clientX, e.clientY);
   peel.near = 1 - clamp((Math.hypot(s[0] - hw, s[1] + hh) - .15) / .5, 0, 1);
+  if (nab && !nab.keys && !(e.buttons & 1)) letFilm();
   if (peel.grab) { felt(e); lastMove = performance.now(); } else lookAt(e);
 });
 addEventListener('pointerdown', e => {
@@ -1791,6 +1840,7 @@ addEventListener('pointerdown', e => {
   if (peel.off) gone();                       // already reaching for the next one
   const s = under_(e.clientX, e.clientY), x = Math.abs(s[0]), y = Math.abs(s[1]);
   const edge = x > hw - .3 || y > hh - .25;
+  if (sheets[0].foil[0] === DECODER && Math.hypot(s[0] - hw, s[1] + hh) > .25 && on(cel(sheets[0]), s)) { nab = { at: s }; canvas.setPointerCapture(e.pointerId); document.body.style.cursor = 'grabbing'; return lookAt(e); }
   if (x < hw + .15 && y < hh + .15 && (e.pointerType !== 'touch' || edge)) {
     const tip = Math.hypot(s[0] - hw, s[1] + hh) < .5;      // near the loose corner? then that's what you've got hold of
     peel.tip = tip; peel.edge = edge; peel.grab = [hw - .075 - .075 * Math.cos(CORNER), .075 - hh - .075 * Math.sin(CORNER)];
@@ -1823,14 +1873,15 @@ function letGo(e) {
   drop();
 }
 function drop() { if (peel.grab) lastMove = performance.now(); peel.grab = null; document.body.style.cursor = ''; }
-addEventListener('blur', drop);
-addEventListener('pointerup', e => { if (!mine(e)) return; letGo(e); if (e.pointerType === 'touch') mouse.x = null; }); addEventListener('pointercancel', e => { if (mine(e)) { drop(); mouse.x = null; } });
+addEventListener('blur', () => { drop(); letFilm(); });
+addEventListener('pointerup', e => { if (!mine(e)) return; letGo(e); letFilm(e); if (e.pointerType === 'touch') mouse.x = null; }); addEventListener('pointercancel', e => { if (mine(e)) { drop(); letFilm(); mouse.x = null; } });
 document.documentElement.addEventListener('pointerleave', () => { mouse.x = null; });
-const next_ = () => { drift = 0; if (peel.off) gone(); drop(); peel.off = true; };
+const next_ = () => { drift = 0; if (peel.off) gone(); drop(); letFilm(); peel.off = true; };
 const WAY = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 addEventListener('keydown', e => {
   if (e.target.closest('nav') || e.altKey || e.ctrlKey || e.metaKey) return;
   if (e.key === ' ' || e.key === 'Enter') { if (!e.repeat) next_(); } else if (WAY[e.key]) {      // the arrows are a finger too
+    if (sheets[0].foil[0] === DECODER) { const b = cel(sheets[0]), t = nab?.to || [b.x, b.y], X = hw - .03 - b.h[0], Y = hh - .03 - b.h[1]; nab = { keys: true, to: [clamp(t[0] + WAY[e.key][0] * .12, -X, X), clamp(t[1] - WAY[e.key][1] * .12, -Y, Y)] }; hold(0, 0); return e.preventDefault(); }
     const [x, y] = WAY[e.key], k = H / zoom / 2, X = hw * k * .9, Y = hh * k * .9, by = Math.min(X, Y) / 3.5;       // short steps down, so scratching leaves no stripes
     if (mouse.x === null) { mouse.x = W / 2; mouse.y = H / 2; }
     mouse.x = clamp(mouse.x + x * by, W / 2 - X, W / 2 + X); mouse.y = clamp(mouse.y + y * by / 2, H / 2 - Y, H / 2 + Y);
@@ -1947,7 +1998,7 @@ function frame(now) {
   const real = now - then, dt = Math.min(real / 1000, .25); then = now;
   const idle = now - lastMove;
   let tx = hand.x, ty = hand.y;
-  if (!CALM.matches && idle > 12000 && !peel.grab) {                 // nobody's holding it, so it turns over by itself
+  if (!CALM.matches && idle > 12000 && !peel.grab && !nab) {                 // nobody's holding it, so it turns over by itself
     drift += dt; tx = clamp(1.9 * Math.cos(drift * .5), -.82, .82) * (hand.x < 0 ? -1 : 1); ty = .55 * Math.sin(drift * .73 + .3);
     if (drift > 14 && drift - dt <= 14) { peel.off = true; peel.v = .2; } else if (drift > 20) drift -= 12.566;      // and helps itself to a new one
   } else {
@@ -1968,18 +2019,19 @@ function frame(now) {
   const now_ = sheets[0].lens && at.x < 0 ? 1 : 0;
   if (now_ !== side) { side = now_; announce(); }
   let on = false; try { on = gl && loaded(); } catch (e) { flat(); }
-  if (gl) { touching(dt); shaking(dt); swirling(dt); pulling(dt); old_(soon); }
+  if (gl) { touching(dt); sliding(dt); shaking(dt); swirling(dt); pulling(dt); old_(soon); }
   const [top, under] = sheets;
   if (on) {
     const st = [top.stamp, under.stamp].map(s => s && s.at ? s : null); gl.uniform3f(U.heat, ...hot);
     gl.uniform4fv(U.post, st.flatMap(s => s ? [...s.at, Math.cos(s.turn), Math.sin(s.turn)] : [0, 0, 1, 0])); gl.uniform4fv(U.mark, st.flatMap(s => s ? [...POSTAGE[s.what], s.what, s.seed + s.oops] : [1, 1, 0, 0]));
+    const films = sheets.flatMap(s => { if (s.foil[0] !== DECODER) return [0, 0, 1, 0]; const b = cel(s); return [b.x, b.y, Math.cos(b.a), Math.sin(b.a)]; }); gl.uniform4fv(U.cel, films);
     gl.uniform1f(U.metal, top.metal); gl.uniform4f(U.wet, ...sheets.flatMap(s => s.glit ? [s.glit.bx, s.glit.by] : [9, 9])); gl.uniform1f(U.night, night);
     gl.uniform2f(U.tilt, at.x * .44, at.y * .32); gl.uniform1f(U.time, now % 1000 / 1000);
     gl.uniform4i(U.foil, ...top.foil, ...under.foil); gl.uniform4f(U.seed, ...top.seed, ...under.seed);
     const w = [...top.way, ...under.way]; gl.uniform3fv(U.ground, w.filter((_, i) => i % 2 === 0).flat()); gl.uniform3fv(U.print_, w.filter((_, i) => i % 2).flat());
     gl.uniform3fv(U.paper, [...top.paper, ...under.paper]); gl.uniform2fv(U.kind, [+top.lens, top.slip, +under.lens, under.slip]); gl.uniform4f(U.peel, ...sheetNow);
     since += dt; gl.uniform1f(U.bare_, Math.min(1, since * 1.6));
-    const still = [at.x * .44, at.y * .32, ...sheetNow, ...hot, ...lamp, Math.min(1, since * 1.6), night].map(Math.fround).join();
+    const still = [at.x * .44, at.y * .32, ...sheetNow, ...hot, ...lamp, ...films, Math.min(1, since * 1.6), night].map(Math.fround).join();
     if (!CALM.matches || stale || still !== shown) { gl.drawArrays(gl.TRIANGLES, 0, 3); shown = still; stale = false; }      // nothing moved? leave it be
     pace += (Math.min(real, 1000) - pace) * .08; slow = real > bar ? slow + Math.min(real / 24, 10) : Math.max(0, slow - .5);
     const least = clamp(Math.sqrt(15e4 / (W * H)), .66, 1);
