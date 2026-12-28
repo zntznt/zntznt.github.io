@@ -329,22 +329,14 @@ vec3 gutter(vec2 g, float w, float aa) {
 float fine(vec2 g) { return smoothstep(.40, .34, half_.y - g.y); }
 float number(vec2 g) { return fine(g) * smoothstep(.11, .17, g.x); }
 
-/* pictures that move. t goes round once from 0 to 1 */
 float bone(vec2 p, vec2 a, vec2 b) { p -= a; b -= a; return length(p - b * clamp(dot(p, b) / dot(b, b), 0., 1.)); }
-vec2 limb(float a, float l) { return vec2(sin(a), -cos(a)) * l; }
-float runner(vec2 p, float t) {                       // about one tall, running to the right
-  vec2 hip = vec2(-.03, .02 + .035 * cos(t * 12.566)), neck = hip + vec2(.09, .27); float d = min(bone(p, hip, neck) - .050, length(p - neck - vec2(.055, .125)) - .082);
-  for (float i = 0.; i < 2.; i++) {
-    float u = (t + i * .5) * 6.2832, A = .22 + .85 * sin(u), B = -.15 - .95 * sin(u); vec2 knee = hip + limb(A, .22), foot = knee + limb(A - .12 - 1.55 * smoothstep(-.35, 1., cos(u)), .23), elbow = neck + vec2(0., -.03) + limb(B, .15);
-    d = min(d, min(min(bone(p, hip, knee) - .042, bone(p, knee, foot) - .034), min(bone(p, foot, foot + vec2(.065, .0) + limb(A, .02)) - .026, min(bone(p, neck + vec2(0., -.03), elbow) - .030, bone(p, elbow, elbow + limb(B + 1.5, .14)) - .027))));
-  }
-  return min(d, max(abs(p.y + .485) - .012, abs(fract(p.x * 2.2 + t * 2.) - .5) / 2.2 - .13));                                 // and the ground going by
+/* ※ again, the seal's but fatter, blurred by e and grown by o. two bars and four dots, and each one smears on its own */
+float slab_(float x, float w, float e) { return smoothstep(-w - e, -w + e, x) - smoothstep(w - e, w + e, x); }
+float mark_(vec2 q, float e, float o) {
+  q = (fract(q) - .5) / .64; e /= .64; o /= .64; vec2 t = rot(.7854) * q, w = abs(q); float a = slab_(t.x, .056 + o, e) * slab_(t.y, .34 + o, e), b = slab_(t.y, .056 + o, e) * slab_(t.x, .34 + o, e), r = .078 + o;
+  return max(a + b - a * b, smoothstep(r + e, max(r - e, 0.), length((w.x > w.y ? w : w.yx) - vec2(.285, 0.))) * (1. - exp(-1.45 * r * r / (e * e))));
 }
-float gear(vec2 p, float R, float teeth, float spokes, float a) {
-  float l = length(p), t = atan(p.y, p.x) + a, d = l - R - .036 * clamp(cos(t * teeth) * 2.4, -1., 1.), s_ = 6.2832 / max(spokes, 1.), w = abs(mod(t, s_) - s_ * .5);
-  d = max(d, R * mix(.30, .11, min(spokes, 1.)) - l);
-  return spokes < 1. ? d : max(d, -max(max(l - R * .72, R * .30 - l), .030 - l * sin(min(w, 1.57))));       // teeth, a hole for the axle, and what's cut out between the spokes
-}
+float marks_(vec2 w, float e, float o) { return min(1., mark_(w, e, o) + mark_(w + .5, e, o)); }
 
 /* how high a crumpled sheet stands: sharp little ridges, soft in between */
 float crumple(vec2 p) { return abs(fbm(p) - .47) * 1.6 + abs(fbm(p * 2.7 + 9.) - .47) * .42; }
@@ -775,18 +767,18 @@ vec3 stuff(int fin, int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float d
   }
 #endif
 #if defined ALL || defined M28
-  while (fin == 28) {                                    // magic motion: six pictures cut into slices, under a film of black stripes with gaps one slice wide. any wider and you'd see two at once
-    vec2 look = v.xy / max(v.z, .12), at = half_.x > half_.y ? vec2(half_.x * .42, .068) : vec2(0., .17); float size_ = half_.x > half_.y ? .57 : 1.02, film_ = smoothstep(.003, -.003, box(g + vec2(0., .17), half_ - vec2(.05, .22), .02));     // the film stops short of the small print
-    float freq = clamp(.060 * res.y / zoom, 16., 46.), u = (g.x + look.x * .03) * freq, slit = fract(u), px = freq * 2. * zoom / res.y;
-    float open_ = smoothstep(-px * .5, px * .5, slit) * smoothstep(.1667 + px * .5, .1667 - px * .5, slit);
-    float t = floor(fract(slit + tilt.x * 3.2 + sd + g.x * .04) * 6.) / 6.;                      // the film sits a bit above the print, so leaning over slides one past the other. the next picture comes in from one side of every gap
-    vec2 q = (floor(g / .011) + .5) * .011 - at; q /= size_;
-    float D_ = sd > .45 ? runner(q, t) : min(gear(q - vec2(-.14, .03), .27, 12., 4., -t * 1.5708), gear(q - vec2(.318, -.093), .178, 8., 0., t * 2.35619 + .39));
-    float pic_ = step(D_, .0) * film_, h = depth_(sheet, pic, g), gap_ = smoothstep(.034, .026, h); pic_ *= 1. - gap_;
-    vec3 c = mix(mix(mix(K, G, gap_), G, light) * 1.15, mix(G, K, light) * .5, pic_), bar_ = vec3(.006);
-    c = mix(G, mix(bar_, c, open_), film_ * (1. - gap_ * light)) * (.62 + .42 * a.z);
-    c = mix(c * (1. - .45 * d * (1. - light)), K * (.9 + .15 * sheen(ha, 8.)), k);
-    return c + film_ * (.42 * sheen(ha, 120.) + .035 * room(-v.xy * 1.1)) + .10 * smoothstep(.006, .0, abs(box(g + vec2(0., .17), half_ - vec2(.05, .22), .02) + .004));
+  while (fin == 28) {                                    // a sheet of lenses .05 mm wide, over marks just as small that don't quite line up with them
+    vec3 hb = normalize(v + b); const float P = .00129, FAR = 3.535, N = 1.5; float px = 2. * zoom / res.y, h = depth_(sheet, pic, g), ss = dot(v.xy, v.xy);
+    /* light bends going into the plastic, then lands this many lenses along. the travel and the blur are from tracing rays through one lens: sharp to 20 degrees, soft by 35 */
+    vec2 seen = g / P - FAR * (v.xy / sqrt(N * N - ss) + g / (N * D)), w; const float TWIST = P / .50, FINER = P / .30; float blur = 1.7 * (.018 + .75 * ss * ss), e = max(px / .50, blur), e2 = max(px / .30, blur);
+    /* take away whole lenses and what's left is the slip between the two grids, 390 times bigger. twist the print by a sixth of a degree and
+       the big picture lies on its side and slides crossways, so those marks are printed on their sides. print it half a percent finer and it sinks */
+    w = rot(TWIST) * seen - g / P; w = vec2(w.y, -w.x); float near_ = marks_(w, e, 0.), gap_ = marks_(w, e, .024);
+    w = (1. + FINER) * seen - g / P; float deep_ = marks_(w, e2, 0.);
+    vec3 red = mix(vec3(.93, .10, .11), vec3(.80, .045, .075), light), c = mix(G, mix(G, red, .34), deep_); c = mix(c, G, gap_); c = mix(c, red, near_);
+    c = mix(c, G, smoothstep(.017 + px, .017, h)); c = mix(c, K, k) * (.62 + .42 * a.z);      // the words are ink, on top
+    /* the shine. every lens has every slope up to .375, so a lamp isn't a spot, it's a faint square patch: 4 percent, spread that wide */
+    vec2 la = smoothstep(.375 + .05, .375 - .05, abs(ha.xy)), lb = smoothstep(.375 + .05, .375 - .05, abs(hb.xy)); return c + .04 / (4. * .375 * .375) * (la.x * la.y + .4 * lb.x * lb.y) * 3.1416 / 4. + .012;
   }
 #endif
 #if defined ALL || defined M29
