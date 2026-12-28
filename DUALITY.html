@@ -165,6 +165,30 @@ vec4 felt(int sheet, vec2 g) { return sheet == 0 ? textureLod(feel, g / half_ * 
 int stamp(int k) { return k == 1 || k == 9 || k == 12 || k == 16 ? 2 : k == 5 || k == 8 || k == 11 || k == 7 ? 1 : k == 15 ? 3 : 0; }
 
 float mirror_;                          // how much of the room the bare metal is showing you
+#if defined ALL || defined M3
+/* ---------- pixel ----------
+   a dot hologram. every dot is stamped on its own, and it's a little grating with its own angle, so it lights up on its own.
+   the grooves in each one are slightly curved, so the light slides across it instead of just going off. (davis's old patent does both)
+   half the dots are one step of the dance and the ones between them are the other */
+const float DOT = .0133;
+vec4 dotted(vec2 g, out vec2 n) { vec2 q = g / DOT; n = floor(q); q = fract(q) - .5; float px = 2. * zoom / res.y / DOT; return vec4(q, smoothstep(px * .6, -px * .6, length(q) - .45), px); }
+vec3 lit(vec3 v, vec3 a, vec3 b, float ang, float gap, vec2 q, float wide) {
+  ang += dot(q, vec2(-sin(ang), cos(ang))) * .55; vec2 A = vec2(-sin(ang), cos(ang)); float x = dot(v.xy + a.xy, A), y = dot(v.xy + b.xy, A);
+  return grating(v + a, ang, gap) * exp(-x * x * wide) + grating(v + b, ang, gap) * exp(-y * y * wide) * .7;
+}
+vec3 crowd(int sheet, int pic, vec2 g, float s, vec3 v, vec3 a, vec3 b) {
+  vec2 n; vec4 d = dotted(g, n); vec2 c = (n + .5) * DOT; float odd = mod(n.x + n.y, 2.), j = h1(n + s * 31.) - .5;
+  const float W_ = DOT * 18.; vec2 q = c / W_ + s * 11.; q.x += .5 * mod(floor(q.y), 2.); vec2 m = floor(q), u = floor(fract(q) * 9.), id = m + floor(s * 90.), at = (m + .5 - vec2(.5 * mod(m.y, 2.), 0.) - s * 11.) * W_; float col = abs(u.x - 4.);
+  vec2 in_ = half_ - .05 - abs(at); float here = step(.10, depth_(sheet, pic, at)) * step(W_ * .40, min(in_.x, in_.y)) * step(.40, half_.y - at.y);
+  float feet = step(abs(u.y - 1.), .5) * step(1., col) * step(col, 2.) * (odd > .5 ? step(u.x, 4.) : step(4., u.x));
+  float chance = mix(mix(.34, .80, step(col, 2.) * step(3., u.y) * step(u.y, 6.)), .92, step(col, .5)), body = step(h1(vec2(col + 1.3, u.y) + id * 7.1), chance) * step(2., u.y) * step(u.y, 7.) * step(col, 3.);
+  body *= 1. - step(abs(u.y - 5.), .5) * step(abs(col - 1. - step(.6, h1(id + 3.))), .5);                                                   // eyes
+  float on = max(body, feet) * here;
+  /* the body's the same in both steps, so all its dots agree. only the feet disagree */
+  if (on > 0.) return lit(v, a, b, m.x * .47 + m.y * 1.13 + .5 * h1(id + 5.) + (body > 0. ? 0. : odd > .5 ? .24 : -.24) + j * .16, 1380. + 340. * h1(id + 6.) + 60. * j, d.xy, 5.) * d.z * 2.6;
+  return lit(v, a, b, 1.45 + c.x * .55 + c.y * .35 + j * .08, 1500. + 40. * j, d.xy, 12.) * d.z * .24;
+}
+#endif
 vec3 foiled(int k, vec2 p, float s, vec3 v, vec3 a, vec3 b, int sheet, int pic, vec2 g) {
   vec3 ha = normalize(v + a), hb = normalize(v + b); vec2 look = v.xy / max(v.z, .12), shine = 2. * vec2(0.) - v.xy;
 #if defined ALL || defined M9 || defined M16
@@ -222,13 +246,7 @@ vec3 foiled(int k, vec2 p, float s, vec3 v, vec3 a, vec3 b, int sheet, int pic, 
   vec4 f = vec4(0.); float gap_ = 0.;
   if (k < 0) f.x = 0.;
 #if defined ALL || defined M3
-  else if (k == 3) {                                     // a dot hologram: a crowd in dots too small to see. everybody's there twice, a step apart, in grooves cut at two angles, and the light only ever finds a few
-    vec2 q = g / .27 + s * 11.; q.x += .5 * mod(floor(q.y), 2.) + .25; vec2 n = floor(q), u = floor(fract(q) * 9.), id = n + floor(s * 90.), at = (n + .5 - vec2(.5 * mod(n.y, 2.) + .25, 0.) - s * 11.) * .27; float col = abs(u.x - 4.);
-    float left = step(u.x, 4.), feet = step(abs(u.y - 1.), .5) * step(1., col) * step(col, 2.), room_ = step(.045, depth_(sheet, pic, at)) * step(.40, half_.y - at.y);
-    float chance = mix(mix(.34, .80, step(col, 2.) * step(3., u.y) * step(u.y, 6.)), .92, step(col, .5)), body = step(h1(vec2(col + 1.3, u.y) + id * 7.1), chance) * step(2., u.y) * step(u.y, 7.) * step(col, 3.);
-    body *= 1. - step(abs(u.y - 5.), .5) * step(abs(col - 1. - step(.6, h1(id + 3.))), .5);                                                   // eyes
-    f = vec4(n.x * .47 + n.y * 1.13 + .5 * h1(id + 5.), 1380. + 340. * h1(id + 6.), max(body, feet * left) * room_, max(body, feet * (1. - left)) * room_);
-  }
+  else if (k == 3) f.z = 1.;                             // dots all over, so there's not much mirror left
 #endif
 #if defined ALL || defined M5
   else if (k == 5) f = vec4(.62 + .22 * p.x, 1480. + 330. * (g.x * .7 + g.y * .5), .92 + .05 * sin(g.y * 170.), 0.);      // refractor: one smooth sweep of everything, over lines too fine to see
@@ -260,10 +278,7 @@ vec3 foiled(int k, vec2 p, float s, vec3 v, vec3 a, vec3 b, int sheet, int pic, 
   mirror_ = room(m_); mirror_ = .035 + .20 * mirror_ + .42 * mirror_ * mirror_ * mirror_ + .60 * sheen(ha - vec3(lean, 0.), 16.).x + .22 * sheen(hb - vec3(lean, 0.), 16.).x; mirror_ *= (1. - .80 * gap_) * (1. - .16 * min(f.z, 1.));      // what the grooves bend away, the mirror doesn't get back
   vec3 c = grating(v + a, f.x, f.y) * 1.15 + grating(v + b, f.x, f.y) * .7;
 #if defined ALL || defined M3
-  if (k == 3) {                                          // half the dots are one step and half are the other. as one turns out of the light the next turns in
-    vec2 A = vec2(-sin(f.x), cos(f.x)), B = vec2(-sin(f.x + .42), cos(f.x + .42)); vec2 oa = vec2(dot(v.xy + a.xy, A), dot(v.xy + a.xy, B)), ob = vec2(dot(v.xy + b.xy, A), dot(v.xy + b.xy, B)); oa = exp(-oa * oa * 22.); ob = exp(-ob * ob * 22.);
-    c = f.z * (grating(v + a, f.x, f.y) * oa.x + grating(v + b, f.x, f.y) * ob.x * .7) + f.w * (grating(v + a, f.x + .42, f.y) * oa.y + grating(v + b, f.x + .42, f.y) * ob.y * .7); f.zw = vec2(1.6, 0.);
-  }
+  if (k == 3) { mirror_ *= .62; return crowd(sheet, pic, g, s, v, a, b) + .10 + .35 * sheen(normalize(v + a), 9.); }
 #endif
   c = c * f.z + .10 + .35 * sheen(normalize(v + a), 9.);
 #if defined ALL || defined M6
@@ -853,6 +868,9 @@ vec3 picture(int sheet, int pic, vec2 g, vec2 deep, vec2 look, vec3 v, vec3 a, v
   }
 #endif
   c = mix(c, fin == 6 && fine(g) < .5 ? K * (.34 + 1.5 * mirror_) + mirror_ * mirror_ * .5 * (.3 + K) + max(f - .5, 0.) * .16 : lettering(fin, K, g, v, a, b, vec2(e)), k);
+#if defined ALL || defined M3
+  if (fin == 3 && k > 0. && fine(g) < .5) { vec2 n; vec4 q = dotted(g, n); float j = h1(n + sd * 53.) - .5; vec2 at_ = (n + .5) * DOT; c = mix(c, K * (.50 + .7 * mirror_) + lit(v, a, b, .9 + at_.x * 1.1 + at_.y * .7 + j * .34, 1450. + 160. * j, q.xy, 9.) * q.z * 1.5 * mix(vec3(1.), K / max(K.r, max(K.g, K.b)), .55), k); }
+#endif
 #if defined ALL || defined M7
   if (fin == 7) c += foiled(7, g, sd, v, a, b, sheet, pic, g) * .14;
 #endif
