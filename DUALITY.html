@@ -50,6 +50,7 @@ uniform vec3 ground[4], print_[4], paper[2];     // the two colours of each pict
 uniform vec2 kind[2];               // is it lenticular; did it come out wrong
 uniform highp sampler2D bits;            // what's rattling about in there
 uniform sampler2D feel, behind, glit, nickel;       // where it's been touched: warmth, which way, how worn. and the print on the back
+uniform sampler2D scraped;          // what's left of the silver
 uniform vec2 lamp; uniform float metal;
 uniform float bare_;                // a clear sticker clears up once it's on top
 uniform vec4 post[2], mark[2]; uniform vec3 heat;      // a stamp: where, which way up, how big, which one. and where it's warm
@@ -800,11 +801,13 @@ vec3 picture(int sheet, int pic, vec2 g, vec2 deep, vec2 look, vec3 v, vec3 a, v
   if (fin == 7) c += foiled(7, g, sd, v, a, b, sheet, pic, g) * .14;
   c -= e * mix(vec3(.55, .42, .22), vec3(.30, .24, .16), light) * .8;
   if (fin == 23) {                                       // silver latex over the good part
-    float worn = felt(sheet, g).a + (h1(floor(g * 150.)) - .5) * .22 + (fbm(g * 15.) - .47) * .5;
+    float kept = sheet == 0 ? textureLod(scraped, (g + 1.28) / 2.56, 0.).r : 1., off_ = smoothstep(.56, .44, kept), lip = sheet == 0 ? kept - textureLod(scraped, (g + a.xy * .007 + 1.28) / 2.56, 0.).r : 0.;
+    float worn = 1.5 * off_ + (h1(floor(g * 150.)) - .5) * .22 + (fbm(g * 15.) - .47) * .5;
     float on = smoothstep(.002, -.002, box(g + vec2(0., .155), half_ - vec2(.11, .265), .05)), left = on * smoothstep(.50, .45, worn);
     vec4 q = pattern(4, g * 1.5, 0.); vec3 ha = normalize(v + a);
     vec3 latex = vec3(.33, .34, .37) * (.55 + .55 * a.z) * (q.z > .9 ? .72 : 1.) * (.90 + .20 * h1(floor(g * 260.))) + .26 * sheen(ha, 5.);
-    c = mix(c * (1. - .40 * on * smoothstep(.80, .50, worn)), latex + .22 * smoothstep(.36, .47, worn), left);
+    latex = latex * mix(.60, 1., clamp(kept * 2. - 1., 0., 1.)) + .16 * lip;      // rubbed thin, it's darker. and there's an edge to it
+    c = mix(c * (1. - .40 * on * smoothstep(.80, .50, worn)) + on * off_ * (.45 * sheen(ha, 500.) + .30 * sheen(normalize(v + b), 500.)) * (.75 + .5 * h1(floor(g * 260.))), latex + .22 * smoothstep(.36, .47, worn), left);      // what it was sitting on is clear varnish, so there's glare on it
   }
   return c;
 }
@@ -1414,8 +1417,8 @@ function loaded() {                           // can it draw what's on the table
   if (!prog || !covers(prog, list)) {
     const m = build(list); if (!done(m)) return false;
     prog = m; gl.useProgram(m.p); stale = true;
-    U = Object.fromEntries(['res', 'half_', 'tilt', 'ridges', 'time', 'zoom', 'foil', 'seed', 'peel', 'ink', 'ink2', 'far', 'far2', 'bare_', 'ground', 'print_', 'paper', 'kind', 'feel', 'behind', 'lamp', 'metal', 'wet', 'night', 'post', 'mark', 'heat', 'bits', 'glit', 'nickel'].map(n => [n, gl.getUniformLocation(m.p, n)]));
-    gl.uniform1i(U.ink, 0); gl.uniform1i(U.ink2, 1); gl.uniform1i(U.far, 2); gl.uniform1i(U.far2, 3); gl.uniform1i(U.feel, 4); gl.uniform1i(U.behind, 5); gl.uniform1i(U.bits, 6); gl.uniform1i(U.glit, 7); gl.uniform1i(U.nickel, 8); fit();
+    U = Object.fromEntries(['res', 'half_', 'tilt', 'ridges', 'time', 'zoom', 'foil', 'seed', 'peel', 'ink', 'ink2', 'far', 'far2', 'bare_', 'ground', 'print_', 'paper', 'kind', 'feel', 'behind', 'lamp', 'metal', 'wet', 'night', 'post', 'mark', 'heat', 'bits', 'glit', 'nickel', 'scraped'].map(n => [n, gl.getUniformLocation(m.p, n)]));
+    gl.uniform1i(U.ink, 0); gl.uniform1i(U.ink2, 1); gl.uniform1i(U.far, 2); gl.uniform1i(U.far2, 3); gl.uniform1i(U.feel, 4); gl.uniform1i(U.behind, 5); gl.uniform1i(U.bits, 6); gl.uniform1i(U.glit, 7); gl.uniform1i(U.nickel, 8); gl.uniform1i(U.scraped, 9); fit();
   }
   if (ahead !== soon) { ahead = soon; build(needs(sheets[1], soon)); }
   return true;
@@ -1425,6 +1428,8 @@ function start() {
   par = gl.getExtension('KHR_parallel_shader_compile'); made.clear(); prog = ahead = tiny = null; U = {}; build(needs(...sheets));
   tex = [0, 1].map(() => gl.createTexture()); map = [0, 1].map(() => gl.createTexture()); backs = [0, 1].map(() => gl.createTexture()); touch = gl.createTexture(); tray = gl.createTexture(); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, tray); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST); spill();
   film = gl.createTexture(); gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, film); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, FILM, FILM * 2); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST); develop(); gl.activeTexture(gl.TEXTURE0);
+  scraped = gl.createTexture(); gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_2D, scraped); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.R8, RUB, RUB); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR);
+  dust();
   for (const t of [...tex, ...map, ...backs, touch]) for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, tex.includes(t) || backs.includes(t) ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) { gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, k, v); }
 }
 
@@ -1657,6 +1662,47 @@ function pulling(dt) {
   develop(0, c[1], c[3]);
 }
 
+/* ---------- silver latex ----------
+   rubber with metal powder in it. your nail's a bit behind your finger: it sticks,
+   and then it goes all at once and takes a bite out. where it's already bare it just slides */
+const RUB = 512, SPECK = .005, NAIL = 30, TIP = .02, GRIT = Float32Array.from({ length: 4096 }, (_, i) => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); });
+let silver = null, scraped;
+const grit = (i, j) => GRIT[(j & 63) << 6 | i & 63], grip = (i, j) => { const x = i / 5, y = j / 5, a = x | 0, b = y | 0, u = x - a, v = y - b; return .40 + .45 * ((grit(a, b) * (1 - u) + grit(a + 1, b) * u) * (1 - v) + (grit(a, b + 1) * (1 - u) + grit(a + 1, b + 1) * u) * v) + .15 * grit(i, j * 5); };      // it's stuck down better in some places
+const inlay = (x, y) => { x = Math.abs(x) - hw + .16; y = Math.abs(y + .155) - hh + .315; return Math.hypot(Math.max(x, 0), Math.max(y, 0)) + Math.min(Math.max(x, y), 0) - .05; };
+function bite(b) {                            // how it's got hold this time. never the same width twice, and now and then it hardly takes
+  const R = Math.random, mid = NAIL / 2 + (R() - .5) * NAIL * .35, wide = NAIL * (.28 + R() * .24), hard = R() < .25 ? .45 : 1; let l = 0, e = 0;
+  for (let i = 0; i < NAIL; i++) { const t = (i + .5 - mid) / wide; if (i >= e) { e = i + 2 + R() * 4; l = R() * .018; } b.press[i] = (.25 + 1.5 * Math.exp(-(t ** 6))) * hard; b.tooth[i] = l - .012 * t * t; }
+}
+function scrape(p, from, dt) {
+  if (!silver && !p) return 0;
+  const b = silver ||= { left: new Float32Array(RUB * RUB).fill(1), press: [], tooth: [], hold: .03, at: null }, R = Math.random;
+  let slid = 0; if (!p) b.at = null; else b.at ||= p;
+  for (let i = 0; p && i < 70; i++) {
+    const [X, Y] = b.at, x = p[0] - X, y = p[1] - Y, d = Math.hypot(x, y); if (d < .003) break;
+    const u = b.dir = [x / d, y / d]; let full = 0; for (let k = -5; k <= 5; k++) { const x = X + u[0] * .012 - u[1] * k * .012, y = Y + u[1] * .012 + u[0] * k * .012; full += inlay(x, y) < 0 && b.left[Math.floor((y + 1.28) / SPECK) * RUB + Math.floor((x + 1.28) / SPECK)] > 0; }
+    const held = full > 1; if (held && d < b.hold) break;
+    const go = Math.min(d, held ? b.hold * (.7 + R() * .4) : .02); b.at = [X + u[0] * go, Y + u[1] * go];
+    if (held) { bite(b); dust(plough(b, [X, Y], u[0] * go, u[1] * go, go)); b.hold = .025 + R() * .05; slid += go; }
+  }
+  if (slid && !CALM.matches) { at.vx += b.dir[0] * Math.min(.5, slid * 4); at.vy -= b.dir[1] * Math.min(.5, slid * 4); }      // the card gets a tug every time
+  return slid / dt;
+}
+function plough(b, [fx, fy], dx, dy, go) {
+  const [ux, uy] = b.dir, side = dy * ux - dx * uy, R = Math.hypot(dx, dy) / 2 + .10, to = v => clamp(Math.floor((v + 1.28) / SPECK), 0, RUB - 1), X = fx + dx / 2, Y = fy + dy / 2, box = [to(X - R), to(Y - R), to(X + R), to(Y + R)];
+  for (let j = box[1]; j <= box[3]; j++) for (let i = box[0]; i <= box[2]; i++) {
+    const o = j * RUB + i, X = (i + .5) * SPECK - 1.28, Y = (j + .5) * SPECK - 1.28, x = X - fx, y = Y - fy, s = x * ux + y * uy; if (b.left[o] <= -1 || s < -.05 || s > go + .06) continue;
+    const u = (y * ux - x * uy - side * clamp(s / go, 0, 1)) / SPECK + NAIL / 2 - .5, l = Math.floor(u), f = u - l, mid = a => (a[l] || 0) * (1 - f) + (a[l + 1] || 0) * f, S = s - mid(b.tooth), on = Math.min(S + TIP, go) - Math.max(S, 0); if (on <= 0 || l < -1 || l >= NAIL || inlay(X, Y) >= 0) continue;      // how much of its width has gone over here
+    const was = b.left[o], now = b.left[o] = Math.max(-1, was - on / TIP * mid(b.press) / grip(i, j));
+    if (was > 0 && now <= 0) { skin[(Math.floor((Y / hh * .5 + .5) * FH) * FW + Math.floor((X / hw * .5 + .5) * FW)) * 4 + 3] += FW * FH * SPECK * SPECK / (4 * hw * hh); }
+  }
+  return box;
+}
+function dust([i, j, I, J] = [0, 0, RUB - 1, RUB - 1]) {      // show it
+  if (!gl) return; const x = i & ~3, w = (I | 3) + 1 - x, t = new Uint8Array(w * (J + 1 - j));      // fours, or the rows don't line up
+  for (let k = 0; k < t.length; k++) t[k] = silver ? 127.5 + 127.5 * silver.left[(j + (k / w | 0)) * RUB + x + k % w] : 255;
+  gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_2D, scraped); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texSubImage2D(gl.TEXTURE_2D, 0, x, j, w, J + 1 - j, gl.RED, gl.UNSIGNED_BYTE, t); gl.activeTexture(gl.TEXTURE0); stale = true;
+}
+
 /* ---------- touching it ----------
    a coarse map of the card that remembers your finger: how warm, which way it
    was stroked, how much has been scratched off. */
@@ -1673,7 +1719,7 @@ function changed() {                          // too little to see? then let it 
   for (let i = 0; i < skin.length; i++) if (Math.abs(skin[i] - sent[i]) > .0002) return true;
   return false;
 }
-function wipe() { skin = new Float32Array(FW * FH * 4); was_ = null; if (gl) show(); }
+function wipe() { skin = new Float32Array(FW * FH * 4); was_ = null; if (silver) { silver = null; dust(); } if (gl) show(); }
 function touching(dt) {
   const f = sheets[0].foil[0]; rub = 0;
   let p = mouse.x === null ? null : under_(mouse.x, mouse.y);
@@ -1686,7 +1732,8 @@ function touching(dt) {
   if (s && s.at && s.what === RECORD && drift > 4 && drift < 11) p = [s.at[0] + .17 * Math.cos(drift * 3.49), s.at[1] + .17 * Math.sin(drift * 3.49)];
   groove(s && s.at && s.what === RECORD ? p : null, s, dt);
   lamp = p || [at.x * hw, -at.y * hh]; gl.uniform2f(U.lamp, ...lamp);
-  if (![OIL, PUFFY, FUZZY, WARM, SCRATCH, GLOW, LEAF, FLIP].includes(f)) { nudge = p && was_ ? [...p, p[0] - was_[0], p[1] - was_[1]] : null; was_ = p; return; }
+  if (f === SCRATCH) { rub = scrape(p, was_, dt); was_ = p; return; }
+  if (![OIL, PUFFY, FUZZY, WARM, GLOW, LEAF, FLIP].includes(f)) { nudge = p && was_ ? [...p, p[0] - was_[0], p[1] - was_[1]] : null; was_ = p; return; }
   const flows = f === OIL, soaks = f === WARM || f === PUFFY || f === GLOW;
   let stir = false;
   if (p) {
@@ -1697,7 +1744,6 @@ function touching(dt) {
       for (let j = Math.max(0, Math.floor(y) - R); j < Math.min(FH, y + R); j++) for (let i = Math.max(0, Math.floor(x) - R); i < Math.min(FW, x + R); i++) {
         const d2 = ((i + .5 - x) ** 2 + (j + .5 - y) ** 2) * cell * cell, o = (j * FW + i) * 4;
         if (soaks) { const q = Math.exp(-d2 / (f === PUFFY ? .009 : f === WARM ? .016 : .022)); skin[o] += (1.12 - skin[o]) * q * (1 - Math.exp(-dt * (f === WARM ? 4.5 : 16) / Math.sqrt(n))); }
-        else if (f === SCRATCH) skin[o + 3] = Math.min(1.5, skin[o + 3] + Math.exp(-d2 / .0036) * far / n * 11);
         else if (f === FLIP) { const q = Math.min(1, Math.exp(-d2 / .0075) * Math.abs(dy) / n * 26); skin[o + 1] += ((dy > 0 ? 1 : 0) - skin[o + 1]) * q; if (q > .004) skin[o + 2] = .12; }      // up turns them over, down puts them back. sideways does nothing
         else if (f === LEAF) skin[o + 3] = Math.min(1, skin[o + 3] + Math.exp(-d2 / .011) * far / n * 2.6);      // a few passes
         else if (far > .0005) {
