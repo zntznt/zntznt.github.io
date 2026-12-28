@@ -87,7 +87,7 @@ vec3 grating(vec3 h, float a, float gap) {
   vec3 c = spectrum(u * gap) + .6 * spectrum(u * gap / 2.) + .35 * spectrum(u * gap / 3.);
   return c * exp(-off * off * 7.);
 }
-#if defined ALL || defined M8
+#if defined ALL || defined M7 || defined M8
 /* a wavelength as an eye sees it. the 1931 curves, in the fit by wyman, sloan and shirley */
 float lobe_(float l, float m, float a, float b) { l = (l - m) / (l < m ? a : b); return exp(-.5 * l * l); }
 vec3 seen_(float l) {
@@ -97,10 +97,11 @@ vec3 seen_(float l) {
 /* a pressed foil, strictly. s is eye plus lamp. a groove only sends you colour if the lamp's in the plane across it, give or take the lamp's own width, and the colour is spacing x s.
    the grooves are 30 nanometres deep under lacquer. that's deeper for blue than for red, so blue gets thrown sideways more and the bare mirror's left a little yellow */
 const float DEPTH = 565.;      // 4 pi x 1.5 x 30 nm
+float wide_ = .035;      // the lamp's width along the grooves' own plane
 vec3 strict_(vec2 s, float a, float gap) {
   vec2 g = vec2(cos(a), sin(a)); float u = abs(dot(s, g)), off = dot(s, vec2(-g.y, g.x)); vec3 c = vec3(0.); if (off * off > .08) return c;
   for (float i = -1.; i < 2. + min(time, 0.); i++) for (float m = 1.; m < 3.; m++) {
-    float l = (u + i * .035) * gap / m; if (l < 390. || l > 720.) continue;
+    float l = (u + i * wide_) * gap / m; if (l < 390. || l > 720.) continue;
     float d = DEPTH / l, J = m < 1.5 ? d * .5 * (1. - d * d / 8. + d * d * d * d / 192.) : d * d / 8. * (1. - d * d / 12.); c += seen_(l) * J * J;
   }
   return c / 3. * exp(-off * off / (2. * .07 * .07));
@@ -117,6 +118,9 @@ vec3 shard(vec2 p) {
   }
   return vec3(id, b - a);
 }
+#if defined ALL || defined M7
+float blot(vec2 p) { vec2 n = floor(p), f = fract(p); f = f * f * f * (f * (f * 6. - 15.) + 10.); return mix(mix(h1(n), h1(n + vec2(1., 0.)), f.x), mix(h1(n + vec2(0., 1.)), h1(n + 1.), f.x), f.y); }
+#endif
 /* the foils. returns groove angle, groove gap, brightness, sparkle */
 #if defined ALL || defined M4 || defined M23
 float seal_(vec2 p) {                                    // how far to the nearest ※
@@ -154,9 +158,10 @@ vec4 pattern(int k, vec2 p, float s) {
 #endif
   if (k == 5) { float b = p.x * 1.1 + p.y * .55; return vec4(.45 + 1.1 * sin(b * 9.) , 1500. + 250. * sin(b * 31.), .75 + .25 * sin(b * 160.), 0.); }  // refractor
 #if defined ALL || defined M7
-  if (k == 7) {                                          // surge: one long ripple over everything
-    float b = p.x * 1.6 + .5 * sin(p.y * 2.3 + sin(p.x * 1.7) * 1.2) + .16 * sin(p.y * 7. + p.x * 3.);
-    return vec4(.2 + 1.2 * sin(b * 3.2), 1450. + 260. * sin(b * 11.), .55 + .45 * sin(b * 24.), 0.);
+  if (k == 7) {                                          // surge: the grooves wander like the grain in wood, long and slanting. a streak is only where the grain happens to face the lamp
+    vec2 q = rot(-.82) * p, w = rot(-.66) * p, z = rot(-.74) * p; q.y += .10 * (blot(q * vec2(1.6, 1.)) - .5);
+    float turn = 1.5 * (blot(p * 1.1 + 20.) - .5) + 1.5 * (blot(q * vec2(1.1, 5.5)) - .5) + .62 * (blot(w * vec2(2.4, 17.) + 5.) - .5) + .30 * (blot(z * vec2(5., 52.) + 9.) - .5);      // the drift, the tongues, the strands, the hairs
+    return vec4(2.30 + turn, 940. + 330. * (blot(q * vec2(.9, 4.2) + 31.) - .5), 1., 0.);
   }
 #endif
 #if defined ALL || defined M8
@@ -308,13 +313,15 @@ vec3 foiled(int k, vec2 p, float s, vec3 v, vec3 a, vec3 b, int sheet, int pic, 
 #if defined ALL || defined M3
   if (k == 3) { mirror_ *= .62; return crowd(sheet, pic, g, s, v, a, b) + .10 + .35 * sheen(normalize(v + a), 9.); }
 #endif
-#if defined ALL || defined M8
-  if (k == 8) {                                          // one lamp, across the room, and you're holding it at arm's length
+#if defined ALL || defined M7 || defined M8
+  if (k == 8 || k == 7) {                                          // one lamp, across the room, and you're holding it at arm's length
     vec3 at_ = vec3(g, 0.), far_ = normalize((at_ + v * D) * 2.6 - at_), la_ = normalize(at_ + a * 4.27), lb_ = normalize(at_ + b * 3.71);
     vec2 bow = vec2(.03, .09) * g + .035 * vec2(sin(g.y * 3.1 + s * 9.), cos(g.x * 2.3 + s * 5.)), sa = far_.xy + la_.xy + bow, sb = far_.xy + lb_.xy + bow;      // no card's ever quite flat, and it bends the mirror and the colours alike
     float bare_ = .85 * room(bow - far_.xy * 1.25) + 1.4 * exp(-dot(sa, sa) * 102.) + .7 * exp(-dot(sb, sb) * 102.); const vec3 ALU = vec3(.912, .914, .920);
+    if (k == 7) wide_ = .052;      // a broader lamp than secret's. that's what softens the colours
     c = strict_(sa, f.x, f.y) + .5 * strict_(sb, f.x, f.y); whole_ = ALU * (bare_ * mix(vec3(1.), left_(), f.z) + 8.5 * c * f.z);
-    plain_ = ALU * (bare_ * left_() + .52 * (.4 + .6 * a.z) + 7. * (strict_(sa, 1.5708, f.y) + .5 * strict_(sb, 1.5708, f.y)));      // the letters' grooves lie flat, an eighth of a turn from the dashes, so they take turns. satin, or they'd vanish in a dark room c *= 5.;
+    plain_ = ALU * (bare_ * left_() + .52 * (.4 + .6 * a.z) + 7. * (strict_(sa, 1.5708, f.y) + .5 * strict_(sb, 1.5708, f.y)));      // the letters' grooves lie flat, an eighth of a turn from the dashes, so they take turns. satin, or they'd vanish in a dark room
+    c *= 5.; if (k == 7) plain_ = whole_ + ALU * .48 * (.4 + .6 * a.z);      // surge runs under everything, letters too
   }
 #endif
   c = c * f.z + .10 + .35 * sheen(normalize(v + a), 9.);
@@ -333,8 +340,8 @@ vec3 foiled(int k, vec2 p, float s, vec3 v, vec3 a, vec3 b, int sheet, int pic, 
 /* the letters, if they're foil too */
 vec3 lettering(int k, vec3 ink_, vec2 g, vec3 v, vec3 a, vec3 b, vec2 e) {
   vec3 ha = normalize(v + a); int t = stamp(k); vec2 n = e * .5;
-#if defined ALL || defined M8
-  if (k == 8) { float m = max(ink_.r, max(ink_.g, ink_.b)) + 1e-4; return pow(ink_ / m, vec3(.8)) * sqrt(m) * 1.15 * plain_; }      // the letters are bare foil under coloured lacquer, which is all gold foil ever was
+#if defined ALL || defined M7 || defined M8
+  if (k == 8 || k == 7) { float m = max(ink_.r, max(ink_.g, ink_.b)) + 1e-4; return pow(ink_ / m, vec3(.8)) * sqrt(m) * 1.15 * plain_; }      // the letters are bare foil under coloured lacquer, which is all gold foil ever was
 #endif
   if (t == 1) return ink_ * .8 + (grating(v + a, .35 + g.x * .5 + g.y * .25, 1500.) * .75 + grating(v + b, 1.2 - g.x * .4, 1600.) * .5) * (.25 + .75 * smoothstep(.0, .2, ink_.r));
   if (t == 2) return ink_ * (.42 + .95 * room(-v.xy * 1.2 + n + vec2(0., g.y * .22))) + .5 * sheen(ha - vec3(n, 0.), 40.) * (.2 + ink_);
@@ -1102,8 +1109,8 @@ vec3 picture(int sheet, int pic, vec2 g, vec2 deep, vec2 look, vec3 v, vec3 a, v
   vec3 dark = G * 1.5 + max(f - .09 - haze, 0.) * vec3(.78, .72, .95), pale = G * (.52 + .62 * f) + max(f - .36, 0.) * vec3(.26, .32, .48);
   if (fin < 9 || fin == 11 ) {               // aluminium, with see-through ink over it. so navy is blue metal, and amber's gold
     vec3 dye = G / max(G.r, max(G.g, G.b)); dye = mix(vec3(.72, .80, 1.), dye, light > .5 ? .94 : .74) * mix(.62, 1.25, light);
-#if defined ALL || defined M8
-    if (fin == 8) dark = pow(dye, vec3(.68)) * 1.12 * whole_; else      // a thin ink over the lot, so it tints the mirror and the colours the same
+#if defined ALL || defined M7 || defined M8
+    if (fin == 7) dark = pow(dye, vec3(.9)) * 1.2 * whole_; else if (fin == 8) dark = pow(dye, vec3(.68)) * 1.12 * whole_; else      // a thin ink over the lot, so it tints the mirror and the colours the same
 #endif
     dark = dye * mirror_ + max(f - .10 - .35 * sheen(normalize(v + a), 9.).x, 0.) * mix(vec3(1.05), dye, .22) + .34 * mirror_ * mirror_ * mirror_; pale = dark; pale = mix(pale, dye * .50, .62 * smoothstep(.60, .26, half_.y - g.y) * light); dark = pale *= 1. - .45 * smoothstep(.62, .24, half_.y - g.y) * (1. - light);
   }
