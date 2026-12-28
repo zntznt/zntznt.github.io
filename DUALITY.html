@@ -860,12 +860,22 @@ vec3 stuff(int fin, int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float d
     return c + .010 + (.16 * pow(max(dot(N, ha), 0.), 60.) + .022 * room(-v.xy * 1.2 + N.xy)) * (1. - .5 * quiet);
   }
 #endif
-  /* 22, road sign: beads that send light back where it came from, so it's your lamp that lights it */
-  vec2 p = g * 10.5, r = vec2(1., 1.732), A = mod(p, r) - r * .5, B = mod(p - r * .5, r) - r * .5, c = dot(A, A) < dot(B, B) ? A : B;
-  float edge = .5 - max(dot(abs(c), r * .5), abs(c.x)), on = max(light > .5 ? 1. - k : k, k * step(.1, K.r + K.g)), wall = smoothstep(.015, .05, edge);
-  float back = exp(-dot(g - lamp, g - lamp) * 3.4) * (.8 + .4 * h1(floor(p - c + .5))) * (.7 + .6 * h1(floor(g * 210.)));
-  vec3 base = mix(G * 1.3 + .010, K, k);
-  return base * (.16 + .16 * a.z + 1.5 * back * wall * on) + .22 * back * back * wall * on * mix(1., .62 + .38 * wall, on) + .06 * (1. - wall) * (1. - k) + .16 * sheen(ha, 14.);
+  /* 22, road sign: glass beads sealed in little cells under a clear skin. they send light back where it came from, so it's your torch that lights it.
+     the seams are only glue, so they're pale by day and dark at night. it goes through the ink twice, and black ink gives nothing back */
+  vec2 p = g / .098, r = vec2(1., 1.732), A = mod(p, r) - r * .5, B = mod(p - r * .5, r) - r * .5, c = dot(A, A) < dot(B, B) ? A : B;
+  float edge = .5 - max(dot(abs(c), r * .5), abs(c.x)), px = 2. * zoom / res.y / .098, on = max(light > .5 ? 1. - k : k, k * step(.1, K.r + K.g)), wall = smoothstep(.030, .068, edge);
+  float cell_ = .8 + .4 * h1(floor(p - c + .5)), cut = box((p - c) * .098, half_ - .05, .045); vec2 ball = g * vec2(200., 230.); ball.x += .5 * mod(floor(ball.y), 2.); vec2 bead = floor(ball); ball = fract(ball) - .5 + (h2(bead + 2.) - .5) * .3; vec3 base = mix(G * 1.3 + .010, K, k), day = base * (.16 + .16 * a.z) + .06 * (1. - wall) * (1. - k) + .16 * sheen(ha, 14.);
+  float R_ = dot(g - lamp, g - lamp), by_day = exp(-R_ * 3.4) * cell_ * (.7 + .6 * h1(bead)) * wall * on;
+  if (sheet == 0 && night > 0.) {
+    float beam = exp(-R_ * 6.5) + .07 * exp(-R_ * 1.3), turn = 6.2832 * h1(bead + 5.) + dot(v.xy, h2(bead + 9.) - .5) * 90.;      // no two beads are quite round, so they come and go as it tilts
+    float beads = .62 + .62 * h1(bead) + .34 * sin(turn) + 1.6 * step(.975, h1(bead + 31.)) * max(sin(turn * 1.7), 0.);
+    beads *= mix(1.45 * smoothstep(.56, .22, length(ball)) + .12, 1., smoothstep(.18, .40, px * 21.));      // round, once you're near enough to see it
+    float lean = smoothstep(.74, .99, v.z), pillow = mix(.72, 1., smoothstep(.03, .26, edge)), live = cell_ * mix(1., .45, smoothstep(-.045, -.012, cut)) * mix(.22, 1., lean);      // it fades as it leans away. cells that got cut open let the water in
+    vec3 ink_ = mix(G, K, k), back = ink_ * mix(vec3(1.), ink_ / max(ink_.r, max(ink_.g, ink_.b) + 1e-4), .45) * 8.5 * beam * live * beads * pillow * wall;      // in through the ink and out again
+    back += mix(G, K, inks(sheet, g / half_ * .5 + .5, 5.)[pic]) * beam * beam * lean * .55; back += max(dot(back, vec3(.21, .72, .07)) - 2.2, 0.) * .10;                           // bright enough to smear
+    glow_ = (1. - exp(-back)) * smoothstep(.0, -.006, box(g, half_ - .05, .045)) + .42 * sheen(v, 4500.) * beam;      // the skin on top is only shiny, so its glint moves when you tilt. the rest stays with your torch
+  }
+  return day + (base * 1.5 + .22 * by_day) * by_day * (1. - (sheet == 0 ? night : 0.));
 }
 
 /* one picture: its foil, its colours, its letters */
@@ -1243,6 +1253,9 @@ void main() {
     col = mix(col, u.rgb, on);
   }
   float lit_ = mix(1., .05 + .95 * exp(-dot(p - lamp, p - lamp) * 3.2), night);      // your lamp's still on
+#if defined ALL || defined M22
+  if (foil.x == 22) lit_ = mix(1., .085 + .40 * exp(-dot(p - lamp, p - lamp) * 4.), night);      // next to that, everything else is dark
+#endif
   col *= lit_; c.rgb = c.rgb * lit_ + glow_ * night;
   if (above) col = mix(col, c.rgb * (1. - .6 * shade) * (1. - .35 * sin(tl)), low * c.a);
   if (up > 0. && clear) {                                // film has no back. just the same ink, the wrong way round
@@ -1965,7 +1978,8 @@ function touching(dt) {
   hot = near ? [hot[2] < .02 ? p[0] : hot[0] + (p[0] - hot[0]) * k, hot[2] < .02 ? p[1] : hot[1] + (p[1] - hot[1]) * k, hot[2] + (1.5 - hot[2]) * (1 - Math.exp(-dt * 1.6))] : [hot[0], hot[1], hot[2] < .002 ? 0 : hot[2] * Math.exp(-dt / 12)];
   if (s && s.at && s.what === RECORD && drift > 4 && drift < 11) p = [s.at[0] + .17 * Math.cos(drift * 3.49), s.at[1] + .17 * Math.sin(drift * 3.49)];
   groove(s && s.at && s.what === RECORD ? p : null, s, dt);
-  lamp = p || [at.x * hw, -at.y * hh]; gl.uniform2f(U.lamp, ...lamp);
+  if (f === SIGN && !peel.off) { const q = p || (mouse.x === null ? [at.x * hw, -at.y * hh] : under_(mouse.x, mouse.y)), k = 1 - Math.exp(-dt * 13); lamp = lamp ? [lamp[0] + (q[0] - lamp[0]) * k, lamp[1] + (q[1] - lamp[1]) * k] : q; }      // you're still holding it when you peel
+  else lamp = p || [at.x * hw, -at.y * hh]; gl.uniform2f(U.lamp, ...lamp);
   if (f === SCRATCH) { rub = scrape(p, was_, dt); was_ = p; return; }
   if (f === OIL) { if (squeeze(p, was_, dt)) show(); was_ = p; return; }
   if (![PUFFY, FUZZY, WARM, GLOW, LEAF, FLIP].includes(f)) { nudge = p && was_ ? [...p, p[0] - was_[0], p[1] - was_[1]] : null; was_ = p; return; }
@@ -2203,7 +2217,7 @@ function frame(now) {
     const d = Math.min(left, .033);
     at.vx += ((tx - at.x) * 70 - at.vx * 13) * d; at.vy += ((ty - at.y) * 70 - at.vy * 13) * d;
     at.x += at.vx * d; at.y += at.vy * d; sheetNow = peeling(d); left -= d;
-    night += ((sheets[0].foil[0] === GLOW ? 1 : 0) - night) * d * 3.2; if (night < .002) night = 0;
+    night += (([GLOW, SIGN].includes(sheets[0].foil[0]) ? 1 : 0) - night) * d * 3.2; if (night < .002) night = 0;
   } while (left > 0);
   zip(at.x - was, dt);
 
