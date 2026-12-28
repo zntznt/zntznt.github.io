@@ -60,7 +60,7 @@ out vec4 o;
 #if defined ALL || defined M0 || defined M1 || defined M2 || defined M3 || defined M4 || defined M5 || defined M6 || defined M7 || defined M8 || defined M11 || defined M23
 #define GRATED
 #endif
-#if defined ALL || defined M0 || defined M1 || defined M2 || defined M3 || defined M4 || defined M5 || defined M6 || defined M7 || defined M8 || defined M11 || defined M23 || defined M9 || defined M10 || defined M12 || defined M14 || defined M17 || defined M18
+#if defined ALL || defined M0 || defined M1 || defined M2 || defined M3 || defined M4 || defined M5 || defined M6 || defined M7 || defined M8 || defined M11 || defined M23 || defined M9 || defined M12 || defined M14 || defined M17 || defined M18
 #define PLAIN
 #endif
 vec3 glow_ = vec3(0.);              // light of its own
@@ -219,20 +219,20 @@ vec3 foiled(int k, vec2 p, float s, vec3 v, vec3 a, vec3 b, int sheet, int pic, 
     return c * (.75 + .5 * ring) + .07 + .8 * sheen(ha - vec3(n, 0.), 34.) + .22 * room(shine + n * 2.) + .22 * smoothstep(.47, .5, ring);
   }
 #endif
-#if defined ALL || defined M14 || defined M10
-  if (k == 14 || k == 10) {                              // hologram: the words again, further and further in
-    vec3 c = vec3(.05); float n = k == 14 ? 7. : 5.;
+#if defined ALL || defined M14
+  if (k == 14) {                              // hologram: the words again, further and further in
+    vec3 c = vec3(.05); float n = 7.;
     for (float i = n; i > 0.; i--) {
-      vec2 w = g - vec2(look.x, k == 14 ? 0. : look.y * .25) * (i + .6) * .11 + vec2(0., .006 * i);
+      vec2 w = g - vec2(look.x, 0.) * (i + .6) * .11 + vec2(0., .006 * i);
       float d = depth_(sheet, pic, w), on = smoothstep(.008, .001, d), line = smoothstep(.007, .002, abs(d - .007));
-      vec3 hue = k == 14 ? spectrum(560. + look.y * 330. - i * 16. + g.y * 70.) : vec3(.75, .85, 1.);     // nod it and the whole thing changes colour
-      c = mix(c, c * .55 + hue * (k == 14 ? .07 + .50 * line : .015 + .30 * line) * (.35 + .65 * i / n), max(on, line * .8));
+      vec3 hue = spectrum(560. + look.y * 330. - i * 16. + g.y * 70.);     // nod it and the whole thing changes colour
+      c = mix(c, c * .55 + hue * (.07 + .50 * line) * (.35 + .65 * i / n), max(on, line * .8));
     }
-    if (k == 14) for (float i = 1.; i < 4.; i++) {         // rings hanging behind them, going round as you nod
+    for (float i = 1.; i < 4.; i++) {         // rings hanging behind them, going round as you nod
       vec2 q = (g - vec2(look.x, 0.) * (.45 + i * .3)) - vec2(.35, -.05) * half_; float R = .16 * i + .06, d = abs(length(q) - R);
       c += spectrum(470. + 45. * i + look.y * 330. + g.y * 70.) * .55 * (smoothstep(.007, .0, d) + .25 * smoothstep(.07, .0, d) * step(.5, fract(atan(q.y, q.x) * 9.55 + i * .5)));
     }
-    return k == 14 ? c * 1.2 + .06 * sheen(ha, 5.) : c * .9 + .16 * sheen(ha, 3.) + (grating(v + a, .9 + g.x, 1500.) * .20 + .05) * (.6 + .4 * sin(g.y * 260.));
+    return c * 1.2 + .06 * sheen(ha, 5.);
   }
 #endif
   if (k == 17) return vec3(.02) + .9 * sheen(ha, 90.) + .30 * smoothstep(.02, .0, abs(shine.y + .3 * shine.x - .2) - .06) + grating(v + a, 1.2, 1500.) * .05;      // clear
@@ -487,6 +487,40 @@ vec3 plate(int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float sd, float 
   float rim = box(g, half_, .075); c *= 1. - .35 * smoothstep(-.030, -.012, rim) * smoothstep(-.002, -.010, rim); return c;
 }
 #endif
+#if defined ALL || defined M10
+/* ---------- ghost ----------
+   the ghost rares, as a pressed hologram. grooves far too fine to see send each colour of the lamp off its own way, by the grating rule:
+     eye + lamp = colour x grooves per length
+   run backwards, that says which way into the recorded scene you're looking, once for every colour. the scene was recorded through a round window,
+   30 degrees across. miss it with every colour and there's bare metal. catch it with all of them and they add up to silver. with some, a tint.
+   the maker's light stood where L0 is, so it's 1200 grooves a millimetre. depths are in cards: .13 is 5 mm */
+const float SHOT = 550., WINDOW = .268, GROOVE = .53;      // the colour it was laid out for, tan 15 degrees, how deep the grooves go in radians
+float scene_(int sheet, int pic, vec2 g, vec2 to, float face, float d) {      // the word, solid, stood in front of a wall
+  if (d < 0.) return face;
+  to *= mix(1., .4, step(half_.y - .385, g.y));      // the small letters stand closer to theirs
+  float side = min(depth_(sheet, pic, g - to * .022), min(depth_(sheet, pic, g - to * .044), depth_(sheet, pic, g - to * .066))); if (side < 0.) return .30;
+  vec2 w = g - to * .13; return .05 + .26 * mix(1., smoothstep(-.02, .06, depth_(sheet, pic, w + vec2(-.05, .06) * mix(1., .4, step(half_.y - .385, g.y)))), max(step(half_.y - .385, g.y), smoothstep(half_.y - .40, half_.y - .52, g.y))) * (.75 + .35 * w.y);
+}
+vec3 ghost_(int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float sd, float light, vec3 v, vec3 a, vec3 b) {
+  vec3 ha = normalize(v + a), hb = normalize(v + b);
+  const vec3 ALU = vec3(.912, .914, .920);
+    float d = depth_(sheet, pic, g); vec2 E = vec2(.008, 0.), up = vec2(depth_(sheet, pic, g + E) - depth_(sheet, pic, g - E), depth_(sheet, pic, g + E.yx) - depth_(sheet, pic, g - E.yx)) / (2. * E.x);
+    float face = clamp(.74 + .34 * dot(up, vec2(-.55, .83)) * smoothstep(-.030, -.002, d), 0., 1.);
+    vec3 pic_ = vec3(0.), all_ = vec3(1e-4); const vec3 L0 = vec3(0., 2.77, 3.15); vec2 r0 = normalize(L0 - vec3(g, 0.)).xy;
+    for (float i = 0.; i < 12. + min(time, 0.); i++) {
+      float nm = 424. + 20. * i; vec3 hue = spectrum(nm); all_ += hue;
+      for (int l = 0; l < 2 + int(min(time, 0.)); l++) {                      // two lamps. the grooves are even, so they throw one picture up and its twin down
+        vec2 s = v.xy + (l == 0 ? a.xy : b.xy), u = s * sign(s.y) * SHOT / nm - r0; float uu = dot(u, u); if (uu > .8) continue;
+        vec2 to = u / sqrt(1. - uu); float open_ = smoothstep(WINDOW + .035, WINDOW - .035, length(g / D + to)); if (open_ < .002) continue;      // a lamp isn't a point, so the edge is soft
+        pic_ += hue * open_ * (l == 0 ? 1. : .4) * scene_(sheet, pic, g, to, face, d);
+      }
+    }
+    float grooves = GROOVE * GROOVE, seen_ = scene_(sheet, pic, g, vec2(0.), face, d);
+    vec3 mirror = (.22 * room(-v.xy * .8) + 2.4 * sheen(ha, 42.) + .7 * sheen(hb, 60.)) * vec3(1. - .5 * grooves * seen_);      // what the grooves take, the mirror loses
+    vec3 win = ALU * (.20 * (.80 + .28 * a.z) + mirror + pic_ / all_ * a.z * grooves * .25 / (WINDOW * WINDOW));      // squeezed into a 30 degree window, a little light is as bright as paper
+    return win;
+}
+#endif
 /* the ones that aren't foil. G and K are the two colours, k is where the letters are */
 /* one chip of shell. it's clear layers a few hundred nanometres thick, and the colour is only how thick.
    none of them lie quite flat, so they light up one at a time */
@@ -652,6 +686,9 @@ vec3 stuff(int fin, int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float d
 #endif
 #if defined ALL || defined M39
   if (fin == 39) return pressed(sheet, g, G, sd, light, v, a);
+#endif
+#if defined ALL || defined M10
+  if (fin == 10) return ghost_(sheet, pic, g, G, K, k, sd, light, v, a, b);
 #endif
 #if defined ALL || defined M16
   if (fin == 16) return plate(sheet, pic, g, G, K, k, sd, light, v, a, b);
@@ -1030,15 +1067,13 @@ vec3 picture(int sheet, int pic, vec2 g, vec2 deep, vec2 look, vec3 v, vec3 a, v
   float k = inks(sheet, uv, .2)[pic], d = inks(sheet, sh, 1.7)[pic];
   float e = inks(sheet, uv + vec2(-.0022, .003), .2)[pic] - inks(sheet, uv - vec2(-.0022, .003), .2)[pic];   // stamped edges
 
-  if (fin > 18 && fin != 23 || fin == 15 || fin == 16) return stuff(fin, sheet, pic, g, G, K, k, d, sd, v, a, b, light);
+  if (fin > 18 && fin != 23 || fin == 10 || fin == 15 || fin == 16) return stuff(fin, sheet, pic, g, G, K, k, d, sd, v, a, b, light);
 #ifndef PLAIN
   return vec3(0.);
 #else
   vec3 f = foiled(fin, deep, sd, v, a, b, sheet, pic, g);
   float haze = fin < 9 || fin == 11  ? .30 * sheen(normalize(v + a), 9.).x : 0.;      // black should stay black
   vec3 dark = G * 1.5 + max(f - .09 - haze, 0.) * vec3(.78, .72, .95), pale = G * (.52 + .62 * f) + max(f - .36, 0.) * vec3(.26, .32, .48);
-  if (fin == 10 && light > .5) pale = vec3(.40, .45, .53) + f * .75;                 // a ghost has no colour
-  if (fin == 10) K = light > .5 ? vec3(.10, .13, .20) : vec3(.62, .70, .80);
   if (fin < 9 || fin == 11 ) {               // aluminium, with see-through ink over it. so navy is blue metal, and amber's gold
     vec3 dye = G / max(G.r, max(G.g, G.b)); dye = mix(vec3(.72, .80, 1.), dye, light > .5 ? .94 : .74) * mix(.62, 1.25, light);
     dark = pale = dye * mirror_ + max(f - .10 - .35 * sheen(normalize(v + a), 9.).x, 0.) * mix(vec3(1.05), dye, .22) + .34 * mirror_ * mirror_ * mirror_; pale = mix(pale, dye * .50, .62 * smoothstep(.60, .26, half_.y - g.y) * light); dark = pale *= 1. - .45 * smoothstep(.62, .24, half_.y - g.y) * (1. - light);
@@ -1289,8 +1324,8 @@ vec4 face(int sheet, vec2 p, vec3 v, vec3 a, vec3 b, float aa) {
   vec4 rf = pattern(5, g * 1.4, 0.);
   vec3 bare = (.20 + .5 * sheen(normalize(v + a), 14.) + grating(v + a, rf.x, rf.y) * .9 + grating(v + b, rf.x + .8, rf.y) * .6) * vec3(.95, 1., 1.05);
   int fin = foil[sheet * 2]; bool dull = fin == 15 || fin > 37 || fin == 19 || fin == 20 || fin == 22 || fin == 24 || fin == 26 || fin == 30 || fin == 31 || fin == 32 || fin == 35 || fin == 36;
-  bool gilt = fin == 29 && ground[sheet * 2].r > .8 && ground[sheet * 2].g > .4;
-  if (fin != 16 && fin < 38 && !gilt) c = mix(c, dull ? STOCK * (.4 + .6 * a.z) : bare, rim);      // a plate goes all the way out, and so does the gold
+  bool gilt = fin == 10 || fin == 29 && ground[sheet * 2].r > .8 && ground[sheet * 2].g > .4;
+  if (fin != 16 && fin < 38 && !gilt) c = mix(c, dull ? STOCK * (.4 + .6 * a.z) : bare, rim);      // a plate goes all the way out, and so does the gold, and a ghost
 #if defined ALL || defined M35 || defined M36
   if ((fin == 35 || fin == 36) && rim > 0.) c = mix(c, hem(g, print_[sheet * 2], 2. * zoom / res.y, v, a, b), rim);
 #endif
@@ -1459,7 +1494,7 @@ function draw() {                             // and not two kinds of GAMES in a
 const NAMES = ['GALAXY', 'CRACKED ICE', 'DISC', 'PIXEL', 'SEAL', 'REFRACTOR', 'GLITTER', 'SURGE', 'SECRET', 'RELIEF', 'GHOST', 'STARLIGHT',
   'PRISM', '', 'HOLOGRAM', 'OIL', 'METAL', 'CLEAR', 'LENTICULAR', 'PUFFY', 'FUZZY', 'LIQUID CRYSTAL', 'ROAD SIGN', 'SCRATCH',
   'WATER', 'GLOW', 'DECODER', 'TEXTURED', 'MOTION', 'GOLD LEAF', 'SHIFTING INK', 'MAGNETIC', 'POLARIZED', 'MOTHER OF PEARL', 'CLOISONNÉ', 'EMBROIDERED', 'SEQUINS', 'SHAKER', 'LABEL TAPE', 'BLIND EMBOSSED'];
-const OIL = 15, METAL = 16, LENS = 18, PUFFY = 19, FUZZY = 20, WARM = 21, SIGN = 22, SCRATCH = 23, WATER = 24, GLOW = 25, DECODER = 26, LEAF = 29, MAGNET = 31, STRAIN = 32, ENAMEL = 34, THREAD = 35, FLIP = 36, SHAKER = 37, TAPE = 38, BLIND = 39, UNDER_LENS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 11];
+const GHOST = 10, OIL = 15, METAL = 16, LENS = 18, PUFFY = 19, FUZZY = 20, WARM = 21, SIGN = 22, SCRATCH = 23, WATER = 24, GLOW = 25, DECODER = 26, LEAF = 29, MAGNET = 31, STRAIN = 32, ENAMEL = 34, THREAD = 35, FLIP = 36, SHAKER = 37, TAPE = 38, BLIND = 39, UNDER_LENS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 11];
 const FOILS = NAMES.map((_, i) => i).filter(i => NAMES[i]), ALIKE = [[15, 21], [9, 19], [1, 6], [3, 11], [9, 16], [10, 14], [5, 7], [0, 6], [23, 26], [15, 24], [9, 27], [18, 28], [16, 29], [9, 29], [26, 31], [20, 31], [29, 33], [15, 33], [33, 34], [20, 35], [35, 36], [20, 36], [19, 37], [6, 37]];
 const newFoil = () => {                       // nor two that look alike
   const last = seen.foils.slice(-2);
@@ -1492,7 +1527,7 @@ function sheet_(f = newFoil()) {
   const [y, z] = seen.ways.slice(-2);
   let way; do way = deal(WAYS); while ((y === z && way === z) || (way === z && way[0] < 20) || ((f === 15 || f === 21) && way[1][1] > .02));    // oil only shows on something dark
   seen.ways.push(way); if (seen.ways.length > 9) seen.ways.shift();
-  const slip = !lens && f < 17 && ![OIL, METAL].includes(f) && fine++ > 4 && Math.random() < .13 ? 1 + (Math.random() * 2 | 0) : 0;
+  const slip = !lens && f < 17 && ![GHOST, OIL, METAL].includes(f) && fine++ > 4 && Math.random() < .13 ? 1 + (Math.random() * 2 | 0) : 0;
   let by = way; if (slip) fine = 0;
   if (slip === 1) { two[1] = next(UNDER_LENS, [f], 1); while (by === way) by = deal(WAYS); }         // its neighbour on the sheet
   const [, paper, back, metal = 0] = deal(PAPERS);
@@ -1597,7 +1632,7 @@ function press(n) {
   const w = 384, h = Math.round(w * sheet.height / sheet.width); rough.width = w; rough.height = h;
   const c = rough.getContext('2d', { willReadFrequently: true }); c.drawImage(sheet, 0, 0, w, h);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-  const f = sheets[n].foil[0], px = c.getImageData(0, 0, w, h).data.fill(0, 0, f === STRAIN ? Math.round(Math.min(w, h) * .27) * w * 4 : 0), far = distances(px, w, h, [OIL, METAL, TAPE, BLIND, PUFFY, MAGNET, STRAIN, ENAMEL, THREAD, SHAKER].includes(f));
+  const f = sheets[n].foil[0], px = c.getImageData(0, 0, w, h).data.fill(0, 0, f === STRAIN ? Math.round(Math.min(w, h) * .27) * w * 4 : 0), far = distances(px, w, h, [GHOST, OIL, METAL, TAPE, BLIND, PUFFY, MAGNET, STRAIN, ENAMEL, THREAD, SHAKER].includes(f));
   if (f === STRAIN) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.FLOAT, stress(px, far, w, h));
   else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, w, h, 0, gl.RG, gl.FLOAT, far);
   if (f === OIL) sheets[n].pool = pool(far, w, h);
