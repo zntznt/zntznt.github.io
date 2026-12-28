@@ -97,6 +97,14 @@ vec3 shard(vec2 p) {
   return vec3(id, b - a);
 }
 /* the foils. returns groove angle, groove gap, brightness, sparkle */
+#if defined ALL || defined M4 || defined M23
+float seal_(vec2 p) {                                    // how far to the nearest ※
+  vec2 q = p * 5.; q.x += .5 * mod(floor(q.y), 2.); q = fract(q) - .5;
+  vec2 e = rot(.7854) * q; float m = min(max(abs(e.x) - .035, abs(e.y) - .34), max(abs(e.y) - .035, abs(e.x) - .34));
+  vec2 w = abs(q); m = min(m, length((w.x > w.y ? w : w.yx) - vec2(.27, 0.)) - .055);
+  return m;
+}
+#endif
 vec4 pattern(int k, vec2 p, float s) {
   p += s * 31.;
 #if defined ALL || defined M0
@@ -118,9 +126,7 @@ vec4 pattern(int k, vec2 p, float s) {
 #endif
 #if defined ALL || defined M4 || defined M23
   if (k == 4) {                                          // ※ over and over, like a seal
-    vec2 q = p * 5.; q.x += .5 * mod(floor(q.y), 2.); q = fract(q) - .5;
-    vec2 e = rot(.7854) * q; float m = min(max(abs(e.x) - .035, abs(e.y) - .34), max(abs(e.y) - .035, abs(e.x) - .34));
-    vec2 w = abs(q); m = min(m, length((w.x > w.y ? w : w.yx) - vec2(.27, 0.)) - .055);
+    float m = seal_(p);
     float in_ = smoothstep(.012, -.012, m);
     return vec4(mix(.35, 1.75, in_), mix(1450., 1750., in_), mix(.55, 1.25, in_), 0.);
   }
@@ -165,6 +171,7 @@ vec4 felt(int sheet, vec2 g) { return sheet == 0 ? textureLod(feel, g / half_ * 
 /* which finishes stamp the letters in foil too: 1 rainbow, 2 mirror */
 int stamp(int k) { return k == 1 || k == 9 || k == 12 ? 2 : k == 5 || k == 8 || k == 11 || k == 7 ? 1 : 0; }
 
+vec2 press_;                            // which way the foil's been bent
 float mirror_;                          // how much of the room the bare metal is showing you
 #if defined ALL || defined M3
 /* ---------- pixel ----------
@@ -260,12 +267,22 @@ vec3 foiled(int k, vec2 p, float s, vec3 v, vec3 a, vec3 b, int sheet, int pic, 
   }
 #endif
 #if defined ALL || defined M0 || defined M2 || defined M4 || defined M7 || defined M8 || defined M11 || defined M23
-  else f = pattern(k, p, s);
+  else f = pattern(k, k == 4 ? g : p, s);
 #endif
-  vec2 lean = vec2(cos(f.x), sin(f.x)) * (k == 6 ? .10 + .34 * (f.w - 1.) : 0.);      // loose flakes lie at their own angle. printed film is flat, whatever's on it
+  press_ = vec2(0.);
+#if defined ALL || defined M4
+  if (k == 4) {                                          // pressed in with a die, so the marks have shoulders, and the foil's pulled down round them
+    vec2 E = vec2(.0022, 0.); float m = seal_(g), wide = max(.024, 10. * zoom / res.y * 1.3), foot = (m - .058) / .024;
+    vec2 up = vec2(seal_(g + E) - seal_(g - E), seal_(g + E.yx) - seal_(g - E.yx)) / (E.x * 10.);
+    press_ = up * (.80 * exp(-m * m / (wide * wide)) + .11 * smoothstep(.13, .03, m) * step(.0, m));
+    vec2 z = g * 5. + s * 9., P = vec2(.16, 0.); press_ += vec2(fbm(z + P) - fbm(z - P), fbm(z + P.yx) - fbm(z - P.yx)) * .22;
+    gap_ = .55 * exp(-foot * foot);
+  }
+#endif
+  vec2 lean = press_ + vec2(cos(f.x), sin(f.x)) * (k == 6 ? .10 + .34 * (f.w - 1.) : 0.);      // loose flakes lie at their own angle. printed film is flat, whatever's on it
   vec2 m_ = shine * 1.25 + vec2(.10, .34) * g + lean + .07 * vec2(sin(g.y * 3.1 + s * 9.), cos(g.x * 2.3 + s * 5.));      // and no sheet is ever quite flat
   mirror_ = room(m_); mirror_ = .035 + .20 * mirror_ + .42 * mirror_ * mirror_ * mirror_ + .60 * sheen(ha - vec3(lean, 0.), 16.).x + .22 * sheen(hb - vec3(lean, 0.), 16.).x; mirror_ *= (1. - .80 * gap_) * (1. - .16 * min(f.z, 1.));      // what the grooves bend away, the mirror doesn't get back
-  vec3 c = grating(v + a, f.x, f.y) * 1.15 + grating(v + b, f.x, f.y) * .7;
+  vec3 c = grating(v + a - vec3(press_ * 1.5, 0.), f.x, f.y) * 1.15 + grating(v + b - vec3(press_ * 1.5, 0.), f.x, f.y) * .7;
 #if defined ALL || defined M3
   if (k == 3) { mirror_ *= .62; return crowd(sheet, pic, g, s, v, a, b) + .10 + .35 * sheen(normalize(v + a), 9.); }
 #endif
@@ -1005,6 +1022,9 @@ vec3 picture(int sheet, int pic, vec2 g, vec2 deep, vec2 look, vec3 v, vec3 a, v
   c = mix(c, fin == 6 && fine(g) < .5 ? K * (.34 + 1.5 * mirror_) + mirror_ * mirror_ * .5 * (.3 + K) + max(f - .5, 0.) * .16 : lettering(fin, K, g, v, a, b, vec2(e)), k);
 #if defined ALL || defined M3
   if (fin == 3 && k > 0. && fine(g) < .5) { vec2 n; vec4 q = dotted(g, n); float j = h1(n + sd * 53.) - .5; vec2 at_ = (n + .5) * DOT; c = mix(c, K * (.50 + .7 * mirror_) + lit(v, a, b, .9 + at_.x * 1.1 + at_.y * .7 + j * .34, 1450. + 160. * j, q.xy, 9.) * q.z * 1.5 * mix(vec3(1.), K / max(K.r, max(K.g, K.b)), .55), k); }
+#endif
+#if defined ALL || defined M4
+  if (fin == 4) c += k * (K * 1.3 * dot(press_, a.xy) + (.05 + .22 * K) * sheen(normalize(v + a) - vec3(press_, 0.), 40.));      // it goes through the ink as well
 #endif
 #if defined ALL || defined M7
   if (fin == 7) c += foiled(7, g, sd, v, a, b, sheet, pic, g) * .14;
