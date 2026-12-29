@@ -92,17 +92,19 @@ def pack(T):
     b64=lambda b:base64.b64encode(bytes(b)).decode(); first={}; rest={}; own={n for v in OF.values() for n in v}
     for t in T:
         on=sum(b for c,b in ON.items() if c in t['cards']); n=t['n']; o=OLD.get(str(n)); p=t.get('cut')
-        if not on: continue
+        more=(32 if 'SMALL STICKER' in t['cards'] and (o==1 or p) else 0)+(64 if 'STAMP' in t['cards'] else 0)+(128 if 'ROUND STAMP' in t['cards'] else 0)      # and the little things that go on top
+        if not on|more: continue
         if o==1: p=None; how=1                              # already came out clean
         elif p: w=set(p['who']); how=b64(sum((k+j in w)<<j for j in range(8)) for k in range(0,1024,8))
         else: how=0                                         # whoever it is won't come off, so everything behind them comes too
         if on&1 and o is None: on+=15
+        on+=more
         d=p['d'] if p else t['d']; v=[''.join('%02x%02x%02x'%k for k in t['c']),b64(sum(d[k+j]<<(j*2) for j in range(4)) for k in range(0,1024,4)),int(p['top']<=6 if p and o is None else 'top' in t['plain']),int(t['kind'] in('animal','thing')),how,on]
         (first if o is not None or n in own or not how else rest)[n]=v
-    line=lambda P:',\n'.join('"%d":%s'%(n,json.dumps(v,separators=(',',':'))) for n,v in P.items()); names=sorted(rest); random.Random(7).shuffle(names); N=-(-len(names)//100); F=HERE+'../files/'; os.makedirs(F+'pictures',exist_ok=True)
+    line=lambda P:',\n'.join('"%d":%s'%(n,json.dumps(v,separators=(',',':'))) for n,v in P.items()); names=sorted(rest); random.Random(7).shuffle(names); N=-(-len(names)//100); F=os.path.dirname(OUTFILE)+'/'; os.makedirs(F+'pictures',exist_ok=True)
     for i in range(N): open(F+'pictures/%d.js'%i,'w').write('/* more of files/pictures.js. DUALITY.html gets one of these at a time */\nObject.assign(pictures, {'+line({n:rest[n] for n in names[i::N]})+'});\n')
     known={w:[n for n in v if n in first] for w,v in OF.items()}; J=lambda x:json.dumps(x,ensure_ascii=False,separators=(',',':'))
-    open(OUTFILE,'w').write('/* exported pictures, packs, pictured, faceless */  /* consumed by DUALITY.html. pictures/map.py makes this, change it there. for each one: the colours, the squares, does the top run out plain, is it nobody, where to cut (1: round the outside), and which stickers: 1 cloth 2 grained foil 4 decoder 8 scratch-off 16 cloth, cut out */\nvar pictures = {'+line(first)+'};\nvar packs = %d;\nvar pictured = '%N+J({w:v for w,v in known.items() if v})+';\nvar faceless = '+J(NAMES)+';\n')
+    open(OUTFILE,'w').write('/* exported pictures, packs, pictured, faceless */  /* consumed by DUALITY.html. pictures/map.py makes this, change it there. for each one: the colours, the squares, does the top run out plain, is it nobody, where to cut (1: round the outside), and which stickers: 1 cloth 2 grained foil 4 decoder 8 scratch-off 16 cloth, cut out 32 a little one 64 a stamp 128 a round stamp */\nvar pictures = {'+line(first)+'};\nvar packs = %d;\nvar pictured = '%N+J({w:v for w,v in known.items() if v})+';\nvar faceless = '+J(NAMES)+';\n')
     print(len(first),'to start with,',len(rest),'more in',N,'packs')
 NAMES=['AIDA MAKOTO','ZDZISLAW BEKSINSKI','FRANK ZAPPA','DAVE CHAPPELLE','OSAMU DAZAI','INGMAR BERGMAN','MY WIFE','PEOPLE AND THEIR STORIES','THE KIT-CAT CLOCK']      # these don't get somebody else's face
 OUTFILE=os.environ.get('OUTFILE',HERE+'../files/pictures.js')
