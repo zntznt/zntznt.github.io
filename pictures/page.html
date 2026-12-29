@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Which picture goes on what</title>
+<style>
+:root{color-scheme:dark}body{margin:0;background:#17181d;color:#e8e6e0;font:16px/1.4 system-ui,sans-serif}
+header{position:sticky;top:0;background:#17181d;padding:14px 18px;border-bottom:1px solid #34363f;z-index:1}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}button{font:inherit;font-size:14px;color:inherit;background:#26282f;border:1px solid #3c3f49;border-radius:6px;padding:5px 9px;cursor:pointer}
+header button[aria-pressed=true]{background:#f0b429;color:#17181d;border-color:#f0b429}button i{opacity:.6;font-style:normal;margin-left:4px}button:focus-visible{outline:2px solid #7cc4ff;outline-offset:2px}
+#say{min-height:1.4em}main{display:grid;grid-template-columns:repeat(auto-fill,64px);gap:6px;padding:18px}
+main button{width:64px;height:64px;padding:0;border:0;border-radius:3px;background:url(all.png) 0 0/3072px 3072px;image-rendering:pixelated}main button[aria-pressed=true],main button:focus-visible{outline:3px solid #f0b429}
+</style><header><div class="row" id="cards"></div><div class="row" id="kinds"></div><div id="say"></div></header><main></main>
+<script>/*DATA*/
+const $=q=>document.querySelector(q), by={card:null,kind:null}, KIND={character:'Characters',animal:'Animals',thing:'Things and places',out:'Left out: real people',logo:'Left out: logos'};
+const cards=[...new Set(T.flatMap(t=>t[2]))], fits=(t,c=by.card,k=by.kind)=>(!c||(c==='WORDS'?t[3].length:t[2].includes(c)))&&(!k||t[1]===k);
+function bar(el,list,key,name){el.replaceChildren(...list.map(x=>{const b=document.createElement('button');b.append(name(x));const n=document.createElement('i');n.textContent=T.filter(t=>key==='card'?fits(t,x):fits(t,by.card,x)).length;b.append(n);b.setAttribute('aria-pressed',by[key]===x);b.onclick=()=>{by[key]=by[key]===x?null:x;draw()};return b}))}
+const nice=c=>c==='WORDS'?'Matches one of your words':c[0].toUpperCase()+c.slice(1).toLowerCase()+(LIVE.includes(c)?' (live)':'');
+function draw(){bar($('#cards'),[...cards,'WORDS'],'card',nice);bar($('#kinds'),Object.keys(KIND),'kind',k=>KIND[k]);const L=T.filter(t=>fits(t));$('#say').textContent=L.length+' pictures';
+$('main').replaceChildren(...L.map(t=>{const b=document.createElement('button'),i=t[0]-1;b.style.backgroundPosition=-(i%48)*64+'px '+-(i/48|0)*64+'px';b.setAttribute('aria-label','picture '+t[0]);b.onclick=()=>{$('main [aria-pressed=true]')?.setAttribute('aria-pressed',false);b.setAttribute('aria-pressed',true);$('#say').textContent='Number '+t[0]+'. '+(t[2].length?'Suits: '+t[2].map(c=>nice(c)).join(', '):'Nowhere yet')+'.'+(t[3].length?' Goes with '+t[3].join(', ')+'.':'')+(t[4]?' Flips to number '+t[4]+'.':'')};return b}))}
+draw();</script>
