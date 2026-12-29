@@ -87,7 +87,7 @@ vec3 grating(vec3 h, float a, float gap) {
   vec3 c = spectrum(u * gap) + .6 * spectrum(u * gap / 2.) + .35 * spectrum(u * gap / 3.);
   return c * exp(-off * off * 7.);
 }
-#if defined ALL || defined M7 || defined M8 || defined M11
+#if defined ALL || defined M7 || defined M8 || defined M11 || defined M12
 /* a wavelength as an eye sees it. the 1931 curves, in the fit by wyman, sloan and shirley */
 float lobe_(float l, float m, float a, float b) { l = (l - m) / (l < m ? a : b); return exp(-.5 * l * l); }
 vec3 seen_(float l) {
@@ -236,15 +236,6 @@ vec3 foiled(int k, vec2 p, float s, vec3 v, vec3 a, vec3 b, int sheet, int pic, 
       c = vec3(room(shine + n * 1.3)) * .50 + .06 + .45 * sheen(ha - vec3(n, 0.), 16.) + grating(v + a - vec3(n, 0.) * 1.2, 1.57 + n.x * 2., 1500.) * .55;
     }
     return max(c, 0.);
-  }
-#endif
-#if defined ALL || defined M12
-  if (k == 12) {                                         // prism: a sheet of little pyramids, each with four faces
-    vec2 q = (s > .5 ? rot(.7854) * p : p) * 6.5, f = fract(q) - .5; bool side = abs(f.x) > abs(f.y);
-    vec2 n = (side ? vec2(sign(f.x), 0.) : vec2(0., sign(f.y))) * .30; if (s > .5) n = rot(-.7854) * n;
-    float ring = max(abs(f.x), abs(f.y));
-    vec3 c = grating(v + a - vec3(n, 0.) * 1.5, side ? .1 : 1.47, 1550. + 380. * ring) * 1.2 + grating(v + b - vec3(n, 0.) * 1.5, side ? 1.3 : .3, 1700.) * .8;
-    return c * (.75 + .5 * ring) + .07 + .8 * sheen(ha - vec3(n, 0.), 34.) + .22 * room(shine + n * 2.) + .22 * smoothstep(.47, .5, ring);
   }
 #endif
 #if defined ALL || defined M14
@@ -1177,6 +1168,53 @@ vec3 scene_(int sheet, int pic, vec2 g, vec3 G, vec3 K, float sd, vec3 a) {
   return c * (.40 + .72 * a.z);
 }
 #endif
+#if defined ALL || defined M12
+/* ---------- prism ----------
+   the shiny stickers that came with japanese chocolate in the eighties. imported film, silkscreened straight on to the bare foil with thick flat inks.
+   every fan is a little disc of circular grooves, like a cd, and they overlap like roof tiles. a groove only lights if the lamp's square across it, so each disc gets a bow tie through its middle */
+/* the fans are older than holograms. a machine cut them line by line like a record, 500 to the millimetre, with a pointed tool. so the grooves are little vees, 95 nanometres deep.
+   how much a vee sends into each rainbow is exact: a^2 sinc^2((a - m pi) / 2) / (a + m pi)^2 */
+float vee_(float d, float m) { float x = max(abs(d - m * 3.14159) * .5, 1e-3), y = sin(x) / x * d / (d + m * 3.14159); return y * y; }
+/* the whole room, not only the lamps: a big window, a small lamp, and all the dim stuff */
+float sky_(vec2 l, vec2 la, vec2 lb) {
+  if (dot(l, l) > 1.) return 0.; vec2 p = abs(rot(.35) * (l - la)) - vec2(.31, .21), q = abs(l - lb) - .065;
+  return .34 * room(l * 1.25) * exp(-3. * dot(l, l)) + 40. * smoothstep(.018, -.018, max(p.x, p.y)) + 24. * smoothstep(.018, -.018, max(q.x, q.y));
+}
+/* for every colour, look along the groove's plane at the bits of the room it'd bend your way. three rainbows on each side, and the plain mirror in the middle. nothing's added and nothing's lost */
+vec3 split_(vec2 eye, vec2 la, vec2 lb, float ang, float gap, float deep_n, float on) {
+  vec2 g = vec2(cos(ang), sin(ang)) / gap; vec3 c = vec3(0.), all_ = vec3(0.); float flat_ = sky_(-eye, la, lb);
+  for (float i = 0.; i < 10. + min(time, 0.); i++) {
+    float l = 408. + 31. * i, d = 18.85 * deep_n / l, q = flat_ * vee_(d, 0.); vec3 h = seen_(l); all_ += h;
+    for (float m = 1.; m < 4.; m++) q += vee_(d, m) * (sky_(g * l * m - eye, la, lb) + sky_(-g * l * m - eye, la, lb));
+    c += h * mix(flat_, q, on);
+  }
+  return c / all_;
+}
+vec3 prism_(int sheet, int pic, vec2 g, vec2 p, vec3 G, vec3 K, float k, float e, float sd, vec3 v, vec3 a, vec3 b) {
+  int kind_ = int(sd * 8.); float z = fract(sd * 8.), ang, gap = 960., on = 1., deep_n = 45.; vec2 h = h2(vec2(floor(sd * 9973.), 7.));
+  p += h; if (h1(h + 2.) < .22 && g.x > (h.x - .5) * 1.7) p += vec2(.071, .043);      // the film came in short lengths, and now and then you got the join
+  if (kind_ < 4) {                                       // fans, 6.5 mm across. they open upwards, unless somebody loaded the sheet upside down
+    float up = z < .12 ? 1. : -1.; vec2 q = vec2(p.x, p.y * up) / .1675, c = vec2(0.); float top = floor((q.y + .525) * 2.);
+    for (float i = 0.; i < 4. + min(time, 0.); i++) { float y = top - i, o = .5 * mod(y, 2.); c = q - vec2(floor(q.x - o + .5) + o, y * .5); if (dot(c, c) < .2756) break; }
+    ang = atan(c.y * up, c.x); gap = 2000.; deep_n = 95.;
+  } else if (kind_ < 6) {                                // rows of little rings, each turned a touch more than the last. so the light runs along them
+    bool tall = z < .15; vec2 q = (tall ? vec2(p.y, -p.x) : p) / vec2(.0142, .0502); float row = floor(q.y), n = floor(q.x), f = fract(q.x) - .5, y = (fract(q.y) - .5) * .0502;
+    float l = min(length(vec2(f * .0142, y)), length(vec2((abs(f) - 1.) * .0142, y))), t = fract(n / 27. + h1(vec2(row, 3.)) + .05 * h1(vec2(row, n)));
+    ang = 1.2 + 1.9 * t + (tall ? 1.5708 : 0.); gap = 820. + 330. * t; on = smoothstep(.0118, .0104, l) * mix(.55, 1., smoothstep(.0035, .0065, l));
+  } else {                                               // squares, and each one's a disc in sixteen flat steps
+    vec2 q = fract(p / .130) - .5; ang = floor(atan(q.y, q.x) / .3927 + .5) * .3927; gap = 1000.;
+  }
+  vec3 at_ = vec3(g, 0.), far_ = normalize((at_ + v * D) * 2.6 - at_), la_ = normalize(at_ + a * 4.27), lb_ = normalize(at_ + b * 3.71); const vec3 ALU = vec3(.912, .914, .920);
+  vec2 bow = vec2(.03, .07) * g;
+  bow += .030 * vec2(sin(g.y * 3.1 + sd * 9.), cos(g.x * 2.3 + sd * 5.));
+  vec3 c = ALU * (split_(far_.xy + bow, la_.xy, lb_.xy, ang, gap, deep_n, on) + .008);
+  c *= mix(vec3(1.), vec3(1., .93, .70), h.x > .75 ? 1. : .35);      // the film goes yellow as it gets old. some have gone so far that people sell them as gold
+  if (h.y > .7) { vec3 dye = G / max(G.r, max(G.g, G.b)); c *= pow(dye, vec3(.75)) * 1.1; }      // some have a see-through lacquer on. the rest are plain silver
+  float away_ = depth_(sheet, pic, g), key = max(smoothstep(.022, .017, away_), k), lit_ = .42 + .62 * a.z; vec3 gloss = .10 * sheen(normalize(v + a), 60.);
+  c = mix(c, (dot(K, vec3(.21, .72, .07)) > .06 ? vec3(.010, .009, .011) : vec3(.80, .79, .75) * lit_) + gloss, key);      // black round light letters, white round dark ones
+  return mix(c, K * lit_ + gloss, k) - e * .05 * (.3 + K);      // no foil shows through the ink. but it's a hair thick at most, so no shadow
+}
+#endif
 vec3 picture(int sheet, int pic, vec2 g, vec2 deep, vec2 look, vec3 v, vec3 a, vec3 b) {
   int id = sheet * 2 + pic, fin = foil[id]; float sd = seed[id];
   vec3 G = ground[id], K = print_[id];
@@ -1187,6 +1225,9 @@ vec3 picture(int sheet, int pic, vec2 g, vec2 deep, vec2 look, vec3 v, vec3 a, v
   float k = inks(sheet, uv, .2)[pic], d = inks(sheet, sh, 1.7)[pic];
   float e = inks(sheet, uv + vec2(-.0022, .003), .2)[pic] - inks(sheet, uv - vec2(-.0022, .003), .2)[pic];   // stamped edges
 
+#if defined ALL || defined M12
+  if (fin == 12) return prism_(sheet, pic, g, deep, G, K, k, e, sd, v, a, b);
+#endif
   if (fin > 18 && fin != 23 || fin == 10 || fin == 15 || fin == 16) return stuff(fin, sheet, pic, g, G, K, k, d, sd, v, a, b, light);
 #ifndef PLAIN
   return vec3(0.);
@@ -1459,7 +1500,7 @@ vec4 face(int sheet, vec2 p, vec3 v, vec3 a, vec3 b, float aa) {
 #if defined ALL || defined M11
   if (fin == 11 && !ridged) bare = whole_ * 1.1;         // no ink out here, so the edge is the brightest bit
 #endif
-  if (fin != 16 && fin != 18 && fin < 38 && !gilt) c = mix(c, dull ? STOCK * (.4 + .6 * a.z) : bare, rim);      // a plate goes all the way out, and so does the gold, and a ghost
+  if (fin != 12 && fin != 16 && fin != 18 && fin < 38 && !gilt) c = mix(c, dull ? STOCK * (.4 + .6 * a.z) : bare, rim);      // a plate goes all the way out, and so does the gold, and a ghost
 #if defined ALL || defined M35 || defined M36
   if ((fin == 35 || fin == 36) && rim > 0.) c = mix(c, hem(g, print_[sheet * 2], 2. * zoom / res.y, v, a, b), rim);
 #endif
@@ -1753,7 +1794,7 @@ function printBack(n) {
     for (;; px -= .5) { font(px); lines = says.flatMap(fit); if (px < 3 || (lines.length < 4 && lines.every(l => c.measureText(l).width <= wide))) break; }
     lines.forEach((l, i) => c.fillText(l, m + u * 5, h - m - u * 15 - (lines.length - 1 - i) * px * u * 1.5));      // all of it down in the corner you peel from
     c.fillStyle = c.strokeStyle = red; seal(m + u * 17, Math.min(h * .47, h - m - u * 26 - (lines.length - .67) * px * u * 1.5), u * 11);
-    font(3.8); c.fillText(foil[0] === foil[1] || by.length ? NAMES[foil[0]] + (foil[0] === 12 && seed[0] > .5 ? ' 45' : '') : NAMES[LENS], m + u * 5, h - m - u * 6);
+    font(3.8); c.fillText(foil[0] === foil[1] || by.length ? NAMES[foil[0]] + (foil[0] === 12 ? seed[0] < .5 ? ' FAN' : seed[0] < .75 ? ' FLOW' : ' SQUARE' : '') : NAMES[LENS], m + u * 5, h - m - u * 6);
   }
   if (slit && back !== 'card') {              // cut down the middle so it comes off easier
     for (const [o, k] of [[0, 'rgba(0,0,0,.6)'], [.6, 'rgba(0,0,0,.14)']]) { c.strokeStyle = k; c.lineWidth = u * .55; c.beginPath(); for (let x = 0; x <= w; x += u) c.lineTo(x, h * .62 + u * o + Math.sin(x / u / 9) * u * 4); c.stroke(); }
