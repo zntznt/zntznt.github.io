@@ -1347,6 +1347,42 @@ vec3 acrylic_(int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float sd, vec
   return lid_(c, g, dye, far_, la_, lb_, a);
 }
 #endif
+#if defined ALL || defined M42
+/* ---------- grained foil ----------
+   one sheet of mirror. a die presses a fine grain into it, right to the edge, except every other ray and a line round each thing, so the grain's bright from
+   anywhere and the bits it missed only show you the room. thin inks let it through, thick ones don't. and the die never quite lands on the print */
+float cross_(vec2 q) { q = rot(.7854) * q; vec2 w = abs(q); q = abs(rot(-.7854) * q); return min(min(box(w, vec2(.98, .15), .05), box(w.yx, vec2(.98, .15), .05)), min(length(q - vec2(.76, 0.)), length(q - vec2(0., .76))) - .19); }
+float grit_(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1., 0.)), f.x), mix(h1(i + vec2(0., 1.)), h1(i + 1.), f.x), f.y); }
+vec3 grained_(int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float sd, vec3 v, vec3 a, vec3 b) {
+  float px = 2. * zoom / res.y, small = fine(g), d = depth_(sheet, pic, g), gold = step(.35, dot(G, vec3(.21, .72, .07))) * step(G.b, G.r * .8), pale = step(.10, dot(K, vec3(.21, .72, .07)));
+  vec2 off = (vec2(h1(vec2(sd, 3.)), h1(vec2(sd, 8.))) - .5) * .017, die = g + off;      // up to a third of a millimetre out
+  // one big mark, and rays pressed out from behind it: a mirror one, a grained one, all the way round
+  vec2 hub = vec2(mix(.0, .46, h1(vec2(sd, 5.))) * half_.x, .36 * half_.y); mat2 turn_ = rot((h1(vec2(sd, 6.)) - .5) * .8); float R = clamp(depth_(sheet, pic, hub) * .95, .25, .36), m = cross_(turn_ * (g - hub) / R) * R, md = cross_(turn_ * (die - hub) / R) * R;
+  vec2 u = turn_ * (die - hub); float l = length(u), w_ = 6.2832 / 14., t = atan(u.y, u.x) / w_, ray = (abs(fract(t) - .5) - .25) * w_ * l;      // over 0, mirror
+  float rim_ = mix(.024, .0085, small), dd = depth_(sheet, pic, die), band = small > .5 ? 9. : dd - rim_ - .013;
+  // where the die didn't touch: every other ray, and a line round the mark and the big letters
+  float mirrored = smoothstep(-px, px, ray), clear_ = smoothstep(px, -px, md - .030) + 0.; mirrored = mix(mirrored, 0., clear_);      // plain grain close in round the mark, so you can see it
+  float flat_ = max(max(mirrored, smoothstep(px, -px, band) * (1. - mirrored)), smoothstep(px, -px, abs(md - .034) - .005));
+  // the grain: every bump leans its own way, five or so to a millimetre
+  vec2 q = g * 165. + sd * 60., E = vec2(.5, 0.); mat2 z_ = rot(.6); vec2 n = .95 * (vec2(grit_(q), grit_(q + 37.)) - .5) + .75 * (vec2(grit_(z_ * q * 1.7 + 9.), grit_(z_ * q * 1.7 + 31.)) - .5);
+  vec3 ha = normalize(v + a), hb = normalize(v + b); vec2 shine = -v.xy, wave = .07 * vec2(sin(g.y * 3.1 + sd * 9.), cos(g.x * 2.3 + sd * 5.)) + .05 * vec2(sin(g.y * 7.3 - g.x * 2.1 + sd * 30.), sin(g.x * 6.1 + g.y * 3.3 + sd * 17.));
+  float see = clamp(.0060 / px, .35, 1.); vec2 oa = ha.xy - n * .62, ob = hb.xy - n * .62;      // each bump's a little mirror too. some of them have got the lamp
+  float even = .27 + .46 * exp(-dot(ha.xy, ha.xy) * 3.4) + .16 * exp(-dot(hb.xy, hb.xy) * 3.4), each = .05 + .20 * room(shine + n * 1.6) + 1.25 * exp(-dot(oa, oa) * 9.) + .40 * exp(-dot(ob, ob) * 9.), sand = mix(even, each, .34 * see);
+  float mir = room(shine * 1.25 + vec2(.10, .34) * g + wave); mir = .022 + .15 * mir + .52 * mir * mir * mir + 1.0 * exp(-dot(ha.xy - wave * .4, ha.xy - wave * .4) * 20.) + .32 * exp(-dot(hb.xy - wave * .4, hb.xy - wave * .4) * 20.);
+  vec3 metal_ = mix(vec3(.90, .91, .94), vec3(1., .70, .25), gold), foil_ = metal_ * mix(sand, mir, flat_);
+  foil_ *= 1. + .55 * smoothstep(.006, .0, abs(ray)) * (1. - clear_) * sign(dot(vec2(-u.y, u.x), turn_ * a.xy)) * (fract(t) > .5 ? 1. : -1.) * .6;      // the step at the edge of each one
+  // thin ink. down through it and back up
+  float hue = h1(vec2(sd, 12.)); vec3 own = G / max(G.r, max(G.g, G.b)), dye = max(G.g, G.b) > .15 && gold < .5 ? own : hue < .34 ? vec3(.02, .56, .16) : hue < .67 ? vec3(.012, .20, .82) : gold > .5 ? vec3(.30, .06, .62) : vec3(.90, .05, .42);      // never red. a red one with rays coming off it is somebody's flag
+  vec3 c = mix(foil_, foil_ * max(dye, .012) * 1.25, smoothstep(px, -px, m));
+  // thick ink. it sits up off the sheet, so it's got an edge, and there's no foil in it
+  vec2 e = vec2(.004, 0.); vec2 up = vec2(depth_(sheet, pic, g + e) - depth_(sheet, pic, g - e), depth_(sheet, pic, g + e.yx) - depth_(sheet, pic, g - e.yx)) / (2. * e.x);
+  float t_ = (d - rim_ + .004) / .0045, side = exp(-t_ * t_) * (1. - small), body = .42 + .58 * a.z, gloss = .07 * exp(-dot(ha.xy, ha.xy) * 30.);
+  vec3 round_ = pale > .5 ? vec3(.012, .012, .016) : vec3(.80, .77, .68);
+  float cover_ = smoothstep(px, -px, d - rim_); c *= 1. - .34 * smoothstep(.014, -.004, depth_(sheet, pic, g + vec2(-.4, .6) * .010) - rim_) * (1. - cover_);      // and a bit of a shadow
+  c = mix(c, round_ * body + gloss + side * max(dot(up, a.xy), 0.) * .42, cover_);
+  return mix(c, K * body * 1.05 + gloss * (.4 + K), k);
+}
+#endif
 vec3 picture(int sheet, int pic, vec2 g, vec2 deep, vec2 look, vec3 v, vec3 a, vec3 b) {
   int id = sheet * 2 + pic, fin = foil[id]; float sd = seed[id];
   vec3 G = ground[id], K = print_[id];
@@ -1359,6 +1395,9 @@ vec3 picture(int sheet, int pic, vec2 g, vec2 deep, vec2 look, vec3 v, vec3 a, v
 
 #if defined ALL || defined M41
   if (fin == 41) return acrylic_(sheet, pic, g, G, K, k, sd, v, a, b);
+#endif
+#if defined ALL || defined M42
+  if (fin == 42) return grained_(sheet, pic, g, G, K, k, sd, v, a, b);
 #endif
 #if defined ALL || defined M40
   if (fin == 40) return over_(sheet, pic, g, G, K, k, sd, v, a, b);
@@ -1952,9 +1991,9 @@ function draw() {                             // and not two kinds of GAMES in a
 
 const NAMES = ['GALAXY', 'CRACKED ICE', 'DISC', 'PIXEL', 'SEAL', 'REFRACTOR', 'GLITTER', 'SURGE', 'SECRET', 'RELIEF', 'GHOST', 'STARLIGHT',
   'PRISM', '', 'HOLOGRAM', 'OIL', 'METAL', 'CLEAR', 'LENTICULAR', 'PUFFY', 'FUZZY', 'LIQUID CRYSTAL', 'ROAD SIGN', 'SCRATCH',
-  'WATER', 'GLOW', 'DECODER', 'TEXTURED', 'MOTION', 'GOLD LEAF', 'SHIFTING INK', 'MAGNETIC', 'POLARIZED', 'MOTHER OF PEARL', 'CLOISONNÉ', 'EMBROIDERED', 'SEQUINS', 'SHAKER', 'LABEL TAPE', 'BLIND EMBOSSED', 'HOLO OVERLAY', 'COLOURED ACRYLIC'];
+  'WATER', 'GLOW', 'DECODER', 'TEXTURED', 'MOTION', 'GOLD LEAF', 'SHIFTING INK', 'MAGNETIC', 'POLARIZED', 'MOTHER OF PEARL', 'CLOISONNÉ', 'EMBROIDERED', 'SEQUINS', 'SHAKER', 'LABEL TAPE', 'BLIND EMBOSSED', 'HOLO OVERLAY', 'COLOURED ACRYLIC', 'GRAINED FOIL'];
 const GHOST = 10, OIL = 15, METAL = 16, LENS = 18, PUFFY = 19, FUZZY = 20, WARM = 21, SIGN = 22, SCRATCH = 23, WATER = 24, GLOW = 25, DECODER = 26, LEAF = 29, MAGNET = 31, STRAIN = 32, ENAMEL = 34, THREAD = 35, FLIP = 36, SHAKER = 37, TAPE = 38, BLIND = 39, UNDER_LENS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 11];
-const FOILS = NAMES.map((_, i) => i).filter(i => NAMES[i]), ALIKE = [[15, 21], [9, 19], [1, 6], [3, 11], [9, 16], [10, 14], [5, 7], [0, 6], [23, 26], [15, 24], [9, 27], [18, 28], [16, 29], [9, 29], [26, 31], [20, 31], [29, 33], [15, 33], [33, 34], [20, 35], [35, 36], [20, 36], [19, 37], [6, 37], [1, 40], [1, 41], [40, 41]];
+const FOILS = NAMES.map((_, i) => i).filter(i => NAMES[i]), ALIKE = [[15, 21], [9, 19], [1, 6], [3, 11], [9, 16], [10, 14], [5, 7], [0, 6], [23, 26], [15, 24], [9, 27], [18, 28], [16, 29], [9, 29], [26, 31], [20, 31], [29, 33], [15, 33], [33, 34], [20, 35], [35, 36], [20, 36], [19, 37], [6, 37], [1, 40], [1, 41], [40, 41], [4, 42], [6, 42], [16, 42]];
 const newFoil = () => {                       // nor two that look alike
   const last = seen.foils.slice(-2);
   return next(FOILS, seen.foils, 5, f => ALIKE.some(p => p.includes(f) && p.some(o => o !== f && last.includes(o))) ? 0 : f === LENS ? 2 : 1);
