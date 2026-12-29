@@ -122,7 +122,7 @@ vec3 shard(vec2 p) {
 float blot(vec2 p) { vec2 n = floor(p), f = fract(p); f = f * f * f * (f * (f * 6. - 15.) + 10.); return mix(mix(h1(n), h1(n + vec2(1., 0.)), f.x), mix(h1(n + vec2(0., 1.)), h1(n + 1.), f.x), f.y); }
 #endif
 /* the foils. returns groove angle, groove gap, brightness, sparkle */
-#if defined ALL || defined M4 || defined M23
+#if defined ALL || defined M4 || defined M23 || defined LENS
 float seal_(vec2 p) {                                    // how far to the nearest ※
   vec2 q = p * 5.; q.x += .5 * mod(floor(q.y), 2.); q = fract(q) - .5;
   vec2 e = rot(.7854) * q; float m = min(max(abs(e.x) - .035, abs(e.y) - .34), max(abs(e.y) - .035, abs(e.x) - .34));
@@ -1090,6 +1090,91 @@ vec3 stuff(int fin, int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float d
 }
 
 /* one picture: its foil, its colours, its letters */
+#if defined ALL || defined LENS
+/* ---------- lenticular ----------
+   two pictures, printed, sliced and laid under a sheet of lenses. each one's really twelve, all drawn from slightly to the side of the last,
+   so there's room in there. only sideways, though. the ridges run up and down, so tip it towards you and nothing moves */
+vec2 swing_ = vec2(0.);      // which of the twelve you're getting, for each picture, -1 to 1
+vec3 near_, sunk_; vec3 ramp_(float t) { return mix(sunk_, near_, t); }
+float lone_(vec2 q, float i) { vec2 n = q * 5.; n.x += .5 * mod(floor(n.y), 2.); return seal_(q) + 9. * step(.52, h1(floor(n) + i * 17.)); }      // and most of them missing
+vec3 scene_(int sheet, int pic, vec2 g, vec3 G, vec3 K, float sd, vec3 a) {
+  vec2 one_ = vec2(1 - pic, pic); float w = dot(swing_, one_) * .33, small = mix(1., .30, fine(g)), up = g.y / half_.y * .5 + .5; int what = int(sd * 8.); sd = fract(sd * 8.);
+  near_ = G; sunk_ = dot(K, vec3(.3, .6, .1)) > .2 ? pow(G, vec3(2.1)) * .5 + .004 : pow(G, vec3(1.7)) * .8;      // dark words want a paler hole behind them
+  vec3 c = ramp_(0.);
+#if defined ALL || defined L0 || defined L1 || defined L2
+  if (what < 3) {                                        // holes, one behind another. card shaped, round, or on their corners
+    c *= .6;
+    for (float i = 7.; i > -1. + min(time, 0.); i--) {
+      float z = .035 + .031 * i, e = .003 + .035 * z, f = .93 - .112 * i, o, l; vec2 q = g - vec2(w * z, 0.), n = q + vec2(.016, -.026);
+      if (what == 0) { o = box(q, half_ * f, .07); l = box(n, half_ * f, .07); }
+      else if (what == 1) { o = length(q) - f * 1.02; l = length(n) - f * 1.02; }
+      else { o = (abs(q.x) * .69 + abs(q.y)) * .82 - f; l = (abs(n.x) * .69 + abs(n.y)) * .82 - f; }
+      c *= 1. - .55 * smoothstep(-.075, .01, l);
+      c = mix(c, ramp_((1. - i / 8.) * (mod(i, 2.) < .5 ? 1. : .60)) + .10 * smoothstep(.016, .0, o), smoothstep(-e, e, o));
+    }
+  }
+#endif
+#if defined ALL || defined L3 || defined L4
+  if (what == 3 || what == 4) {                                 // our mark, or a lot of balls, hanging about on three panes of nothing
+    c = mix(c * .8, ramp_(.45), up);
+    for (float i = 2.; i > -1. + min(time, 0.); i--) {
+      float z = .045 + .095 * i, e = .003 + .035 * z, k = 2.3 - .68 * i; vec2 q = (g - vec2(w * z, 0.)) / k + vec2(.31, .17) * i + sd * 7., l = q + vec2(.024, -.036) / k;
+      if (what == 3) {
+        c *= 1. - .42 * smoothstep(.05, -.03, lone_(l, i) * k * .2);
+        c = mix(c, ramp_(1. - .27 * i), smoothstep(e, -e, lone_(q, i) * k * .2)); continue;
+      }
+      vec2 n = floor(q * 4.), m = fract(q * 4.) - .5, j = (h2(n + i * 13.) - .5) * .34, d = m - j; float R = .16 + .16 * h1(n + i * 5.), there = step(h1(n + i * 29.), .62);
+      if (there < .5) continue;
+      c *= 1. - .45 * smoothstep(.10, -.08, length(d + vec2(.09, -.13) / k) - R);
+      vec2 b = d / R; float h = sqrt(max(1. - dot(b, b), 0.)), lit = max(dot(vec3(b, h), vec3(-.45, .60, .66)), 0.);
+      vec3 t = ramp_(1. - .27 * i) * (.28 + .85 * lit) + (.75 - .22 * i) * pow(lit, 26.);
+      c = mix(c, t, smoothstep(e, -e, (length(d) - R) * k * .25));
+    }
+  }
+#endif
+#if defined ALL || defined L5
+  if (what == 5) {                                // a tiled floor going back to a big low sun
+    float hz = .10, t = hz - g.y; vec2 q = g - vec2(w * .27 + (sd - .5) * .7, 0.);
+    c = mix(ramp_(.85), ramp_(.10), smoothstep(0., .62, -t));
+    float R = length(q - vec2(0., hz + .16)) - .36, cut = smoothstep(-.006, .006, sin((q.y - hz) * 62.) + .55 + 2.2 * (q.y - hz)); c = mix(c, near_ * .6 + vec3(.40, .36, .26), smoothstep(.012, -.012, R) * cut);
+    if (t > 0.) {
+      float z = .27 * (1. - smoothstep(0., .86, t)), far_ = .16 / (t + .012); vec2 f = vec2((g.x - w * z - (sd - .5) * .7) * far_ * 2.6, far_ * 2.4), s_ = sin(f * 3.1416);
+      float soft = .02 + .10 * far_, tile = .5 + .5 * smoothstep(-soft, soft, s_.x * s_.y) - .5 * smoothstep(-soft, soft, -s_.x * s_.y);
+      c = mix(ramp_(.12), ramp_(.62), mix(tile, .5, smoothstep(1.2, 4.5, far_))); c = mix(c, ramp_(.9), .6 * smoothstep(.10, .0, t));
+    }
+  }
+#endif
+#if defined ALL || defined L6
+  if (what == 6) {                                // hills, like a toy theatre
+    vec2 q = g - vec2(w * .29, 0.); c = mix(ramp_(.75), ramp_(.0), smoothstep(-.1, .8, g.y)); c = mix(c, near_ * .5 + vec3(.48, .46, .40), smoothstep(.012, -.012, length(q - vec2(-.28 + .8 * sd, .34)) - .17));
+    for (float i = 4.; i > -1. + min(time, 0.); i--) {
+      float z = .035 + .055 * i, e = .003 + .035 * z, x = g.x - w * z + i * 3.7 + sd * 9.;
+      float o = g.y - (-.46 + .155 * i + .10 * sin(x * (2.2 + .5 * i)) + .035 * sin(x * 7.3 + i));
+      c *= 1. - .35 * smoothstep(.09, .0, o); c = mix(c, ramp_(.95 - .19 * i) * (1. - .30 * smoothstep(.0, -.35, o)), smoothstep(e, -e, o));
+    }
+  }
+#endif
+#if defined ALL || defined L7
+  if (what == 7) {                                       // deep space, five panes of it, and somewhere to go
+    c *= .32; c += ramp_(.6) * .20 * smoothstep(.9, .0, length(g - vec2(.4 - .8 * sd, .15)));
+    for (float i = 4.; i > -1. + min(time, 0.); i--) {
+      float z = .03 + .055 * i, e = .003 + .035 * z, k = 5. + 2.2 * i; vec2 q = (g - vec2(w * z, 0.)) * k + i * 7.3 + sd * 11., n = floor(q), d = fract(q) - .5 - (h2(n + i) - .5) * .7; float h = h1(n + i * 3.), R = .02 + .12 * h * h * h * h * h;
+      d = abs(d); float o = min(length(d) - R, max(d.x, d.y) + 7. * min(d.x, d.y) - R * 3.2) / k; c = mix(c, near_ * .55 + vec3(.42), step(.74, h) * smoothstep(e, -e, o) * (1. - .13 * i));
+      if (i == 2.) {
+        vec2 b = (g - vec2(w * z + .62 - 1.2 * sd, .22)) / .26, t = rot(.35) * b; float r2 = dot(b, b), ring = abs(length(t * vec2(1., 3.6)) - 1.62) - .20, s_ = max(dot(vec3(b, sqrt(max(1. - r2, 0.))), vec3(-.55, .55, .63)), 0.);
+        c = mix(c, ramp_(.9) * (.10 + 1.0 * s_) * (.86 + .14 * sin(t.y * 17.)), smoothstep(.02, -.02, sqrt(r2) - 1.));
+        if (r2 > 1. || t.y < 0.) c = mix(c, near_ * .6 + vec3(.22), .85 * smoothstep(.03, -.03, ring));
+      }
+    }
+  }
+#endif
+  c *= 1. - .62 * dot(one_, inks(sheet, (g - vec2(w * .055 + .014 * small, -.024 * small)) / half_ * .5 + .5, 3.2));
+  for (float i = 0.; i < 5. + min(time, 0.); i++) c = mix(c, K * (.20 + .06 * i) + .012, dot(one_, inks(sheet, (g - vec2(w * mix(.055, -.042, i / 4.) * small, 0.)) / half_ * .5 + .5, .4)));      // and the words are solid. you're seeing round the sides of them
+  vec2 uv = (g + vec2(w * .060 * small, 0.)) / half_ * .5 + .5; float bev = dot(one_, inks(sheet, uv + vec2(-.0022, .003), .2) - inks(sheet, uv - vec2(-.0022, .003), .2));
+  c = mix(c, K + .004 + .16 * (K + .10) * bev, dot(one_, inks(sheet, uv, .4)));
+  return c * (.40 + .72 * a.z);
+}
+#endif
 vec3 picture(int sheet, int pic, vec2 g, vec2 deep, vec2 look, vec3 v, vec3 a, vec3 b) {
   int id = sheet * 2 + pic, fin = foil[id]; float sd = seed[id];
   vec3 G = ground[id], K = print_[id];
@@ -1336,9 +1421,10 @@ vec4 face(int sheet, vec2 p, vec3 v, vec3 a, vec3 b, float aa) {
     float r = (p.x / half_.x * .5 + .5) * ridges, n = floor(r); s = fract(r) * 2. - 1.;
     g.x = mix(p.x, ((n + .5) / ridges * 2. - 1.) * half_.x, .8 - .6 * number(p) * smoothstep(.012, .02, 2. * half_.x / ridges));       // a phone's ridges are wider than the digits
     /* which picture: your angle through this ridge */
-    float at = look.x + g.x / D * .55 + (h1(vec2(n, 3.)) - .5) * .022 + s * .035;
-    m = smoothstep(-.016, .016, at);
-    m = mix(m, 1. - m, .09 * (1. - smoothstep(.08, .22, abs(at))));                   // the other one never quite leaves
+    float x_ = look.x + g.x / (D * 2.6), u = .805 * x_ / sqrt(1. + x_ * x_ + look.y * look.y) + (h1(vec2(n, 3.)) - .5) * .010;       // where the lens lands you on the print, in lenses. it's sliced to suit arm's length and you're nearer, so it doesn't all turn at once
+    u = fract(u + .5) - .5; float to_ = abs(u) < .25 ? u : sign(u) * .5 - u, soft = .022 + .30 * x_ * x_; m = smoothstep(-soft, soft, to_);      // go too far and you're under the next lens along, and it's the first picture again
+    m = mix(m, 1. - m, .07 * (1. - smoothstep(.03, .10, abs(to_))));                   // the other one never quite leaves
+    vec2 f_ = clamp(vec2(u + .25, u - .25) / .25, -1., 1.) * 6.; swing_ = (floor(f_) + smoothstep(.15, .85, fract(f_))) / 6.;
   }
 #endif
   bool between = false; const float GAP = .085;
@@ -1354,14 +1440,21 @@ vec4 face(int sheet, vec2 p, vec3 v, vec3 a, vec3 b, float aa) {
   /* a software renderer runs every branch, taken or not. but it does
      leave a loop early. so the pictures, and the two stickers below, go round instead */
   int pic = m < .999 ? 0 : 1, last = m > .001 ? 1 : 0;
+#if defined ALL || defined LENS
+  if (ridged) do { int id = sheet * 2 + pic; c += scene_(sheet, pic, g, ground[id], print_[id], seed[id], a) * (pic == 0 ? 1. - m : m); } while (++pic <= last); else
+#endif
+#if defined ALL || defined CUT
   do c += picture(sheet, pic, g, deep, look, v, a, b) * (pic == 0 ? 1. - m : m); while (++pic <= last);
+#else
+  c = picture(sheet, 0, g, deep, look, v, a, b);      // only the ones with two pictures go round twice. windows takes a minute over it otherwise
+#endif
 
   float rim = smoothstep(-aa, aa, box(g, half_ - .05, .045));
   vec4 rf = pattern(5, g * 1.4, 0.);
   vec3 bare = (.20 + .5 * sheen(normalize(v + a), 14.) + grating(v + a, rf.x, rf.y) * .9 + grating(v + b, rf.x + .8, rf.y) * .6) * vec3(.95, 1., 1.05);
   int fin = foil[sheet * 2]; bool dull = fin == 15 || fin > 37 || fin == 19 || fin == 20 || fin == 22 || fin == 24 || fin == 26 || fin == 30 || fin == 31 || fin == 32 || fin == 35 || fin == 36;
   bool gilt = fin == 10 || fin == 29 && ground[sheet * 2].r > .8 && ground[sheet * 2].g > .4;
-  if (fin != 16 && fin < 38 && !gilt) c = mix(c, dull ? STOCK * (.4 + .6 * a.z) : bare, rim);      // a plate goes all the way out, and so does the gold, and a ghost
+  if (fin != 16 && fin != 18 && fin < 38 && !gilt) c = mix(c, dull ? STOCK * (.4 + .6 * a.z) : bare, rim);      // a plate goes all the way out, and so does the gold, and a ghost
 #if defined ALL || defined M35 || defined M36
   if ((fin == 35 || fin == 36) && rim > 0.) c = mix(c, hem(g, print_[sheet * 2], 2. * zoom / res.y, v, a, b), rim);
 #endif
@@ -1370,10 +1463,9 @@ vec4 face(int sheet, vec2 p, vec3 v, vec3 a, vec3 b, float aa) {
 #endif
 
   if (ridged) {                                          // each ridge is a little lens with its own thin glint
-    vec3 lens = normalize(vec3(s * .55, 0., 1.));
+    vec3 lens = vec3(s * .85, 0., sqrt(1. - .7225 * s * s));
     float ga = pow(max(dot(lens, normalize(v + a)), 0.), 260.), gb = pow(max(dot(lens, normalize(v + b)), 0.), 180.);
-    c *= .90 + .14 * sqrt(max(0., 1. - s * s));
-    c += ga * vec3(.40, .39, .36) + gb * vec3(.06, .08, .13);
+    c *= .86 + .18 * lens.z; c += .42 * ga + .21 * gb * vec3(.7, .85, 1.) + .049 * room(-v.xy * 1.2 + vec2(s * .6, 0.));      // plastic gives back a twentieth. every ridge has a slope for every lamp, so it comes out as a band
   } else if (!dull && fin != 16) c += .10 * sheen(normalize(v + a), 60.);        // the rest are just glossy
   float solid = foil[sheet * 2] != 17 || sheet == 1 ? 1. : mix(1., max(max(rim, inks(0, (g + look * .012) / half_ * .5 + .5, .2).r), max(clamp(.05 + max(c.r, c.b) * .75, 0., 1.), .50 * inks(0, (g - look * .07 + vec2(.024, -.034)) / half_ * .5 + .5, 2.4).r)), bare_);
   if (fin < 35 || fin > 36) c += .10 * smoothstep(-.02, 0., box(p, half_, .075));
@@ -1382,10 +1474,11 @@ vec4 face(int sheet, vec2 p, vec3 v, vec3 a, vec3 b, float aa) {
   while (what > 0) {                                     // somebody's put a stamp on it
     mat2 M = mat2(post[sheet].z, -post[sheet].w, post[sheet].w, post[sheet].z); vec2 q = M * (p - post[sheet].xy), H = mark[sheet].xy;
     if (max(abs(q.x) - H.x, abs(q.y) - H.y) < .03) {
-      float e = edge(what, q, H), lift = what == 3 || what == 5 ? .012 : .006, on = smoothstep(aa * .6, -aa * .6, e); c *= 1. - .55 * smoothstep(lift * 1.6, -lift * .5, edge(what, M * (p - post[sheet].xy + vec2(-.7, 1.) * lift), H));
+      float e = edge(what, q, H), lift = ridged ? .017 : what == 3 || what == 5 ? .012 : .006, on = smoothstep(aa * .6, -aa * .6, e); c *= 1. - .55 * smoothstep(lift * 1.6, -lift * .5, edge(what, M * (p - post[sheet].xy + vec2(-.7, 1.) * lift), H));
       if (on > 0.) { c = mix(c, postage(what, q, H, mark[sheet].w, vec3(M * v.xy, v.z), vec3(M * a.xy, a.z), vec3(M * b.xy, b.z), p, aa * .7), on); solid = max(solid, on); if (sheet == 0) glow_ *= 1. - on; }
     }
     float k = posted(sheet, p); k *= abs(q.x) < H.x && abs(q.y + H.y - .026) < .016 ? 1. : .62 + .55 * smoothstep(.30, .62, fbm(p * 34.));      // and somebody's cancelled it
+    if (ridged && max(abs(q.x) - H.x, abs(q.y) - H.y) > 0.) k *= smoothstep(.95, .55, abs(s));      // the postmark only gets the tops of the ridges
     if (what == 7) {                                     // foil won't take ink, so this one's just pressed in
       vec2 o = vec2(-.0016, .0022); float up = posted(sheet, p + o) - posted(sheet, p - o);
       c *= 1. - .16 * min(k, 1.); c += up * (.10 + .55 * c); break;
@@ -1511,7 +1604,7 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 /* ---------- what comes next ----------
    not a shuffled deck, that's too tidy. whatever you just saw stays away for a
    while, and after that, the longer it's been the likelier it gets. */
-const seen = { words: [], foils: [], ways: [], stamps: [] };
+const seen = { words: [], foils: [], ways: [], stamps: [], looks: [], scenes: [] };
 function next(list, past, rest, odds = () => 1) {
   const age = x => { const i = past.lastIndexOf(x); return i < 0 ? list.length : past.length - i; };
   let from = list.filter(x => age(x) > rest); if (!from.length) from = list;
@@ -1550,6 +1643,10 @@ const WAYS = [                                 // how many in a hundred, ground,
   [32, navy, amber], [32, amber, navy], [8, [.70, .014, .010], [.90, .80, .56]], [7, [.07, .70, .42], navy],
   [7, [1., .06, .27], [.012, .003, .03]], [6, [0, .0075, .0015], [.05, .88, .05]], [4, [.004, .004, .005], [.62, .65, .70]], [4, [.98, .84, .58], [.52, .018, .012]]
 ];
+const LOOKS = [                                // for the ridged ones: how it's printed up close, and the words. further back it all goes darker
+  [[.015, .26, .50], amber], [[.98, .66, .10], navy], [[.95, .30, .42], [.045, .003, .045]], [[.05, .40, .17], [.95, .86, .60]],
+  [[.24, .11, .58], [.98, .74, .07]], [[.28, .74, .60], [.26, .006, .025]], [[.78, .06, .03], [.95, .86, .60]], [[.11, .15, .27], [.93, .36, .48]]
+];
 const PAPERS = [                               // what it's stuck to, and what's printed there
   [14, [.78, .77, .74], ''], [12, [.60, .40, .21], 'kraft'], [14, [.80, .80, .78], 'grid'], [12, [.79, .78, .75], 'repeat'], [20, [.84, .80, .68], 'card'],
   [7, [.62, .65, .70], 'card', 1], [5, [.86, .58, .16], 'card', 1], [4, [.36, .60, .80], 'repeat'], [4, [.84, .46, .55], 'repeat'], [4, [.82, .68, .16], 'grid'], [4, [.40, .72, .56], 'card']
@@ -1559,7 +1656,7 @@ const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).
 let fine = 0;                                 // how many since one came out wrong
 function sheet_(f = newFoil()) {
   const a = draw(), lens = f === LENS;
-  const two = lens ? shuffle(UNDER_LENS).slice(0, 2) : [f, f];
+  const two = [f, f];
   const [y, z] = seen.ways.slice(-2);
   let way; do way = deal(WAYS); while ((y === z && way === z) || (way === z && way[0] < 20) || ((f === 15 || f === 21) && way[1][1] > .02));    // oil only shows on something dark
   seen.ways.push(way); if (seen.ways.length > 9) seen.ways.shift();
@@ -1568,8 +1665,8 @@ function sheet_(f = newFoil()) {
   if (slip === 1) { two[1] = next(UNDER_LENS, [f], 1); while (by === way) by = deal(WAYS); }         // its neighbour on the sheet
   const [, paper, back, metal = 0] = deal(PAPERS);
   return {
-    says: lens ? [a, draw()] : [a], by: slip === 1 ? [draw()] : [], foil: two, seed: [Math.random(), Math.random()], lens, slip,
-    way: lens ? [amber, navy, navy, amber] : [way[1], way[2], by[1], by[2]], paper, back, metal, slit: Math.random() < .4, stamp: f !== SCRATCH && slip !== 1 && Math.random() < .3 ? newStamp() : null
+    says: lens ? [a, draw()] : [a], by: slip === 1 ? [draw()] : [], foil: two, seed: lens ? [0, 0].map(() => (next([0, 1, 2, 3, 4, 5, 6, 7], seen.scenes, 5) + Math.random() * .99) / 8) : [Math.random(), Math.random()], lens, slip,
+    way: lens ? [0, 0].flatMap(() => next(LOOKS, seen.looks, 5)) : [way[1], way[2], by[1], by[2]], paper, back, metal, slit: Math.random() < .4, stamp: f !== SCRATCH && slip !== 1 && Math.random() < .3 ? newStamp() : null
   };
 }
 const sheets = [];                            // the one you're holding, and the one under it
@@ -1781,7 +1878,7 @@ function fit() {
    so only the ones on the table get made, and the next card's while you're busy with this one.
    apple's are quick to make and slow to start, so there it's still all of them, once */
 const made = new Set(); let prog, whole, par, ahead, fell = 0;
-const needs = (...of) => whole ? ['ALL'] : [...new Set(of.flatMap(s => [...s.foil.map(f => 'M' + f), ...s.lens ? ['LENS'] : [], ...s.slip ? [s.slip > 1 ? 'PLATES' : 'CUT'] : [], ...s.stamp ? ['S' + s.stamp.what] : []]))];
+const needs = (...of) => whole ? ['ALL'] : [...new Set(of.flatMap(s => [...s.foil.map(f => 'M' + f), ...s.lens ? ['LENS', ...s.seed.map(v => 'L' + Math.floor(v * 8))] : [], ...s.slip ? [s.slip > 1 ? 'PLATES' : 'CUT'] : [], ...s.stamp ? ['S' + s.stamp.what] : []]))];
 const covers = (m, list) => list.every(x => m.list.includes(x));
 function build(list) {
   const had = [...made].filter(m => covers(m, list)); if (had[0]) return had.find(m => m.ok) || had[0];
