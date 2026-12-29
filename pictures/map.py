@@ -87,7 +87,7 @@ def cards(t):
     return r
 # --- what DUALITY.html gets: the colours, the squares, does the top run out plain, is it nobody, where to cut, which stickers ---
 ON={'SILVER CLOTH':1,'GRAINED FOIL':2,'DECODER':4,'SCRATCH':8}      # 16: on the cloth, but only who's in it
-MORE={'PIXEL':256,'ONE INK':512,'ANY FOIL':1024,'GLOW':2048}
+MORE={'PIXEL':256,'ONE INK':512,'ANY FOIL':1024,'GLOW':2048,'EMBROIDERED':4096,'SHAKER':8192,'SEQUINS':16384}
 def pack(T):
     import random
     b64=lambda b:base64.b64encode(bytes(b)).decode(); first={}; rest={}; own={n for v in OF.values() for n in v}
@@ -105,7 +105,7 @@ def pack(T):
     line=lambda P:',\n'.join('"%d":%s'%(n,json.dumps(v,separators=(',',':'))) for n,v in P.items()); names=sorted(rest); random.Random(7).shuffle(names); N=-(-len(names)//100); F=os.path.dirname(OUTFILE)+'/'; os.makedirs(F+'pictures',exist_ok=True)
     for i in range(N): open(F+'pictures/%d.js'%i,'w').write('/* more of files/pictures.js. DUALITY.html gets one of these at a time */\nObject.assign(pictures, {'+line({n:rest[n] for n in names[i::N]})+'});\n')
     known={w:[n for n in v if n in first] for w,v in OF.items()}; J=lambda x:json.dumps(x,ensure_ascii=False,separators=(',',':'))
-    open(OUTFILE,'w').write('/* exported pictures, packs, pictured, faceless */  /* consumed by DUALITY.html. pictures/map.py makes this, change it there. for each one: the colours, the squares, does the top run out plain, is it nobody, where to cut (1: round the outside), and which stickers: 1 cloth 2 grained foil 4 decoder 8 scratch-off 16 cloth, cut out 32 a little one 64 a stamp 128 a round stamp 256 pixel 512 shifting ink 1024 in front of a foil 2048 glow */\nvar pictures = {'+line(first)+'};\nvar packs = %d;\nvar pictured = '%N+J({w:v for w,v in known.items() if v})+';\nvar faceless = '+J(NAMES)+';\n')
+    open(OUTFILE,'w').write('/* exported pictures, packs, pictured, faceless */  /* consumed by DUALITY.html. pictures/map.py makes this, change it there. for each one: the colours, the squares, does the top run out plain, is it nobody, where to cut (1: round the outside), and which stickers: 1 cloth 2 grained foil 4 decoder 8 scratch-off 16 cloth, cut out 32 a little one 64 a stamp 128 a round stamp 256 pixel 512 shifting ink 1024 in front of a foil 2048 glow 4096 embroidered 8192 shaker 16384 sequins */\nvar pictures = {'+line(first)+'};\nvar packs = %d;\nvar pictured = '%N+J({w:v for w,v in known.items() if v})+';\nvar faceless = '+J(NAMES)+';\n')
     print(len(first),'to start with,',len(rest),'more in',N,'packs')
 NAMES=['AIDA MAKOTO','ZDZISLAW BEKSINSKI','FRANK ZAPPA','DAVE CHAPPELLE','OSAMU DAZAI','INGMAR BERGMAN','MY WIFE','PEOPLE AND THEIR STORIES','THE KIT-CAT CLOCK']      # these don't get somebody else's face
 OUTFILE=os.environ.get('OUTFILE',HERE+'../files/pictures.js')
