@@ -80,14 +80,14 @@ def cards(t):
     if reads and t['ink'] and t['contrast']>110: r.append('ONE INK')   # shifting ink, a line engraving, foil letters: they only get the one
     if cut and reads and calm: r.append('EMBROIDERED')                 # thread can't do single dots
     if reads and 3<=t['colours'] and t['specks']<=12: r.append('CLOISONNÉ')      # every colour needs a wall round it
-    if cut and reads and bold: r+=['PRESSED']                          # it's all outline: puffy, fuzzy, blind embossed, metal, seal, mother of pearl
+    if cut and reads and bold and t['n'] not in(331,549,1162,1864,2043): r+=['PRESSED']      # it's all relief: cast metal, blind embossed. (two eggs with nothing on them, and three that fall to bits)
     if reads and t['contrast']>150 and t['colours']<=3 and t['specks']<=20: r+=['ROAD SIGN','SEQUINS']      # two or three flat colours, and you'd know it across the road
     if reads and t['dark'] and t['bare']>.2: r.append('GLOW')          # light on black
     if t.get('twin') and reads: r.append('LENTICULAR')                 # there's another one nearly the same, to flip to
     return r
 # --- what DUALITY.html gets: the colours, the squares, does the top run out plain, is it nobody, where to cut, which stickers ---
 ON={'SILVER CLOTH':1,'GRAINED FOIL':2,'DECODER':4,'SCRATCH':8}      # 16: on the cloth, but only who's in it
-MORE={'PIXEL':256,'ONE INK':512,'ANY FOIL':1024,'GLOW':2048,'EMBROIDERED':4096,'SHAKER':8192,'SEQUINS':16384}
+MORE={'PIXEL':256,'ONE INK':512,'ANY FOIL':1024,'GLOW':2048,'EMBROIDERED':4096,'SHAKER':8192,'SEQUINS':16384,'PRESSED':32768}
 def pack(T):
     import random
     b64=lambda b:base64.b64encode(bytes(b)).decode(); first={}; rest={}; own={n for v in OF.values() for n in v}
@@ -105,7 +105,7 @@ def pack(T):
     line=lambda P:',\n'.join('"%d":%s'%(n,json.dumps(v,separators=(',',':'))) for n,v in P.items()); names=sorted(rest); random.Random(7).shuffle(names); N=-(-len(names)//100); F=os.path.dirname(OUTFILE)+'/'; os.makedirs(F+'pictures',exist_ok=True)
     for i in range(N): open(F+'pictures/%d.js'%i,'w').write('/* more of files/pictures.js. DUALITY.html gets one of these at a time */\nObject.assign(pictures, {'+line({n:rest[n] for n in names[i::N]})+'});\n')
     known={w:[n for n in v if n in first] for w,v in OF.items()}; J=lambda x:json.dumps(x,ensure_ascii=False,separators=(',',':'))
-    open(OUTFILE,'w').write('/* exported pictures, packs, pictured, faceless */  /* consumed by DUALITY.html. pictures/map.py makes this, change it there. for each one: the colours, the squares, does the top run out plain, is it nobody, where to cut (1: round the outside), and which stickers: 1 cloth 2 grained foil 4 decoder 8 scratch-off 16 cloth, cut out 32 a little one 64 a stamp 128 a round stamp 256 pixel 512 shifting ink 1024 in front of a foil 2048 glow 4096 embroidered 8192 shaker 16384 sequins */\nvar pictures = {'+line(first)+'};\nvar packs = %d;\nvar pictured = '%N+J({w:v for w,v in known.items() if v})+';\nvar faceless = '+J(NAMES)+';\n')
+    open(OUTFILE,'w').write('/* exported pictures, packs, pictured, faceless */  /* consumed by DUALITY.html. pictures/map.py makes this, change it there. for each one: the colours, the squares, does the top run out plain, is it nobody, where to cut (1: round the outside), and which stickers: 1 cloth 2 grained foil 4 decoder 8 scratch-off 16 cloth, cut out 32 a little one 64 a stamp 128 a round stamp 256 pixel 512 shifting ink 1024 in front of a foil 2048 glow 4096 embroidered 8192 shaker 16384 sequins 32768 pressed: embossed paper, cast metal, seal. the little ones go on clear film too, the foil ones on metal and puffy, the embroidered ones on fuzzy */\nvar pictures = {'+line(first)+'};\nvar packs = %d;\nvar pictured = '%N+J({w:v for w,v in known.items() if v})+';\nvar faceless = '+J(NAMES)+';\n')
     print(len(first),'to start with,',len(rest),'more in',N,'packs')
 NAMES=['AIDA MAKOTO','ZDZISLAW BEKSINSKI','FRANK ZAPPA','DAVE CHAPPELLE','OSAMU DAZAI','INGMAR BERGMAN','MY WIFE','PEOPLE AND THEIR STORIES','THE KIT-CAT CLOCK']      # these don't get somebody else's face
 OUTFILE=os.environ.get('OUTFILE',HERE+'../files/pictures.js')

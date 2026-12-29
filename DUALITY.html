@@ -141,7 +141,7 @@ float seal_(vec2 p) {                                    // how far to the neare
 }
 #endif
 vec4 pattern(int k, vec2 p, float s) {
-  p += s * 31.;
+  vec2 g = p; p += s * 31.;
 #if defined ALL || defined M0
   if (k == 0) {                                          // cosmos
     vec4 r = vec4(.5 + .5 * sin(p.x * .9 + p.y * 1.3), 1500., .35, 0.);
@@ -161,7 +161,7 @@ vec4 pattern(int k, vec2 p, float s) {
 #endif
 #if defined ALL || defined M4 || defined M23
   if (k == 4) {                                          // ※ over and over, like a seal
-    float m = seal_(p);
+    float m = seal_(g);
     float in_ = smoothstep(.012, -.012, m);
     return vec4(mix(.35, 1.75, in_), mix(1450., 1750., in_), mix(.55, 1.25, in_), 0.);
   }
@@ -198,8 +198,10 @@ vec3 film(float nm, float c) { return .5 - .5 * cos(12.566 * 1.4 * nm * c / vec3
 vec3 sheen(vec3 h, float rough) { return vec3(exp(-dot(h.xy, h.xy) * rough)); }
 
 float fbm(vec2 p) { float s = 0., w = .5; for (int i = 0; i < 4; i++) { vec2 n = floor(p), f = fract(p); f = f * f * (3. - 2. * f); s += w * mix(mix(h1(n), h1(n + vec2(1., 0.)), f.x), mix(h1(n + vec2(0., 1.)), h1(n + 1.), f.x), f.y); p = rot(.6) * p * 2.03; w *= .5; } return s; }
+bool both_ = false; float big_ = 0., slim_ = 0.; // when there's a picture pressed into it as well as the words
 bool hush_ = false;                 // when the words are somewhere else
-float depth_(int sheet, int i, vec2 p) { if (hush_) return 1.; vec2 t = sheet == 0 ? textureLod(far, p / half_ * .5 + .5, 0.).rg : textureLod(far2, p / half_ * .5 + .5, 0.).rg; return i == 0 ? t.x : t.y; }
+float depth_(int sheet, int i, vec2 p) { if (hush_) return 1.; vec2 t = sheet == 0 ? textureLod(far, p / half_ * .5 + .5, 0.).rg : textureLod(far2, p / half_ * .5 + .5, 0.).rg; return both_ ? min(t.x, t.y) : i == 0 ? t.x : t.y; }
+float pic_(int sheet, vec2 p) { return sheet == 0 ? textureLod(far, p / half_ * .5 + .5, 0.).g : textureLod(far2, p / half_ * .5 + .5, 0.).g; }
 
 vec2 strained(int sheet, vec2 g) { return sheet == 0 ? textureLod(far, g / half_ * .5 + .5, 0.).ba : textureLod(far2, g / half_ * .5 + .5, 0.).ba; }
 /* press on a sheet and it's squeezed towards you and stretched around you. not at all right underneath, most of all just outside */
@@ -340,7 +342,7 @@ vec3 lettering(int k, vec3 ink_, vec2 g, vec3 v, vec3 a, vec3 b, vec2 e) {
   return ink_ * (.93 + .25 * sheen(ha, 6.));
 }
 float posted(int sheet, vec2 p) { vec2 uv = p / half_ * .5 + .5; float lod = max(0., log2(float(textureSize(ink, 0).x) * zoom / (half_.x * res.y))); return sheet == 0 ? textureLod(ink, uv, lod).b : textureLod(ink2, uv, lod).b; }      // not texture(): in a loop, that's half a minute on windows
-vec2 inks(int sheet, vec2 uv, float lod) { if (hush_) return vec2(0.); lod += max(0., log2(float(textureSize(ink, 0).x) * zoom / (half_.x * res.y))); return sheet == 0 ? textureLod(ink, uv, lod).rg : textureLod(ink2, uv, lod).rg; }
+vec2 inks(int sheet, vec2 uv, float lod) { if (hush_) return vec2(0.); lod += max(0., log2(float(textureSize(ink, 0).x) * zoom / (half_.x * res.y))); vec2 t = sheet == 0 ? textureLod(ink, uv, lod).rg : textureLod(ink2, uv, lod).rg; return both_ ? vec2(max(t.x, t.y)) : t; }
 
 const vec3 STOCK = vec3(.80, .78, .73);
 /* what's printed between the stickers, that you were never meant to see */
@@ -360,10 +362,11 @@ vec3 gutter(vec2 g, float w, float aa) {
 
 // where you are in the picture, in squares, and how big one is. it's as tall as the card and over on the right, or as wide and at the bottom
 vec3 square_(int sheet, vec2 g) { vec3 s = sits_[sheet]; return vec3((g.x - s.x) / s.z, (s.y - g.y) / s.z, s.z); }
+vec4 dye_(int sheet, vec2 g) { ivec2 i = ivec2(floor(square_(sheet, g).xy)); return min(i.x, i.y) < 0 || max(i.x, i.y) > 31 ? vec4(0.) : texelFetch(art, i + ivec2(0, 32 * sheet), 0); }
 float there_(int sheet, vec2 g);
 
 /* up by the small print, where the effects have to behave. and the number, smaller still */
-float fine(vec2 g) { return smoothstep(.40, .34, half_.y - g.y); }
+float fine(vec2 g) { return (1. - big_) * max(slim_, smoothstep(.40, .34, half_.y - g.y)); }
 float number(vec2 g) { return fine(g) * smoothstep(.11, .17, g.x); }
 
 float bone(vec2 p, vec2 a, vec2 b) { p -= a; b -= a; return length(p - b * clamp(dot(p, b) / dot(b, b), 0., 1.)); }
@@ -433,7 +436,7 @@ vec3 oily(int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float sd, vec3 v,
 /* which way it was done. 0 one level, 1 etched and filled with enamel, 2 bevelled up to a ridge, 3 sculptured, 4 two levels, 5 punched in dots, 6 cast, with a pebbled ground */
 vec2 bent_(int how, float d, vec2 up, float w) {
   float t = (d - w * .55) / w, one = exp(-t * t * 2.2); if (how == 1) { t = (d + w * .28) / (w * .5); return -up * exp(-t * t * 3.) * .9; }
-  if (how == 2) return up * .50 * smoothstep(w * .5, -w * .1, d); if (how == 3) return up * .95 * pow(clamp((d + .060) / .062, 0., 1.), 1.25) * smoothstep(w * .9, w * .1, d);
+  if (how == 2) return up * .50 * smoothstep(w * .5, -w * .1, d) * (both_ ? smoothstep(-.060, -.034, d) : 1.); if (how == 3) return up * .95 * pow(clamp((d + .060) / .062, 0., 1.), 1.25) * smoothstep(w * .9, w * .1, d);
   if (how == 4) { float u = (d + w * 1.75) / w; return up * (one + exp(-u * u * 4.)) * .60; } return how == 5 ? vec2(0.) : up * one * (how == 6 ? .75 : .62);
 }
 vec2 up_(int sheet, int pic, vec2 g, float e) { vec2 E = vec2(e, 0.); return vec2(depth_(sheet, pic, g + E) - depth_(sheet, pic, g - E), depth_(sheet, pic, g + E.yx) - depth_(sheet, pic, g - E.yx)) / (2. * e); }
@@ -462,7 +465,7 @@ vec3 label(int sheet, vec2 g, vec3 G, float k, float sd, vec3 v, vec3 a, vec3 b)
 float wafer(vec2 g) { vec2 q = abs(g) - half_ + .05; float s = q.x > q.y ? g.y : g.x; return box(g, half_ - .050, .07) + .013 * (1. - abs(sin(s * 36.96))); }
 float tall_(int sheet, vec2 g) { float d = depth_(sheet, 0, g), w = mix(.017, .007, fine(g)), f = box(g, half_ - .118, .035); return smoothstep(w, -w * .4, d) + .7 * exp(-f * f * 12000.) + .4 * smoothstep(.004, -.004, wafer(g)); }
 vec3 pressed(int sheet, vec2 g, vec3 G, float sd, float light, vec3 v, vec3 a) {
-  float px = 2. * zoom / res.y, small = fine(g), w = mix(.017, .007, small), d = depth_(sheet, 0, g), f = box(g, half_ - .118, .035), rim = wafer(g); int how = int(fract(sd * 7.) * 4.); how = small > .5 || how == 0 ? 0 : how + 1;
+  float px = 2. * zoom / res.y, small = fine(g), w = mix(.017, .007, small), d = depth_(sheet, 0, g), f = box(g, half_ - .118, .035), rim = wafer(g); int how = int(fract(sd * 7.) * 4.); how = small > .5 || how == 0 || both_ && how == 1 ? 0 : how + 1;
   vec2 up = up_(sheet, 0, g, mix(.0085, .003, small)), E = vec2(.004, 0.), fu = vec2(box(g + E, half_ - .118, .035) - box(g - E, half_ - .118, .035), box(g + E.yx, half_ - .118, .035) - box(g - E.yx, half_ - .118, .035)) / .008, wu = vec2(wafer(g + E) - wafer(g - E), wafer(g + E.yx) - wafer(g - E.yx)) / .008;
   vec2 n = bent_(how, d, up, w) * .95 + fu * f * 210. * exp(-f * f * 9000.) * .55 + wu * smoothstep(-.030, .0, rim) * smoothstep(px, -px, rim) * .55;
   vec2 z = g * 3.2 + sd * 9.; n += vec2(fbm(z + E * 9.) - fbm(z - E * 9.), fbm(z + E.yx * 9.) - fbm(z - E.yx * 9.)) * .42 * smoothstep(-.02, .03, d) * smoothstep(.22, .05, d);      // pressing puckers it
@@ -479,16 +482,30 @@ vec3 pressed(int sheet, vec2 g, vec3 G, float sd, float light, vec3 v, vec3 a) {
    a brushed plate with the letters pushed up from behind and polished. the grooves only spread the light sideways, so a lamp turns into
    a streak across them. every scratch that isn't a groove shows up when the light's square to it, and not otherwise. and it takes fingerprints */
 float drag_(vec2 g, float rows, float long_) { float y = floor(g.y * rows), x = g.x * long_ + h1(vec2(y, rows)) * 9., i = floor(x), f = x - i; return mix(h1(vec2(y, i)), h1(vec2(y, i + 1.)), smoothstep(.1, .9, f)) - .5; }
+float tall2_(int sheet, vec2 g) {                       // how high it stands
+  vec3 q = square_(sheet, g); float f = 0.; if (min(q.x, q.y) > -.5 && max(q.x, q.y) < 32.5) { vec4 t = textureLod(art, (clamp(q.xy, vec2(.5), vec2(31.5)) + vec2(0., 32. * float(sheet))) / vec2(32., 1024.), 0.); f = t.a + .18 * smoothstep(.0, -.11, pic_(sheet, g)) * smoothstep(-.10, -.112, box(g, half_, .06)); }
+  float r = box(g, half_ - .100, .03); return max(max(f, .9 * smoothstep(.0045, -.0045, depth_(sheet, 0, g))), .8 * exp(-r * r * 40000.));
+}
+vec3 cast_(int sheet, vec2 g, vec3 K, float sd, vec3 v, vec3 a, vec3 b) {
+  vec2 e = vec2(.0085, 0.); float h = tall2_(sheet, g), x1 = tall2_(sheet, g + e), x0 = tall2_(sheet, g - e), y1 = tall2_(sheet, g + e.yx), y0 = tall2_(sheet, g - e.yx), low = h - (x1 + x0 + y1 + y0) * .25;
+  vec2 n = -vec2(x1 - x0, y1 - y0) * .95; vec2 z = g * 7. + sd * 9.; n += (vec2(fbm(z), fbm(z + 40.)) - .47) * .16; n += (h2(floor(g * 300.)) - .5) * .05 * (1. + 3. * (1. - smoothstep(.10, .42, h)));
+  float in_ = smoothstep(.004, -.004, pic_(sheet, g)) * smoothstep(-.10, -.112, box(g, half_, .06)); vec3 N = normalize(vec3(n, 1.)), metal_ = K.b < .3 ? vec3(.70, .47, .20) : vec3(.60, .60, .585); vec2 o = normalize(v + a).xy - N.xy, o2 = normalize(v + b).xy - N.xy;
+  float near = min(pic_(sheet, g), depth_(sheet, 0, g)), up_ = smoothstep(.10, .42, h), dirt = mix(.66 + .30 * exp(-max(near, 0.) * 9.) + .34 * (fbm(g * 5. + 7.) - .47), .80 * (1. - smoothstep(.2, .62, h)), up_); dirt = mix(dirt, 1., in_ * (1. - smoothstep(.24, .50, h))); dirt = clamp(dirt + 1.6 * max(-low, 0.) - .6 * max(low, 0.), 0., .95);      // it was dark all over once. it's only been rubbed off what sticks up
+  float sky = .5 * (room(-v.xy + 2. * n + vec2(.0, .16)) + room(-v.xy + 2. * n - vec2(.0, .16)));      // rubbed metal's half a mirror
+  vec3 c = metal_ * (.07 + .26 * max(dot(N, a), 0.) + .50 * sky + .66 * exp(-dot(o, o) * 9.) + .30 * exp(-dot(o2, o2) * 8.));
+  return c * mix(vec3(1.), vec3(.085, .070, .085), dirt) + (metal_ * .6 + .25) * .55 * exp(-dot(o, o) * 38.) * (1. - dirt) * (1. - dirt);
+}
 vec3 plate(int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float sd, float light, vec3 v, vec3 a, vec3 b) {
   float small = fine(g), w = mix(.019, .0065, small), px = 2. * zoom / res.y; vec2 e = vec2(mix(.007, .0025, small), 0.);
   float d = depth_(sheet, pic, g); vec2 up = vec2(depth_(sheet, pic, g + e) - depth_(sheet, pic, g - e), depth_(sheet, pic, g + e.yx) - depth_(sheet, pic, g - e.yx)) / (2. * e.x);
-  int how = int(fract(sd * 7.) * 7.); if (small > .5 && how != 6 && how != 1) how = 0;
+  int how = int(fract(sd * 7.) * 7.); if (shown_[sheet] > .5) { if (sd < .45) return cast_(sheet, g, K, sd, v, a, b); if (how > 4) how = 0; } if (small > .5 && how != 6 && how != 1) how = 0;
   float t = (d - w * .55) / w, side = how == 1 || how == 5 ? 0. : exp(-t * t * 2.2), top = smoothstep(w * .15, -w * .35, d); vec2 n = bent_(how, d, up, w) * mix(1., .65, small);      // the shoulder, where it bends
   float dot_ = 0., cast_ = 0.; if (how == 5) { vec2 id = floor(g / .0185), u = fract(g / .0185) - .5 - (h2(id + 3.) - .5) * .10; float l = length(u); dot_ = smoothstep(.43, .37, l) * smoothstep(-.001, -.004, depth_(sheet, pic, (id + .5) * .0185)); n = -u / max(l, .09) * .62 * dot_; }
   if (how != 1 && how < 5) { vec2 P = vec2(.16, 0.), z = g * 4.2 + sd * 9.; n += vec2(fbm(z + P) - fbm(z - P), fbm(z + P.yx) - fbm(z - P.yx)) * .27 * (1. - .8 * small) * smoothstep(.16, .02, d); }      // pressing thin metal puckers it
   if (how == 6) { cast_ = smoothstep(-w * .05, w * .22, d) * smoothstep(.010, -.002, box(g, half_ - .062, .03)); vec2 E = vec2(.22, 0.), z = g * 44.; n += cast_ * smoothstep(w * .6, w * 1.3, d) * vec2(abs(fbm(z + E) - .47) - abs(fbm(z - E) - .47), abs(fbm(z + E.yx) - .47) - abs(fbm(z - E.yx) - .47)) * 1.05; float bd = (box(g, half_ - .056, .036)) / w; n -= normalize(g / half_ / half_ * abs(g / half_) + 1e-5) * exp(-bd * bd * 2.2) * .6; }
   vec2 q = g + sd * 7.; float l1 = drag_(q, 260., 2.6), l2 = drag_(q + 3., 610., 5.), l3 = drag_(q + 9., 95., 1.1), grain = l1 * .55 + l2 * .45, grease = clamp(felt(sheet, g).a, 0., 1.); grease *= .55 + .9 * (fbm(g * 9.) - .1);
   vec3 tint = light > .5 ? G / max(G.r, max(G.g, G.b)) * .92 + .03 : mix(vec3(.44, .47, .55), G / max(G.r, max(G.g, max(G.b, 1e-4))) * .55, .42), face = dot(K, vec3(.21, .72, .07)) > .02 ? K * 1.08 + .02 : K * 1.5 + vec3(.035, .045, .075);
+  if (shown_[sheet] > .5) { vec3 t = dye_(sheet, g).rgb; tint = mix(tint, vec3(.84, .85, .87) * pow(t, vec3(.82)) + .008, there_(sheet, g)); }
   vec2 shine = -v.xy + vec2(0., .04); vec3 plate_ = vec3(0.), pol = vec3(0.);
   float room_ = 0.; for (float i = -2.; i <= 2. + min(time, 0.); i++) room_ += room(shine + 2. * n + vec2(l3 * .10, i * .17 + grain * .34)); room_ /= 5.;
   plate_ += .035 + .40 * room_ * (1. + 1.1 * grain);
@@ -681,14 +698,22 @@ vec3 stuff(int fin, int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float d
   vec4 f = felt(sheet, g); vec3 ha = normalize(v + a); vec2 e = vec2(.016, 0.), E = vec2(.03, 0.);
 #if defined ALL || defined M19
   if (fin == 19) {                                       // puffy: foam under soft vinyl, sealed round the letters
-    float h = depth_(sheet, pic, g); vec2 q = g / (half_ - .05);
+    float h = depth_(sheet, pic, g); vec2 q = g / (half_ - .05), fat = vec2(0.); bool on_ = shown_[sheet] > .5; float weld = 9.;
+    if (on_) {
+      vec2 near = vec2(0.), wide = vec2(0.); weld = 0.;      // which way's down. asked all the way round, so it doesn't know about the corners of every square
+      for (int i = 0 + int(min(time, 0.)); i < 12; i++) { float t = float(i) * .5236; vec2 o = vec2(cos(t), sin(t)); float x = pic_(sheet, g + o * .042); near += o * x; weld += x; wide += o * pic_(sheet, g + o * .085); }
+      weld = weld / 12. - .046; near /= .252; wide /= .51; float t = abs(weld);
+      fat = weld < 0. ? near * .72 * exp(-t / .020) + wide * .30 * exp(-t / .12) : -near * .55 * exp(-t / .024);
+      fat *= smoothstep(.0, .008, t);
+    }
     vec2 n = vec2(depth_(sheet, pic, g + e) - depth_(sheet, pic, g - e), depth_(sheet, pic, g + e.yx) - depth_(sheet, pic, g - e.yx)) / .032;
     n = h < 0. ? n * (1. - smoothstep(.0, .04, -h)) * .95 : -n * exp(-h * 26.) * .5 * (1. - .6 * number(g));
     n += sign(q) * pow(abs(q), vec2(7.)) * .7;
     n += vec2(felt(sheet, g + E).r - felt(sheet, g - E).r, felt(sheet, g + E.yx).r - felt(sheet, g - E.yx).r) / .06 * .13;
-    vec3 N = normalize(vec3(n, 1.)), c = mix(G * 1.1 + .014, K, k);
+    n += fat; vec3 N = normalize(vec3(n, 1.)), c = mix(G * 1.1 + .014, K, k); if (on_) c = mix(c, dye_(sheet, g).rgb * .74 + .002, there_(sheet, g) * (1. - k));
     c *= .16 + 1.05 * max(dot(N, a), 0.) + .22 * max(dot(N, b), 0.);
     c += .55 * pow(max(dot(N, ha), 0.), 110.) + .16 * pow(max(dot(N, ha), 0.), 9.) + .05 * room(-v.xy + n * 1.3);
+    if (on_) { float in_ = there_(sheet, g); c -= (.16 * pow(max(dot(N, ha), 0.), 9.) + .042 * room(-v.xy + n * 1.3)) * in_; float t = weld / .0075; c = mix(c, (G * .25 + .50) * (.24 + .72 * a.z), .80 * exp(-t * t)); float w_ = room(-v.xy + n * 1.7); c += .55 * w_ * w_ * w_ * smoothstep(.20, .55, length(fat)) * smoothstep(.0, -.012, weld); }      // pressed flat, there's only vinyl left
     return c * (1. - .45 * exp(-h * h / .00007));
   }
 #endif
@@ -700,11 +725,12 @@ vec3 stuff(int fin, int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float d
     float hair = 0.; for (float i = 0.; i < 4.; i++) hair += h1(floor((g - nap * i * .0055) * 185.) + 3.); hair = clamp((hair * .25 - .5) * 1.7 + .5, 0., 1.);      // from above you see them lying along it
     vec2 lie = nap * .027 * (1. - .72 * fine(g)), up = vec2(0.); float bare = 1.;      // a letter's a patch of fibres that colour. each is one colour to the root, so ask whose tip this is and where it's glued
     float near = inks(sheet, g / half_ * .5 + .5, 6.)[pic];      // nowhere near an edge, there's nothing to ask
-    if (near > 0. && near < 1.) for (float i = 6.; i >= 0.; i--) {
+    if (near > 0. && (near < 1. || big_ > .5)) for (float i = 6.; i >= 0.; i--) {
       vec2 c = floor((g - lie * i / 6.) * 185.), q = h2(c), m = g - (c + .25 + .5 * q) / 185., t = lie * (.35 + .65 * h1(c + 7.)) + (q.yx - .5) * .005;
       float e = bare * (1. - smoothstep(.30, .62, 185. * length(m - t * clamp(dot(m, t) / dot(t, t), 0., 1.)))); up += e * m; bare -= e;
     }
     k = smoothstep(.30, .70, inks(sheet, (g - up) / half_ * .5 + .5, mix(2., .6, fine(g)))[pic]);
+    if (big_ > .5) { vec4 t = dye_(sheet, g - up); K = mix(K, max(t.rgb, vec3(.010)) * 1.15, step(.3, t.a)); }
     float side = .30 + .70 * sqrt(max(0., 1. - tv * tv)), lum = .13 + 1.02 * side * sqrt(max(0., 1. - ta * ta)) + .26 * side * sqrt(max(0., 1. - tb * tb));      // light catches the side of a fibre, not the end. look down into them and it's dark
     return mix((G * 1.25 + vec3(.012, .015, .028)) * (1. - .5 * d), K * .80, k) * clamp(lum, .12, 1.6) * (.58 + .72 * hair);      // short of full, or a stroke in the light has no fibres in it
   }
@@ -1503,6 +1529,7 @@ vec3 layers_(int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float sd, vec3
 vec3 pressed_(int sheet, int pic, vec2 g, vec2 deep, vec2 look, vec3 v, vec3 a, vec3 b) {
   int id = sheet * 2 + pic, fin = foil[id]; float sd = seed[id];
   vec3 G = ground[id], K = print_[id];
+  bool on_ = shown_[sheet] > .5; both_ = on_ && (fin == 20 || fin == 39); big_ = on_ && both_ ? smoothstep(.10, .045, pic_(sheet, g)) : 0.; slim_ = on_ && (fin == 16 || fin == 39) ? 1. : 0.;
   float light = smoothstep(.02, .10, dot(G, vec3(.21, .72, .07)));
   vec2 uv = (g + look * .012) / half_ * .5 + .5, sh = (g - look * .03 + vec2(.012, -.016)) / half_ * .5 + .5;
   bool loose = kind[sheet].y > 1.5; vec2 off = loose ? vec2(sd > .5 ? .036 : -.036, .024) : vec2(0.), hole = uv;
@@ -1597,7 +1624,7 @@ vec3 front_(vec3 c, int sheet, int pic, vec2 g, vec2 look, vec3 v, vec3 a) {
   return mix(c, K.r + K.g > .25 ? vec3(.006, .006, .012) : vec3(.80, .77, .68) * body, edge * (1. - k));      // a line round the words, so they don't get lost in it
 }
 vec3 picture(int sheet, int pic, vec2 g, vec2 deep, vec2 look, vec3 v, vec3 a, vec3 b) {
-  int fin = foil[sheet * 2 + pic]; bool on_ = shown_[sheet] > .5 && (fin < 13 || fin == 41), plated = on_ && fin != 3 && cover[sheet].x == 1.;
+  int fin = foil[sheet * 2 + pic]; bool on_ = shown_[sheet] > .5 && (fin < 13 || fin == 41 || fin == 17), plated = on_ && fin != 3 && cover[sheet].x == 1.;
   hush_ = plated; vec3 c = pressed_(sheet, pic, g, deep, look, v, a, b); hush_ = false; if (!on_) return c;
 #if defined ALL || defined COAT || defined M41
   // if there's a coloured plate it's all printed on the front of that. so what you get down here's the shadow, off to one side
@@ -1994,6 +2021,16 @@ vec4 face(int sheet, vec2 p, vec3 v, vec3 a, vec3 b, float aa) {
     c *= .86 + .18 * lens.z; c += .42 * ga + .21 * gb * vec3(.7, .85, 1.) + .049 * room(-v.xy * 1.2 + vec2(s * .6, 0.));      // plastic gives back a twentieth. every ridge has a slope for every lamp, so it comes out as a band
   } else if (!dull && fin != 16) c += .10 * sheen(normalize(v + a), 60.);        // the rest are just glossy
   float solid = foil[sheet * 2] != 17 || sheet == 1 ? 1. : mix(1., max(max(rim, inks(0, (g + look * .012) / half_ * .5 + .5, .2).r), max(clamp(.05 + max(c.r, c.b) * .75, 0., 1.), .50 * inks(0, (g - look * .07 + vec2(.024, -.034)) / half_ * .5 + .5, 2.4).r)), bare_);
+#if defined ALL || defined M17
+  if (fin == 17 && sheet == 0) {
+    if (shown_.x > .5) solid = max(solid, mix(1., max(max(there_(0, g), smoothstep(.004, -.004, depth_(0, 0, g) - .018)), .45 * there_(0, g - look * .07 + vec2(.024, -.034))), bare_));
+#if defined ALL || defined LAID
+    /* some of it's a hologram as well. grooves, and a skin of zinc sulphide so thin you can see through it, 60 nanometres. it only sends back a sixth of the light, so you only catch it at the right angle.
+       over somebody's face it's the same light, it's only that there's more behind it */
+    if (cover[0].x == 2.) c = c * mix(1., .80, solid) + .36 * sheer_(p, cover[0].y, v, a, b) / max(solid, .05);
+#endif
+  }
+#endif
   if (fin < 35 || fin > 36) c += .10 * smoothstep(-.02, 0., box(p, half_, .075));
 #if defined ALL || defined COAT || defined LAID
   if (cover[sheet].x > 0.) {
@@ -2006,7 +2043,7 @@ vec4 face(int sheet, vec2 p, vec3 v, vec3 a, vec3 b, float aa) {
     }
 #endif
 #if defined ALL || defined LAID
-    if (cover[sheet].x == 2.) { c = c * .69 + sheer_(p, cover[sheet].y, v, a, b); if (sheet == 0) glow_ *= .83; }      // the light it makes itself only goes through once
+    if (cover[sheet].x == 2. && fin != 17) { c = c * .69 + sheer_(p, cover[sheet].y, v, a, b); if (sheet == 0) glow_ *= .83; }      // the light it makes itself only goes through once
 #endif
   }
 #endif
@@ -2116,7 +2153,11 @@ void main() {
     float lit = .35 + .65 * max(ba.z, 0.), k = inks(0, flap / half_ * .5 + .5, .2).r, rim = smoothstep(-aa, aa, box(flap, half_ - .05, .045));
     vec3 gel = mix(ground[0] / max(ground[0].r, max(ground[0].g, ground[0].b)), vec3(1.), .62);
     vec3 film = mix(ground[0] * lit, col * gel * .84 + .012, bare_);
+    if (shown_.x > .5) film = mix(film, vec3(.74, .75, .77) * lit, there_(0, flap));      // from behind, all you get is the white
     film = mix(film, print_[0] * .62 * lit, k * .94);
+#if defined ALL || defined LAID
+    if (cover[0].x == 2.) film += .36 * sheer_(flap, cover[0].y, bv, ba, -bent(b, d, th));
+#endif
     film = mix(film, vec3(.30, .31, .33) * lit, rim);
     film += .30 * exp(-dot(hv.xy, hv.xy) * 40.) + .05 * room(-bv.xy) + .16 * smoothstep(-.012, 0., box(flap, half_, R0));
     if (mark[0].z > 0.) film = mix(film, BARE * .8 * lit, smoothstep(aa, -aa, edge(int(mark[0].z), mat2(post[0].z, -post[0].w, post[0].w, post[0].z) * (flap - post[0].xy), mark[0].xy)));
@@ -2181,6 +2222,7 @@ const ECLIPSE = 1, RECORD = 3, BALLOON = 9, HOLES = [2, 6, 8, 9, 13, 14], POSTAG
 const COATED = [0, 2, 3, 11, 12], FILMED = [25], DYES = [[1, .09, .06], [1, .55, .07], [.12, .85, .24], [.10, .28, 1], [1, .12, .45], [.08, .75, .85]];
 const light_ = c => c[0] * .21 + c[1] * .72 + c[2] * .07;
 const newCover = (f, way) => {
+  if (f === 17) return [2, Math.random(), 0, 0];      // clear film with a rainbow in it
   if (FILMED.includes(f)) return light_(way[1]) > .06 ? null : [2, [.25, .5 + Math.random() * .33, .95][Math.random() * 3 | 0], 0, 0]; if (!COATED.includes(f)) return null;
   if (f === 11 && light_(way[2]) > light_(way[1])) return [1, ...DYES[1]];      // that one's a single bright colour all over. pale words go green on green, but amber keeps them apart
   const pale = [way[1], way[2]].sort((p, q) => light_(q) - light_(p))[0], ok = DYES.filter(d => light_(d.map((x, i) => x * pale[i])) > .36 * light_(pale));      // not one that swallows the words
@@ -2211,7 +2253,7 @@ let fine = 0;                                 // how many since one came out wro
 /* what you'd stick something on: flat, smooth, and nothing you'd want to touch, see through or keep nice. not many get one even then */
 const TAKES = [0, 1, 2, 3, 5, 7, 8, 10, 11, 12, 14, SIGN, GLOW, 28, 30, 40, 41], STAMPED = .15, LITTLE = .12;
 /* pictures. these had something of their own on them first, so they only get one some of the time */
-const INKED = 30, BEHIND = [0, 1, 2, 5, 6, 7, 11, 12, 41], SOME = { 3: .75, [THREAD]: .75, [FLIP]: .75, [SHAKER]: .75, [INKED]: .75, [GLOW]: .75, ...Object.fromEntries(BEHIND.map(f => [f, f === 41 ? .75 : .5])) };
+const SHEER = 17, INKED = 30, BEHIND = [0, 1, 2, 5, 6, 7, 11, 12, 41], CAST = -METAL, DIED = [METAL, PUFFY, FUZZY, BLIND], ALONE = [...BEHIND, ...DIED, CAST, SHEER], SOME = { [SHEER]: .75, ...Object.fromEntries(DIED.map(f => [f, .5])), 3: .75, [THREAD]: .75, [FLIP]: .75, [SHAKER]: .75, [INKED]: .75, [GLOW]: .75, ...Object.fromEntries(BEHIND.map(f => [f, f === 41 ? .75 : .5])) };
 function sheet_(f = newFoil()) {
   const a = draw(), lens = f === LENS;
   const two = [f, f];
@@ -2226,7 +2268,7 @@ function sheet_(f = newFoil()) {
   const stamp = !shows && TAKES.includes(f) && ![SIGN, GLOW].includes(f) && slip !== 1 && Math.random() < STAMPED ? newStamp(a) : null;      // and there's no use for a stamp in the dark
   return {
     says: lens ? [a, draw()] : [a], by: slip === 1 ? [draw()] : [], foil: two, seed: lens ? [0, 0].map(() => (next([0, 1, 2, 3, 4, 5, 6, 7], seen.scenes, 5) + Math.random() * .99) / 8) : [Math.random(), Math.random()], lens, slip,
-    way: lens ? [0, 0].flatMap(() => next(LOOKS, seen.looks, 5)) : [way[1], way[2], by[1], by[2]], paper, back, metal, slit: Math.random() < .4, cover: !lens && !slip && Math.random() < .125 ? newCover(f, way) : null, stamp, pic: shows || !(f in SOME) ? undefined : 0, small: !shows && !stamp && slip !== 1 && TAKES.includes(f) && Math.random() < LITTLE ? small.make(a) : [], marks: []
+    way: lens ? [0, 0].flatMap(() => next(LOOKS, seen.looks, 5)) : [way[1], way[2], by[1], by[2]], paper, back, metal, slit: Math.random() < .4, cover: !lens && !slip && Math.random() < (f === SHEER ? .5 : .125) ? newCover(f, way) : null, stamp, pic: shows || !(f in SOME) ? undefined : 0, small: !shows && !stamp && slip !== 1 && TAKES.includes(f) && Math.random() < LITTLE ? small.make(a) : [], marks: []
   };
 }
 /* the rest of the pictures. they come in one lot at a time */
@@ -2404,7 +2446,7 @@ function strips({ says, seed }) {               // the tape's in green and what'
   strip('I LIKE', m + small * .3, m, Math.max(8, Math.round(small * .8 / 8) * 8)); pen.fillStyle = '#f00'; pen.textAlign = 'right'; pen.font = FACE(Math.max(8, Math.floor(small * .55 / 8) * 8)); pen.fillText(String(alternatives.indexOf(says[0]) + 1).padStart(3, '0') + '/' + alternatives.length, w - m, m); pen.textAlign = 'left';
   lines.forEach((l, j) => strip(l, m + size * .3 + (z * 7 % 1) * size * .25, h - m - size * 1.3 - (lines.length - 1 - j) * size * 2.15, size));
 }
-const CLOTH = 43, GRAINED = 42, painted = s => (s.pic ??= s.foil[0] in ON && !s.lens && !s.slip ? picture_(s.says[0], s.foil[0]) || 0 : 0) > 0, ON = { [CLOTH]: 17, [GRAINED]: 2, [DECODER]: 4, [SCRATCH]: 8, 3: 256, [INKED]: 512, [GLOW]: 2048, [THREAD]: 4096, [SHAKER]: 8224, [FLIP]: 16384, ...Object.fromEntries(BEHIND.map(f => [f, 1024])) }, scene = s => s.foil[0] === 3 || s.foil[0] === FLIP || [INKED, GLOW].includes(s.foil[0]) && weigh(s.pic).sliced || ![CLOTH, GRAINED, DECODER].includes(s.foil[0]) && !pictures[s.pic][4], flush = s => { const k = pictures[s.pic][4]; return !k || k.length > 9 && [...atob(k)].some((c, i, m) => i < 4 && c !== '\0' || i % 4 === 3 && c.charCodeAt() > 127 && m.filter((x, j) => j % 4 === 3 && x.charCodeAt() > 127).length > 3); };      // does it go off the top or the side
+const CLOTH = 43, GRAINED = 42, painted = s => (s.pic ??= s.foil[0] in ON && !s.lens && !s.slip ? picture_(s.says[0], s.foil[0] === METAL && s.seed[0] < .45 ? CAST : s.foil[0]) || 0 : 0) > 0, ON = { [CLOTH]: 17, [GRAINED]: 2, [DECODER]: 4, [SCRATCH]: 8, 3: 256, [INKED]: 512, [GLOW]: 2048, [THREAD]: 4096, [SHAKER]: 8224, [FLIP]: 16384, [SHEER]: 32, [CAST]: 32768, [BLIND]: 32768, [METAL]: 1024, [PUFFY]: 4096, [FUZZY]: 4096, ...Object.fromEntries(BEHIND.map(f => [f, 1024])) }, scene = s => s.foil[0] === 3 || s.foil[0] === FLIP || [INKED, GLOW].includes(s.foil[0]) && weigh(s.pic).sliced || ![CLOTH, GRAINED, DECODER].includes(s.foil[0]) && !pictures[s.pic][4], flush = s => { const k = pictures[s.pic][4]; return !k || k.length > 9 && [...atob(k)].some((c, i, m) => i < 4 && c !== '\0' || i % 4 === 3 && c.charCodeAt() > 127 && m.filter((x, j) => j % 4 === 3 && x.charCodeAt() > 127).length > 3); };      // does it go off the top or the side
 let artwork, cuts;
 /* what goes with it. some things have a picture of their own. somebody's name never gets somebody else's face */
 const weighed = {}, weigh = n => weighed[n] ??= (() => {      // how many squares they are, where, and whether the edge of the picture goes through them
@@ -2413,7 +2455,7 @@ const ahead_ = () => { const l = Object.keys(pictures).filter(n => !weighed[n] &
 const loosened = n => pictures[n][5] & 8192 || pictures[n][5] & 32 && weigh(n).clear;      // all of them's there, so you could cut them out and drop them in
 function picture_(word, f) {
   more();
-  const fits = n => { if (!pictures[n]) return false; const [, , top, , cut, on] = pictures[n]; return on & ON[f] && !(f === SHAKER && !loosened(n)) && !((f === GRAINED || f === THREAD || f === SHAKER || BEHIND.includes(f) || f === CLOTH && on & 16) && weigh(n).sliced) && (hw > hh || top || !cut || f === 3 || f === INKED || f === GLOW || f === THREAD || f === SHAKER || f === FLIP || BEHIND.includes(f)); }, own = (pictured[word] || []).filter(fits), all = Object.keys(pictures).map(Number).filter(n => fits(n) && (!faceless.includes(word) || pictures[n][3]));
+  const fits = n => { if (!pictures[n]) return false; const [, , top, , cut, on] = pictures[n]; return on & ON[f] && !((DIED.includes(f) || f === CAST || f === SHEER) && !cut) && !(f === SHAKER && !loosened(n)) && !((f === GRAINED || f === THREAD || f === SHAKER || ALONE.includes(f) || f === CLOTH && on & 16) && weigh(n).sliced) && (hw > hh || top || !cut || f === 3 || f === INKED || f === GLOW || f === THREAD || f === SHAKER || f === FLIP || ALONE.includes(f)); }, own = (pictured[word] || []).filter(fits), all = Object.keys(pictures).map(Number).filter(n => fits(n) && (!faceless.includes(word) || pictures[n][3]));
   return next(own.length ? own : all, seen.pics, own.length ? own.length - 1 : 40);
 }
 function little_(word, bit) {                  // the same, for the things that go on top
@@ -2450,7 +2492,10 @@ function sits(s) {
   if (scene(s) && (f === GLOW || f === FLIP)) return [-hw, hh, Math.max(hw, hh) / 16];
   if (scene(s) && f === INKED) { const c = Math.sqrt(.28 * 4 * hw * hh) / 32, m = Math.min(hw, hh) * .17; return [tall ? -16 * c : hw - m - 32 * c, tall ? 32 * c - hh + m : 16 * c, c]; }      // a square of it, like the portrait on a note
   if (scene(s) || f === DECODER || f === SCRATCH) return plain;
-  const w = weigh(s.pic); if (f === CLOTH && (!w.even || w.sliced)) return plain; const W_ = w.x[1] - w.x[0], H_ = w.y[1] - w.y[0], c = Math.min(Math.sqrt((f === INKED ? .28 : .34) * 4 * hw * hh / w.n), (tall ? .84 : .60) * 2 * hw / W_, (tall ? .60 : .78) * 2 * hh / H_), wide = W_ * c, high = H_ * c;
+  const w = weigh(s.pic); const in_ = f === BLIND ? .140 : f === METAL && s.seed[0] < .45 ? .112 : 0; if (in_) { const [a, b] = [hw, hh]; hw -= in_; hh -= in_; const o = place(s, w, f, tall); hw = a; hh = b; return o; } return place(s, w, f, tall);
+}
+function place(s, w, f, tall) {
+  const C = 2 * Math.min(hw, hh) / 32, plain = [hw - 32 * C, tall ? 32 * C - hh : hh, C]; if (f === CLOTH && (!w.even || w.sliced)) return plain; const W_ = w.x[1] - w.x[0], H_ = w.y[1] - w.y[0], c = Math.min(Math.sqrt((f === INKED ? .28 : .34) * 4 * hw * hh / w.n), (tall ? .84 : DIED.includes(f) ? .45 : .60) * 2 * hw / W_, (tall ? .60 : .78) * 2 * hh / H_), wide = W_ * c, high = H_ * c;
   const right = w.right ? hw : tall ? wide / 2 : Math.min(hw * .92, hw * .42 + wide / 2), foot = w.foot ? -hh : tall ? -hh + Math.max(hw * .9 - high / 2, hh * .06) : -high / 2;
   return [right - w.x[1] * c, foot + w.y[1] * c, c];
 }
@@ -2460,7 +2505,8 @@ function plates() {
     const dim_ = c.map(k => k[0] * .3 + k[1] * .59 + k[2] * .11), tones = dim_.map(l => .12 + .88 * dim_.filter(o => o > l).length / (c.length - 1));      // if there's only one ink: lightest to darkest
     const exact = cut && pictures[s.pic][4].length > 9 && atob(pictures[s.pic][4]), edge_ = s.foil[0] === SCRATCH && flush(s) ? 20 : 0, lum = s.foil[0] === INKED || s.foil[0] === GLOW, lo_ = Math.min(...dim_), hi_ = Math.max(...dim_), side_ = k => d.filter((x, i) => i % 32 === 0 && x === k).length, bare = new Set(), todo = []; for (let i = 0; i < 32; i++) todo.push(i, i * 32, i * 32 + 31); const ground = cut ? [0, 1, 2, 3].sort((p, q) => side_(q) - side_(p))[0] : c.findIndex(k => Math.min(...k) > 225);
     if (exact) d.forEach((_, i) => { if (!(exact.charCodeAt(i >> 3) >> i % 8 & 1)) bare.add(i); }); while (!all && !exact && (cut || d[0] === ground) && todo.length) { const i = todo.pop(); if (bare.has(i) || d[i] !== ground) continue; bare.add(i); if (i % 32) todo.push(i - 1); if (i % 32 < 31) todo.push(i + 1); if (i > 31) todo.push(i - 32); if (i < 992) todo.push(i + 32); }
-    shift_(s, d).forEach((k, i) => { const by = cut && bare.has(i) ? [i % 32 ? i - 1 : -1, i % 32 < 31 ? i + 1 : -1, i - 32, i + 32].find(j => j >= 0 && j < 1024 && !bare.has(j)) : undefined, [r, g, b] = cloth && cut && bare.has(i) ? [255, 255, 255] : c[by === undefined ? k : d[by]], hi = Math.max(r, g, b), l = r * .3 + g * .59 + b * .11; [r, g, b].forEach((x, j) => out[(n * 1024 + i) * 4 + j] = lum ? 255 * (s.foil[0] === GLOW ? ((dim_[by === undefined ? k : d[by]] - lo_) / (hi_ - lo_)) ** 1.6 : 1 - ((dim_[by === undefined ? k : d[by]] - lo_) / (hi_ - lo_)) ** 1.3) : s.foil[0] === DECODER ? 255 * tones[by === undefined ? k : d[by]] : 255 * (x / 255) ** 2.2); out[(n * 1024 + i) * 4 + 3] = all ? 255 : bare.has(i) ? edge_ : s.foil[0] in SOME ? 255 : s.foil[0] === SCRATCH ? 250 : hi < 40 || l > 195 ? 255 : cut && !cloth ? 128 : 0; });
+    const n_ = c.map((_, k) => d.filter((x, i) => x === k && !bare.has(i)).length), low_ = [0, 1, 2, 3].filter(k => n_[k]).sort((p, q) => dim_[p] - dim_[q])[0], black_ = n_[low_] > .45 * n_.reduce((p, q) => p + q);      // the lines stay down. unless it's a black cat, and then that's the cat
+    shift_(s, d).forEach((k, i) => { const by = cut && bare.has(i) ? [i % 32 ? i - 1 : -1, i % 32 < 31 ? i + 1 : -1, i - 32, i + 32].find(j => j >= 0 && j < 1024 && !bare.has(j)) : undefined, [r, g, b] = cloth && cut && bare.has(i) ? [255, 255, 255] : c[by === undefined ? k : d[by]], hi = Math.max(r, g, b), l = r * .3 + g * .59 + b * .11; [r, g, b].forEach((x, j) => out[(n * 1024 + i) * 4 + j] = lum ? 255 * (s.foil[0] === GLOW ? ((dim_[by === undefined ? k : d[by]] - lo_) / (hi_ - lo_)) ** 1.6 : 1 - ((dim_[by === undefined ? k : d[by]] - lo_) / (hi_ - lo_)) ** 1.3) : s.foil[0] === DECODER ? 255 * tones[by === undefined ? k : d[by]] : 255 * (x / 255) ** 2.2); out[(n * 1024 + i) * 4 + 3] = all ? 255 : bare.has(i) ? edge_ : s.foil[0] === METAL && s.seed[0] < .45 ? 255 * (black_ ? .82 - .52 * (dim_[k] / 255) ** 1.1 : .20 + .62 * (dim_[k] / 255) ** 1.1) : s.foil[0] in SOME ? 255 : s.foil[0] === SCRATCH ? 250 : hi < 40 || l > 195 ? 255 : cut && !cloth ? 128 : 0; });
   });
   gl.activeTexture(gl.TEXTURE11); gl.bindTexture(gl.TEXTURE_2D, artwork); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 32, 64, gl.RGBA, gl.UNSIGNED_BYTE, out); gl.activeTexture(gl.TEXTURE0);
 }
@@ -2470,7 +2516,7 @@ function print(says, i, low) {                            // picture A in red, p
   const small = Math.max(8, Math.round((w > h ? h * .085 : w * .075) / 8) * 8);
   pen.font = FACE(small); pen.fillText('I LIKE', m, m);
   pen.textAlign = 'right'; pen.font = FACE(Math.max(8, Math.floor(small * .55 / 8) * 8));
-  pen.fillText(String(alternatives.indexOf(says[i]) + 1).padStart(3, '0') + '/' + alternatives.length, low === 1 && w > h ? m + pen.measureText('000/000').width : w - m, low === 1 && w > h ? m + small * 1.5 : m); pen.textAlign = 'left';
+  pen.fillText(String(alternatives.indexOf(says[i]) + 1).padStart(3, '0') + '/' + alternatives.length, (low === 1 || low === 3.2) && w > h ? m + pen.measureText('000/000').width : w - m, (low === 1 || low === 3.2) && w > h ? m + small * 1.5 : m); pen.textAlign = 'left';
   const wide = low > 2 && w > h ? w * (low === 3 ? .41 : .39) : w - m * 2, top_ = low && h > w, tall = top_ ? h - w - m * .5 - small * 2 - m : low ? h * (low > 2 ? .5 : .26) : h - m * 2 - small * 2.2;
   let size = Math.floor((w > h ? h * (low ? .125 : .3) : w * (low ? .17 : .26)) / 8) * 8, lines;
   for (;; size -= 8) {
@@ -2519,16 +2565,22 @@ function printBack(n) {
   gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, backs[n]); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, verso); gl.generateMipmap(gl.TEXTURE_2D); gl.bindTexture(gl.TEXTURE_2D, backs[0]);
 }
+/* the die for a picture, in green. everything that isn't line comes up, and the lines are what's left down */
+function die(s) {
+  const [c, d] = squares(s.pic), l = whose(s.pic), L = c.map(k => k[0] * .3 + k[1] * .59 + k[2] * .11), much = [0, 1, 2, 3].map(k => l.filter(i => d[i] === k).length), low = [0, 1, 2, 3].filter(k => much[k]).sort((p, q) => L[p] - L[q])[0], all = s.foil[0] !== BLIND, black = much[low] > l.length * .45;
+  const [x, y, z] = sits(s), u = sheet.width / hw / 2; pen.fillStyle = '#0f0'; for (const i of l) if (all || (d[i] === low) === black) pen.fillRect((x + i % 32 * z + hw) * u, (hh - y + (i >> 5) * z) * u, z * u, z * u);
+}
 function press(n) {
   if (!gl) return;
   const { says, by } = sheets[n];
   pen.globalCompositeOperation = 'source-over'; pen.fillStyle = '#000'; pen.fillRect(0, 0, sheet.width, sheet.height);
-  pen.globalCompositeOperation = 'lighter'; if (sheets[n].foil[0] === TAPE) strips(sheets[n]); else [...says, ...by].forEach((_, i, all) => print(all, i, painted(sheets[n]) && ({ [SHAKER]: 1.5, [DECODER]: 2, [SCRATCH]: flush(sheets[n]) ? 4 : 3 }[sheets[n].foil[0]] || 1)));
+  pen.globalCompositeOperation = 'lighter'; if (sheets[n].foil[0] === TAPE) strips(sheets[n]); else [...says, ...by].forEach((_, i, all) => print(all, i, painted(sheets[n]) && ({ [SHAKER]: 1.5, ...Object.fromEntries(DIED.map(f => [f, 3.2])), [DECODER]: 2, [SCRATCH]: flush(sheets[n]) ? 4 : 3 }[sheets[n].foil[0]] || 1)));
+  if (DIED.includes(sheets[n].foil[0]) && painted(sheets[n])) die(sheets[n]);
   gl.activeTexture(gl.TEXTURE2 + n); gl.bindTexture(gl.TEXTURE_2D, map[n]);
   const w = 384, h = Math.round(w * sheet.height / sheet.width); rough.width = w; rough.height = h;
   const c = rough.getContext('2d', { willReadFrequently: true }); c.drawImage(sheet, 0, 0, w, h);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-  const f = sheets[n].foil[0], px = c.getImageData(0, 0, w, h).data.fill(0, 0, f === STRAIN ? Math.round(Math.min(w, h) * .27) * w * 4 : 0), far = distances(px, w, h, [GHOST, OIL, METAL, TAPE, BLIND, PUFFY, MAGNET, STRAIN, ENAMEL, THREAD, SHAKER].includes(f));
+  const f = sheets[n].foil[0], px = c.getImageData(0, 0, w, h).data.fill(0, 0, f === STRAIN ? Math.round(Math.min(w, h) * .27) * w * 4 : 0), far = distances(px, w, h, [GHOST, OIL, METAL, TAPE, BLIND, PUFFY, MAGNET, STRAIN, ENAMEL, THREAD, SHAKER].includes(f) || DIED.includes(f) && painted(sheets[n]));
   if (f === STRAIN) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.FLOAT, stress(px, far, w, h));
   else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, w, h, 0, gl.RG, gl.FLOAT, far);
   if (f === OIL) sheets[n].pool = pool(far, w, h);
