@@ -239,22 +239,6 @@ vec3 foiled(int k, vec2 p, float s, vec3 v, vec3 a, vec3 b, int sheet, int pic, 
     return max(c, 0.);
   }
 #endif
-#if defined ALL || defined M14
-  if (k == 14) {                              // hologram: the words again, further and further in
-    vec3 c = vec3(.05); float n = 7.;
-    for (float i = n; i > 0.; i--) {
-      vec2 w = g - vec2(look.x, 0.) * (i + .6) * .11 + vec2(0., .006 * i);
-      float d = depth_(sheet, pic, w), on = smoothstep(.008, .001, d), line = smoothstep(.007, .002, abs(d - .007));
-      vec3 hue = spectrum(560. + look.y * 330. - i * 16. + g.y * 70.);     // nod it and the whole thing changes colour
-      c = mix(c, c * .55 + hue * (.07 + .50 * line) * (.35 + .65 * i / n), max(on, line * .8));
-    }
-    for (float i = 1.; i < 4.; i++) {         // rings hanging behind them, going round as you nod
-      vec2 q = (g - vec2(look.x, 0.) * (.45 + i * .3)) - vec2(.35, -.05) * half_; float R = .16 * i + .06, d = abs(length(q) - R);
-      c += spectrum(470. + 45. * i + look.y * 330. + g.y * 70.) * .55 * (smoothstep(.007, .0, d) + .25 * smoothstep(.07, .0, d) * step(.5, fract(atan(q.y, q.x) * 9.55 + i * .5)));
-    }
-    return c * 1.2 + .06 * sheen(ha, 5.);
-  }
-#endif
   if (k == 17) return vec3(.02) + .9 * sheen(ha, 90.) + .30 * smoothstep(.02, .0, abs(shine.y + .3 * shine.x - .2) - .06) + grating(v + a, 1.2, 1500.) * .05;      // clear
 #ifndef GRATED
   return vec3(0.);
@@ -1383,6 +1367,44 @@ vec3 grained_(int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float sd, vec
   return mix(c, K * body * 1.05 + gloss * (.4 + K), k);
 }
 #endif
+#if defined ALL || defined M14
+/* ---------- hologram ----------
+   three flat pictures, photographed one behind another: the words on the surface, a mark a little way in, and stars at the back. lean left or
+   right and they slide past each other. nod and nothing moves, it all runs through the rainbow instead. where there's no picture it's plain mirror, so it's black */
+/* the grooves send each lamp's light off by colour: groove * (sin in + sin out) = wavelength. so where your eye is, and where the lamp is, is the colour.
+   the lamp over you, a window high up, a lamp across the room, and one down low. in between them there's nothing coming your way, only a bit off the ceiling */
+const float BULB = .05;             // how wide the lamp looks, 10 cm from 2 m
+float out_, lean_;
+vec3 beam_(float nm) {
+  vec3 c = vec3(.040, .042, .047); nm /= .49;
+  c += spectrum(nm * (out_ + sin(.512 + lean_))) + .50 * spectrum(nm * abs(out_ + sin(-.19 + lean_))) + .60 * spectrum(nm * (out_ + sin(.15 + lean_)));
+  float w = nm * (out_ + sin(.90 + lean_)); return c + .34 * (spectrum(w * .93) + spectrum(w) + spectrum(w * 1.07));      // a window's tall, so its colours run together
+}
+vec3 layers_(int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float sd, vec3 v, vec3 a, vec3 b) {
+  float px = 2. * zoom / res.y, small = fine(g); vec2 look = v.xy / max(v.z, .12), eye_ = look + g / D;
+  lean_ = asin(clamp(eye_.y / sqrt(1. + dot(eye_, eye_)), -.9, .9)); out_ = sin(lean_ - g.y * .078);      // you're at arm's length, so the bottom's seen from a bit steeper than the top
+  vec3 ha = normalize(v + a), c = vec3(0.); float grain = .93 + .14 * h1(floor(g * 420.));
+  // right at the back, 8 mm in. sharp things go soft back there
+  vec2 w = g - vec2(look.x * .206, 0.), cell = vec2(.36, .34), id = floor(w / cell + sd * 7.), u = (fract(w / cell + sd * 7.) - .5) * cell - (h2(id + 5.) - .5) * vec2(.20, .18); float big = h1(id + 2.), soft = .206 * BULB * .5 + px;      // the lamp's width smears it sideways, and only sideways
+  float R = big > .62 ? mix(.05, .105, h1(id + 9.)) : 0., l = length(u); vec2 q = abs(u); vec2 thin = .0012 + max(R - q.yx, 0.) * .035, arm = vec2(smoothstep(soft, -px, q.x - thin.x) * smoothstep(R, R * .25, q.y) * thin.x * 2. / (thin.x + soft), smoothstep(px, -px, q.y - thin.y) * smoothstep(R + soft, R * .25, q.x)); float spike = max(arm.x * 1.3, arm.y) * step(.01, R);
+  float dot_ = smoothstep(mix(px, soft, q.x / max(l, 1e-4)), -mix(px, soft, q.x / max(l, 1e-4)), length(u * vec2(1., 1.35)) - (R > 0. ? .013 : .0085)) * step(.18, big);
+  vec3 back = beam_(mix(560., 600., h1(id + 4.))) * (dot_ + .85 * spike);
+  // the mark, 3 mm in. every piece its own colour, with black between
+  vec2 hub = vec2(mix(.18, .42, h1(vec2(sd, 5.))) * half_.x, .13 * half_.y), m = rot((h1(vec2(sd, 6.)) - .5) * .7) * (g - vec2(look.x * .077, 0.) - hub) / .44, d_ = rot(.7854) * m, e; float sf = .077 * BULB * .35 + px;
+  float b1 = box(d_, vec2(.98, .165), .05) * .44, b2 = box(d_.yx, vec2(.98, .165), .05) * .44, nm = 0., in_ = 0., all_ = min(b1, b2);
+  e = abs(m.x) > abs(m.y) ? vec2(sign(m.x), 0.) : vec2(0., sign(m.y)); vec2 o = m - e * .74; float dt = (length(o) - .20) * .44; all_ = min(all_, dt);
+  if (dt < .02) { nm = e.x > .5 ? 498. : e.x < -.5 ? 640. : e.y > .5 ? 585. : 462.; in_ = smoothstep(sf, -sf, dt + .004); float ring = abs(length(o) - .115) * .44 - .0045; in_ *= smoothstep(-sf, sf, ring); if (length(o) < .115) nm *= .90; }
+  else { bool over = b1 < .012; float d1 = over ? b1 : b2; vec2 t = over ? d_ : d_.yx; nm = over ? 606. : 535.; in_ = smoothstep(sf, -sf, d1 + .004); float cut = abs(t.y + .055) * .44 - .004; in_ *= max(smoothstep(-sf, sf, cut), 0.); if (t.y < -.055) nm *= over ? 1.075 : .90; }
+  float line = smoothstep(sf, -sf, abs(all_ - .024) - .0045); vec3 mark = beam_(nm + .01) * in_ + beam_(470.) * line;
+  float hide = smoothstep(sf, -sf, all_ - .031); c = mix(back, back * .14, hide) + mark;      // it was in front when they took the picture. some of the back gets through all the same
+  // the words, on the surface, so they don't slide and they don't go soft
+  float dd = depth_(sheet, pic, g), wide = mix(.021, .008, small); c *= 1. - smoothstep(px, -px, dd - wide);
+  float nm_ = small > .5 ? 565. : 492. + 45. * step(h1(vec2(sd, 14.)), .5); vec3 ink_ = beam_(nm_); ink_ = ink_ * 1.2 + .030;
+  c = mix(c, ink_, k); c += beam_(505.) * smoothstep(px, -px, abs(dd - wide - .006) - .0028) * (1. - small) * .8;
+  c *= grain;
+  float mir = room(-v.xy * 1.2 + vec2(.10, .30) * g); return c * 1.05 + vec3(.0025, .003, .005) + .013 * mir * mir + .16 * exp(-dot(ha.xy, ha.xy) * 70.);
+}
+#endif
 vec3 picture(int sheet, int pic, vec2 g, vec2 deep, vec2 look, vec3 v, vec3 a, vec3 b) {
   int id = sheet * 2 + pic, fin = foil[id]; float sd = seed[id];
   vec3 G = ground[id], K = print_[id];
@@ -1395,6 +1417,9 @@ vec3 picture(int sheet, int pic, vec2 g, vec2 deep, vec2 look, vec3 v, vec3 a, v
 
 #if defined ALL || defined M41
   if (fin == 41) return acrylic_(sheet, pic, g, G, K, k, sd, v, a, b);
+#endif
+#if defined ALL || defined M14
+  if (fin == 14) return layers_(sheet, pic, g, G, K, k, sd, v, a, b);
 #endif
 #if defined ALL || defined M42
   if (fin == 42) return grained_(sheet, pic, g, G, K, k, sd, v, a, b);
@@ -1806,7 +1831,7 @@ vec4 face(int sheet, vec2 p, vec3 v, vec3 a, vec3 b, float aa) {
 #if defined ALL || defined M11
   if (fin == 11 && !ridged) bare = whole_ * 1.1;         // no ink out here, so the edge is the brightest bit
 #endif
-  if (fin != 1 && fin != 12 && fin != 16 && fin != 18 && fin < 38 && !gilt) c = mix(c, dull ? STOCK * (.4 + .6 * a.z) : bare, rim);      // a plate goes all the way out, and so does the gold, and a ghost
+  if (fin != 1 && fin != 12 && fin != 14 && fin != 16 && fin != 18 && fin < 38 && !gilt) c = mix(c, dull ? STOCK * (.4 + .6 * a.z) : bare, rim);      // a plate goes all the way out, and so does the gold, and a ghost
 #if defined ALL || defined M35 || defined M36
   if ((fin == 35 || fin == 36) && rim > 0.) c = mix(c, hem(g, print_[sheet * 2], 2. * zoom / res.y, v, a, b), rim);
 #endif
