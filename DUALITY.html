@@ -54,6 +54,7 @@ uniform sampler2D drawn;            // how far the liquid's been carried
 uniform sampler2D scraped;          // what's left of the silver
 uniform vec2 lamp; uniform float metal; uniform vec4 cel[2];      // where the red film's got to, and which way it's lying
 uniform float bare_;                // a clear sticker clears up once it's on top
+uniform vec4 cover[2];             // something laid over the whole sticker. 1: a coloured plate, and its colour. 2: clear holo film, and which one
 uniform vec4 post[2], mark[2]; uniform vec3 heat;      // a stamp: where, which way up, how big, which one. and where it's warm
 uniform vec4 wet; uniform float night;      // where the bubbles are, in this one's water and the next one's. and whether somebody turned the lights off
 out vec4 o;
@@ -87,7 +88,7 @@ vec3 grating(vec3 h, float a, float gap) {
   vec3 c = spectrum(u * gap) + .6 * spectrum(u * gap / 2.) + .35 * spectrum(u * gap / 3.);
   return c * exp(-off * off * 7.);
 }
-#if defined ALL || defined M7 || defined M8 || defined M11 || defined M12
+#if defined ALL || defined M7 || defined M8 || defined M11 || defined M12 || defined M1 || defined M40 || defined M41 || defined COAT || defined LAID
 /* a wavelength as an eye sees it. the 1931 curves, in the fit by wyman, sloan and shirley */
 float lobe_(float l, float m, float a, float b) { l = (l - m) / (l < m ? a : b); return exp(-.5 * l * l); }
 vec3 seen_(float l) {
@@ -275,14 +276,6 @@ vec3 foiled(int k, vec2 p, float s, vec3 v, vec3 a, vec3 b, int sheet, int pic, 
       if (d < 0. && h1(n + 2.7) < .86) { f = vec4(h1(n + 1.3) * 6.28, 1100. + 900. * h1(n + 5.), .55 + .5 * smoothstep(-.07, -.03, -abs(d)), 1. + h1(n + 6.1)); gap_ = 0.; }
       else if (d < .10) f.z *= .55, gap_ = max(gap_, .4);      // each one shades what it's lying on
     }
-  }
-#endif
-#if defined ALL || defined M1
-  else if (k == 1) {                                     // cracked ice: splinters, all printed on the one flat film. only the grooves change direction
-    vec3 c_ = shard(p * 2.7 + s * 80.); vec2 id = c_.xy, mid = id + h2(id); float edge = c_.z, cut = h1(id + 2.) * 6.28, d_ = dot(p * 2.7 + s * 80. - mid, vec2(cos(cut), sin(cut))) + .16 * (h1(id + 6.) - .5);
-    edge = min(edge, abs(d_) * 2.); id += .31 * step(0., d_);
-    if (h1(id + 4.) > .45) { cut += 1. + h1(id + 7.); d_ = dot(p * 2.7 + s * 80. - mid, vec2(cos(cut), sin(cut))); edge = min(edge, abs(d_) * 2.); id += .17 * step(0., d_); }      // some broke again, and again
-    f = vec4(h1(id) * 6.28, 1200. + 700. * h1(id + 5.), .95 + .5 * h1(id + 9.), 0.); gap_ = .35 * smoothstep(.035, .010, edge);
   }
 #endif
 #if defined ALL || defined M0 || defined M2 || defined M4 || defined M7 || defined M8 || defined M11 || defined M23
@@ -1168,7 +1161,7 @@ vec3 scene_(int sheet, int pic, vec2 g, vec3 G, vec3 K, float sd, vec3 a) {
   return c * (.40 + .72 * a.z);
 }
 #endif
-#if defined ALL || defined M12
+#if defined ALL || defined M12 || defined M1
 /* ---------- prism ----------
    the shiny stickers that came with japanese chocolate in the eighties. imported film, silkscreened straight on to the bare foil with thick flat inks.
    every fan is a little disc of circular grooves, like a cd, and they overlap like roof tiles. a groove only lights if the lamp's square across it, so each disc gets a bow tie through its middle */
@@ -1190,6 +1183,8 @@ vec3 split_(vec2 eye, vec2 la, vec2 lb, float ang, float gap, float deep_n, floa
   }
   return c / all_;
 }
+#endif
+#if defined ALL || defined M12
 vec3 prism_(int sheet, int pic, vec2 g, vec2 p, vec3 G, vec3 K, float k, float e, float sd, vec3 v, vec3 a, vec3 b) {
   int kind_ = int(sd * 8.); float z = fract(sd * 8.), ang, gap = 960., on = 1., deep_n = 45.; vec2 h = h2(vec2(floor(sd * 9973.), 7.));
   p += h; if (h1(h + 2.) < .22 && g.x > (h.x - .5) * 1.7) p += vec2(.071, .043);      // the film came in short lengths, and now and then you got the join
@@ -1215,6 +1210,143 @@ vec3 prism_(int sheet, int pic, vec2 g, vec2 p, vec3 G, vec3 K, float k, float e
   return mix(c, K * lit_ + gloss, k) - e * .05 * (.3 + K);      // no foil shows through the ink. but it's a hair thick at most, so no shadow
 }
 #endif
+#if defined ALL || defined M1 || defined M40 || defined M41 || defined COAT || defined LAID
+/* ---------- cracked ice, and its relatives ----------
+   by about 2000 the film's a hologram: thousands of flat little patches, each with its own straight grooves. nothing's really broken and nothing's loose, it's all one smooth sheet.
+   and the ink's see-through now, so the foil comes up through the picture. they left a plain silver frame round it */
+vec3 cuts_(vec2 p, float size) {                         // cut a sheet in two, then each bit in two, five times over
+  p = rot(.4) * p / size; vec2 cell = floor(p), q = p - cell, c = vec2(.5); float id = h1(cell + 3.) * 61., w = .5, a = id, near = 9.;
+  for (float i = 0.; i < 5. + min(time, 0.); i++) {
+    vec2 j = h2(vec2(id, i * 7. + 1.)); a += 1.5708 + (j.x - .5) * 1.3; vec2 n = vec2(cos(a), sin(a)); float t = dot(q - c, n) - (j.y - .5) * w * .7, k = t > 0. ? 1. : -1.;
+    near = min(near, abs(t)); c += n * k * w * .5; id = fract(id * 1.37 + k * 13.7 + 5.1) * 61. + i; if (mod(i, 2.) > .5) w *= .62;
+  }
+  return vec3(id, h1(cell + id), near * size);
+}
+/* these grooves weren't cut, they're photographs of light waves, so they're smooth like a sine wave. each rainbow gets J_m(d / 2)^2. about 110 nm deep sends the most into the first one, and the mirror nearly goes out */
+vec4 wave_(float d) { float x = d * .25, y = x * x; vec4 j = vec4(1. - y * (1. - y * (.25 - y * (.027778 - y * .001736))), x * (1. - y * (.5 - y * (.083333 - y * .006944))), y * .5 * (1. - y * (.333333 - y * (.041667 - y * .002778))), x * y / 6. * (1. - y * (.25 - y * .025))); return j * j; }
+/* rainbow holograms get shot through a slit, so i'm treating each patch like one: not one clean beam but a streak, wide along the grooves, narrow across. that's why nothing on it ever goes quite dark */
+float glow2_(vec2 d, vec2 n, vec2 size, vec2 lobe) { vec2 s2 = size * size / 3. + lobe * lobe; float u = dot(d, n), w = dot(d, vec2(-n.y, n.x)); return size.x * size.y * .6366 / sqrt(s2.x * s2.y) * exp(-.5 * (u * u / s2.x + w * w / s2.y)); }
+float hall_(vec2 l) { float r2 = dot(l, l); return r2 > 1. ? 0. : (.10 + .42 * room(l * 1.25)) * exp(-1.5 * r2); }
+vec3 soak_ = vec3(0.);      // how much blue, green and red gets soaked up on the way in and out
+vec3 streak_(vec2 eye, vec2 la, vec2 lb, float ang, float gap, vec2 lobe, float on) {
+  vec2 n = vec2(cos(ang), sin(ang)), g = n / gap; vec3 c = vec3(0.), all_ = vec3(0.); float flat_ = hall_(-eye) + 90. * glow2_(-eye - la, n, vec2(.12, .085), vec2(.012)) + 24. * glow2_(-eye - lb, n, vec2(.065), vec2(.012));
+  for (float i = 0.; i < 10. + min(time, 0.); i++) {
+    float l = 408. + 31. * i; vec4 j = wave_(18.85 * 110. / l); vec3 h = seen_(l); all_ += h; float q = flat_ * j.x;
+    for (float m = -3.; m < 4.; m++) if (m != 0.) { vec2 to = g * l * m - eye; if (dot(to, to) < 1.) q += (abs(m) < 1.5 ? j.y : abs(m) < 2.5 ? j.z : j.w) * (hall_(to) + 90. * glow2_(to - la, n, vec2(.12, .085), lobe) + 24. * glow2_(to - lb, n, vec2(.065), lobe)); }
+#if defined ALL || defined M41
+    h *= exp(-dot(soak_, vec3(lobe_(l, 440., 60., 42.), lobe_(l, 540., 42., 36.), lobe_(l, 625., 40., 80.))));
+#endif
+    c += h * mix(flat_, q, on);
+  }
+  return c / all_;
+}
+vec2 dots_(vec2 p, float wide, float less, float keep, vec2 id) {      // rounds and hexagons, thrown down on top of each other. whatever's still showing at the bottom is id
+  for (float i = 0.; i < 4. + min(time, 0.); i++) {
+    float s_ = wide / (1. + i * less); vec2 z = rot(i * 1.1 + .3) * p / s_ + i * 5.3, n = floor(z), j = h2(n + i); float R = .38 + .09 * h1(n + 3. + i); z = fract(z) - mix(vec2(R), vec2(1. - R), j);
+    if ((h1(n + 21.) > .5 ? length(z) : max(abs(z.x) * .866 + abs(z.y) * .5, abs(z.y)) * 1.1) < R && h1(n + 7. * i) < keep) return n + 50. + i * 50.;
+  }
+  return id;
+}
+void film_(int kind_, vec2 p, out float ang, out float gap, out vec2 lobe, out float on) {
+  vec2 id = vec2(0.); lobe = vec2(.035, .13); on = 1.;
+  vec2 grit_ = shard(p / .0056).xy;
+  if (kind_ == 0) {                        // shatter glass: long sweeping slivers, up to a centimetre, crumbs in between, and a tiny disc here and there
+    vec2 q = rot(-.35) * (p + .035 * sin(p.yx * 7. + 2.)); q.x *= 2.4; id = cuts_(q, .36).xy; if (h1(id + 8.) > .72) id = cuts_(rot(1.1) * p, .15).xy; lobe = vec2(.04, .19);
+    vec2 z = p / .062, n = floor(z), j = h2(n + 5.); z = fract(z) - .25 - .5 * j; if (length(z) < .17 && h1(n) > .72) id = n + 90.;
+  } else if (kind_ == 1) { id = cuts_(p, .56).xy; lobe = vec2(.016, .11); on = .86 + .14 * h1(floor(p * 190.)); }      // stained glass: big flat panes
+  else if (kind_ == 2) { id = dots_(p, .0215, .10, .92, grit_); lobe = vec2(.03, .17); }      // sandstorm: flakes, 0.7 mm
+  else if (kind_ == 3) { id = grit_; lobe = vec2(.05, .30); }      // lame: grain a fifth of a millimetre, and nearly all one way, so whole patches glow together
+  else if (kind_ == 4) {                                 // powder star: the same sort of grain, with proper little stars in it
+    id = shard(p / .0072).xy; lobe = vec2(.05, .24); vec2 z = p / .125, n = floor(z), j = h2(n + 6.); z = rot(6.28 * h1(n + 9.)) * (fract(z) - .3 - .4 * j); float w = abs(mod(atan(z.y, z.x) + 3.1416, 1.2566) - .6283), l = length(z);
+    if (l * (cos(w) + 1.55 * sin(w)) < .19 && h1(n) > .25) id = n + 40.;
+  } else if (kind_ == 5) {                               // stardust: short dashes in straight columns, a third of a millimetre apart
+    vec2 z = p / vec2(.0092, .0150); z.y += h1(vec2(floor(z.x), 1.)); id = floor(z); z = abs(fract(z) - .5); on = mix(.12, 1., smoothstep(.07, -.05, length(max(z - vec2(.16, .30), 0.)) - .14)); lobe = vec2(.04, .12);
+  } else id = dots_(p, .0510, .06, .62, grit_), lobe.y = .17;          // small circle: dots 1.7 mm across, and powder where there aren't any
+  vec2 t = h2(id + 2.); ang = t.x * 3.1416; gap = 746. + 282. * t.y;      // the spacings are from a patent for this sort of film: 746, 880 and 1028 nanometres
+  if (kind_ == 2) gap = 870. + 25. * t.y;                // sand's all one spacing, only the direction's random. so a whole corner goes orange together
+  if (kind_ == 3) { ang = 2.19 + (t.x + h1(id + 5.) - 1.) * 1.1; gap = 830. + 120. * t.y; }
+  if (kind_ == 5) { ang = (t.x + h1(id + 5.) - 1.) * .55; gap = 850. + 50. * t.y; }
+  if (kind_ == 9) { ang = 1.62 + .05 * sin(p.x * 3.); gap = 880.; lobe = vec2(.02, .42); }      // no pattern at all. one long straight set of grooves, so it's just bands of rainbow
+}
+#endif
+#if defined ALL || defined M1
+vec3 glass_(int sheet, int pic, vec2 g, vec2 p, vec3 G, vec3 K, float k, float e, float sd, vec3 v, vec3 a, vec3 b) {
+  int kind_ = int(sd * 10.); if (kind_ > 6) kind_ = kind_ == 7 ? 0 : kind_ == 8 ? 1 : 6; vec2 h = h2(vec2(floor(sd * 9973.), 7.)), lobe; float px = 2. * zoom / res.y, on = 1., ang, gap, seam_ = h1(h + 2.) < .02 ? g.y - (h.y - .5) * 1.1 : 9.;
+  p = p / 1.78 + h * 3.; if (seam_ < 0.) p += vec2(.31, .17);      // the plate that pressed it was only so long, so once in a blue moon you get the line where it starts again. and the real one's only 48 mm wide, so everything's blown up to fit
+  film_(kind_, p, ang, gap, lobe, on);
+  vec3 at_ = vec3(g, 0.), far_ = normalize((at_ + v * D) * 2.6 - at_), la_ = normalize(at_ + a * 4.27), lb_ = normalize(at_ + b * 3.71);
+  vec2 bow = vec2(.03, .07) * g + (kind_ == 1 ? .06 : .13) * vec2(sin(g.y * 2.6 + g.x * 1.1 + sd * 90.), cos(g.x * 2.1 - g.y * 1.3 + sd * 50.));      // no sticker's ever quite flat. two or three degrees is plenty, and the light comes and goes in big soft patches
+  vec3 f = vec3(.912, .914, .920) * (streak_(far_.xy + bow, la_.xy, lb_.xy, ang, gap, lobe, on) + .008) * (1. - .35 * smoothstep(px + .0012, .0006, abs(seam_))), dye = mix(vec3(1.), pow(G / max(G.r, max(G.g, G.b)), vec3(.9)), .84), dyeK = pow(K / max(K.r, max(K.g, K.b)), vec3(.8));
+  // printed ink's a screen of tiny dots, so a bit of the foil always peeps out bare
+  float lit_ = .42 + .62 * a.z, pic_ = smoothstep(px, -px, box(g, half_ - .046, .022)), key = max(smoothstep(.026, .021, depth_(sheet, pic, g)), k); vec3 gloss = .10 * sheen(normalize(v + a), 60.);
+  bool bright_ = dot(K, vec3(.21, .72, .07)) > .06; vec3 c = mix(f, f * dye * .80 + G * .16 * lit_, pic_);
+  c = mix(c, bright_ ? vec3(.010) + f * .004 : vec3(.72, .71, .68) * lit_ + f * .06, key);      // the outline's black, or white under dark letters
+  return mix(c, bright_ ? K * lit_ * .72 + f * dyeK * .22 : K * lit_ + f * dyeK * .10, k) + gloss - e * .04 * (.3 + K);      // see-through letters, over a bit of white
+}
+#endif
+#if defined ALL || defined M40 || defined LAID
+/* ---------- clear holo film ----------
+   an ordinary print on paper, with a clear film stuck over the lot. the film's got grooves in it like a foil has, but no metal behind them, only 60 nanometres of zinc sulphide.
+   you can see straight through that, and it still throws back 17% of the light whatever the colour (aluminium's about 90). so the rainbow sits on top of the picture.
+   and it only adds light: it's strong over the dark bits, and over the pale bits you hardly see it */
+vec3 sheer_(vec2 g, float sd, vec3 v, vec3 a, vec3 b) {
+  int n = int(sd * 6.), kind_ = n == 0 ? 0 : n == 1 ? 1 : n == 2 ? 2 : n == 3 ? 4 : n == 4 ? 6 : 9;      // broken glass, big panes, sand, stars, dots, or plain rainbow
+  vec2 h = h2(vec2(floor(sd * 9973.), 7.)), lobe, p = g / 1.78 + h * 3.; float ang, gap, on; film_(kind_, n == 0 ? p * .55 : p, ang, gap, lobe, on);
+  if (n > 1 && n < 5) {                                  // most of these are bare film, with things scattered about on it
+    vec2 id = vec2(0.); if (n == 2) id = dots_(p, .0260, .16, .085, id); else if (n == 4) id = dots_(p, .0620, .22, .13, id);
+    else for (float i = 0.; i < 3. + min(time, 0.); i++) {
+      float s_ = .150 / (1. + i * 1.1); vec2 z = rot(i * 1.3 + .2) * p / s_ + i * 7.1, c = floor(z), j = h2(c + 6. + i); z = rot(6.28 * h1(c + 9.)) * (fract(z) - .3 - .4 * j);
+      float w = abs(mod(atan(z.y, z.x) + 3.1416, 1.2566) - .6283), l = length(z); if (l * (cos(w) + 1.55 * sin(w)) < .20 && h1(c + 3. + i) < .62) { id = c + 40. + i * 30.; break; }
+    }
+    on = id == vec2(0.) ? 0. : 1.; vec2 t = h2(id + 2.); ang = t.x * 3.1416; gap = 746. + 282. * t.y; lobe = vec2(.05, .24);
+  }
+  vec3 at_ = vec3(g, 0.), far_ = normalize((at_ + v * D) * 2.6 - at_), la_ = normalize(at_ + a * 4.27), lb_ = normalize(at_ + b * 3.71);
+  vec2 bow = vec2(.03, .07) * g + (kind_ == 1 ? .06 : .13) * vec2(sin(g.y * 2.6 + g.x * 1.1 + sd * 90.), cos(g.x * 2.1 - g.y * 1.3 + sd * 50.));
+  return .17 * .55 * streak_(far_.xy + bow, la_.xy, lb_.xy, ang, gap, lobe, on) + .24 * sheen(normalize(v + a), 700.);      // a cheap film only gets about half of what the sums say
+}
+#endif
+#if defined ALL || defined M40
+vec3 over_(int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float sd, vec3 v, vec3 a, vec3 b) {
+  // the picture. airbrushed, dark at the top, with a soft light coming up behind the words
+  float up = g.y / half_.y * .5 + .5, l = length((g - vec2(.35, -.30)) * vec2(.75, 1.)); bool pale = dot(G, vec3(.21, .72, .07)) > .06;
+  vec3 low = pale ? G : G * 2.2 + vec3(.012, .015, .03), top_ = pale ? G * vec3(.42, .26, .20) : G * .5; vec3 c = mix(low, top_, smoothstep(.15, 1.05, up)); c += (pale ? vec3(.10, .09, .05) : G * 3. + .02) * exp(-l * l * 2.2);
+  float d = depth_(sheet, pic, g), line_ = max(smoothstep(.026, .021, d), k); c = mix(c, dot(K, vec3(.21, .72, .07)) > .06 ? vec3(.006) : vec3(.80, .79, .75), line_); c = mix(c, K, k);
+  c *= .20 + 1.17 * a.z + .13 * b.z;                     // it's paper under the same lamps, so that's their size times how bright they are, over pi
+  return c * .69 + sheer_(g, sd, v, a, b);      // in through the film and out again, .83 each way
+}
+#endif
+#if defined ALL || defined M41 || defined COAT
+/* ---------- coloured acrylic ----------
+   a sheet of see-through coloured plastic, a millimetre and a half, with the foil on the back of it and the words printed on the front.
+   the light goes through the colour twice, down and back up, and the more it's slanted the more colour it goes through. so it gets deeper when you tilt it.
+   and there's a real gap. the words throw a shadow on the foil, and where the foil's a plain mirror you can see the backs of them in it */
+const float PLATE = .069;                                // 1.5 mm, blown up like the rest
+vec2 slant_(vec2 d) { d /= 1.49; return d / sqrt(1. - dot(d, d)) * PLATE; }      // it bends on the way in
+vec3 lid_(vec3 c, vec2 g, vec3 dye, vec3 far_, vec3 la_, vec3 lb_, vec3 a) {
+  float edge = box(g, half_, .075), cut_ = smoothstep(-.030, -.010, edge);      // light runs along inside a sheet like this and comes out at the edge, and that's the longest way through so it's the deepest colour
+  c = mix(c, dye * dye * (.25 + .75 * a.z) * .85, cut_ * .75) + .5 * exp(-pow((edge + .032) / .004, 2.)) * (.3 + .7 * max(dot(normalize(g), normalize(a.xy + 1e-4)), 0.));
+  return c + .04 * (hall_(-far_.xy) + 90. * glow2_(-far_.xy - la_.xy, vec2(1., 0.), vec2(.12, .085), vec2(.012)) + 24. * glow2_(-far_.xy - lb_.xy, vec2(1., 0.), vec2(.065), vec2(.012)));      // the front's shiny too. 4%, no colour
+}
+#endif
+#if defined ALL || defined M41
+vec3 acrylic_(int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float sd, vec3 v, vec3 a, vec3 b) {
+  int n = int(sd * 5.), kind_ = n == 0 ? 9 : n == 1 ? 1 : n == 2 ? 0 : n == 3 ? 6 : 9; vec2 h = h2(vec2(floor(sd * 9973.), 7.)), lobe; float ang, gap, on, px = 2. * zoom / res.y;
+  vec3 at_ = vec3(g, 0.), far_ = normalize((at_ + v * D) * 2.6 - at_), la_ = normalize(at_ + a * 4.27), lb_ = normalize(at_ + b * 3.71);
+  vec2 down = -slant_(v.xy), q = g + down;                // the bit of foil you're really looking at
+  film_(kind_, (n == 2 || n == 3 ? .55 : 1.) * q / 1.78 + h * 3., ang, gap, lobe, on); if (n == 0) on = 0.;      // plain mirror, big panes, broken glass, dots, or rainbow
+  vec2 bow = vec2(.03, .07) * g + (kind_ == 1 ? .06 : .13) * vec2(sin(g.y * 2.6 + g.x * 1.1 + sd * 90.), cos(g.x * 2.1 - g.y * 1.3 + sd * 50.));
+  float in_ = 1. / sqrt(1. - dot(v.xy, v.xy) / 2.22), out_ = 1. / sqrt(1. - dot(la_.xy, la_.xy) / 2.22);
+  vec3 dye = clamp(G / max(G.r, max(G.g, G.b)), .035, 1.); soak_ = -log(dye.bgr) * .5 * (in_ + out_) * 1.7 + .06;
+  vec3 c = .92 * vec3(.912, .914, .920) * (streak_(far_.xy + bow, la_.xy, lb_.xy, ang, gap, lobe, on) + .008); soak_ = vec3(0.);
+  c += (on > .5 ? .09 : 1.) * dye * .85 * pow(room((bow * 1.6 - far_.xy) * 1.25), 1.4);      // the rest of the room, in the mirror
+  float da = depth_(sheet, pic, q + slant_(la_.xy)), back_ = depth_(sheet, pic, q + down);
+  c *= 1. - .72 * smoothstep(.005, -.005, da);            // the words are in the way of the lamp
+  c = mix(c, K * .30 * dye * (.3 + .7 * a.z) + .004, smoothstep(px, -px, back_) * (on > .5 ? .09 : .92));      // and there they are in the mirror. grooves only leave it 9%
+  if (on > .5 && n < 4 && dot(K, vec3(.21, .72, .07)) < .06) c = mix(c, vec3(.74, .73, .69) * (.20 + a.z) * .8, smoothstep(.0175, .0145, depth_(sheet, pic, g)));      // dark words get white ink under them, or you'd lose them
+  c = mix(c, K * (.20 + 1.0 * a.z + .13 * b.z) * .8, k);  // the words are thick ink, on top
+  return lid_(c, g, dye, far_, la_, lb_, a);
+}
+#endif
 vec3 picture(int sheet, int pic, vec2 g, vec2 deep, vec2 look, vec3 v, vec3 a, vec3 b) {
   int id = sheet * 2 + pic, fin = foil[id]; float sd = seed[id];
   vec3 G = ground[id], K = print_[id];
@@ -1225,6 +1357,15 @@ vec3 picture(int sheet, int pic, vec2 g, vec2 deep, vec2 look, vec3 v, vec3 a, v
   float k = inks(sheet, uv, .2)[pic], d = inks(sheet, sh, 1.7)[pic];
   float e = inks(sheet, uv + vec2(-.0022, .003), .2)[pic] - inks(sheet, uv - vec2(-.0022, .003), .2)[pic];   // stamped edges
 
+#if defined ALL || defined M41
+  if (fin == 41) return acrylic_(sheet, pic, g, G, K, k, sd, v, a, b);
+#endif
+#if defined ALL || defined M40
+  if (fin == 40) return over_(sheet, pic, g, G, K, k, sd, v, a, b);
+#endif
+#if defined ALL || defined M1
+  if (fin == 1) return glass_(sheet, pic, g, deep, G, K, k, e, sd, v, a, b);
+#endif
 #if defined ALL || defined M12
   if (fin == 12) return prism_(sheet, pic, g, deep, G, K, k, e, sd, v, a, b);
 #endif
@@ -1478,6 +1619,9 @@ vec4 face(int sheet, vec2 p, vec3 v, vec3 a, vec3 b, float aa) {
     m = n == vec2(0.) ? 0. : 1.; between = box(g, half_, .0) > 0.;
   }
 #endif
+#if defined ALL || defined COAT
+  vec2 top_ = g; if (cover[sheet].x == 1.) g -= slant_(v.xy);      // you're looking down through a plate, so it's all a bit further away than it was
+#endif
   vec2 deep = g - look * .16;
   vec3 c = vec3(0.);
   /* a software renderer runs every branch, taken or not. but it does
@@ -1500,7 +1644,7 @@ vec4 face(int sheet, vec2 p, vec3 v, vec3 a, vec3 b, float aa) {
 #if defined ALL || defined M11
   if (fin == 11 && !ridged) bare = whole_ * 1.1;         // no ink out here, so the edge is the brightest bit
 #endif
-  if (fin != 12 && fin != 16 && fin != 18 && fin < 38 && !gilt) c = mix(c, dull ? STOCK * (.4 + .6 * a.z) : bare, rim);      // a plate goes all the way out, and so does the gold, and a ghost
+  if (fin != 1 && fin != 12 && fin != 16 && fin != 18 && fin < 38 && !gilt) c = mix(c, dull ? STOCK * (.4 + .6 * a.z) : bare, rim);      // a plate goes all the way out, and so does the gold, and a ghost
 #if defined ALL || defined M35 || defined M36
   if ((fin == 35 || fin == 36) && rim > 0.) c = mix(c, hem(g, print_[sheet * 2], 2. * zoom / res.y, v, a, b), rim);
 #endif
@@ -1515,6 +1659,20 @@ vec4 face(int sheet, vec2 p, vec3 v, vec3 a, vec3 b, float aa) {
   } else if (!dull && fin != 16) c += .10 * sheen(normalize(v + a), 60.);        // the rest are just glossy
   float solid = foil[sheet * 2] != 17 || sheet == 1 ? 1. : mix(1., max(max(rim, inks(0, (g + look * .012) / half_ * .5 + .5, .2).r), max(clamp(.05 + max(c.r, c.b) * .75, 0., 1.), .50 * inks(0, (g - look * .07 + vec2(.024, -.034)) / half_ * .5 + .5, 2.4).r)), bare_);
   if (fin < 35 || fin > 36) c += .10 * smoothstep(-.02, 0., box(p, half_, .075));
+#if defined ALL || defined COAT || defined LAID
+  if (cover[sheet].x > 0.) {
+    vec3 at_ = vec3(p, 0.), far_ = normalize((at_ + v * D) * 2.6 - at_), la_ = normalize(at_ + a * 4.27), lb_ = normalize(at_ + b * 3.71);
+#if defined ALL || defined COAT
+    if (cover[sheet].x == 1.) {                          // down through the colour and back up. more of it if you're looking across
+      vec3 dye = cover[sheet].yzw, way_ = pow(dye, vec3(.5 / sqrt(1. - dot(v.xy, v.xy) / 2.22) + .5 / sqrt(1. - dot(la_.xy, la_.xy) / 2.22)));
+      c = lid_(c * .92 * way_, top_, dye, far_, la_, lb_, a); if (sheet == 0) glow_ *= sqrt(way_);
+    }
+#endif
+#if defined ALL || defined LAID
+    if (cover[sheet].x == 2.) { c = c * .69 + sheer_(p, cover[sheet].y, v, a, b); if (sheet == 0) glow_ *= .83; }      // the light it makes itself only goes through once
+#endif
+  }
+#endif
 #if defined ALL || defined S1 || defined S2 || defined S3 || defined S4 || defined S5 || defined S6 || defined S7 || defined S8 || defined S9 || defined S10 || defined S11 || defined S12
   int what = int(mark[sheet].z);
   while (what > 0) {                                     // somebody's put a stamp on it
@@ -1668,9 +1826,9 @@ function draw() {                             // and not two kinds of GAMES in a
 
 const NAMES = ['GALAXY', 'CRACKED ICE', 'DISC', 'PIXEL', 'SEAL', 'REFRACTOR', 'GLITTER', 'SURGE', 'SECRET', 'RELIEF', 'GHOST', 'STARLIGHT',
   'PRISM', '', 'HOLOGRAM', 'OIL', 'METAL', 'CLEAR', 'LENTICULAR', 'PUFFY', 'FUZZY', 'LIQUID CRYSTAL', 'ROAD SIGN', 'SCRATCH',
-  'WATER', 'GLOW', 'DECODER', 'TEXTURED', 'MOTION', 'GOLD LEAF', 'SHIFTING INK', 'MAGNETIC', 'POLARIZED', 'MOTHER OF PEARL', 'CLOISONNÉ', 'EMBROIDERED', 'SEQUINS', 'SHAKER', 'LABEL TAPE', 'BLIND EMBOSSED'];
+  'WATER', 'GLOW', 'DECODER', 'TEXTURED', 'MOTION', 'GOLD LEAF', 'SHIFTING INK', 'MAGNETIC', 'POLARIZED', 'MOTHER OF PEARL', 'CLOISONNÉ', 'EMBROIDERED', 'SEQUINS', 'SHAKER', 'LABEL TAPE', 'BLIND EMBOSSED', 'HOLO OVERLAY', 'COLOURED ACRYLIC'];
 const GHOST = 10, OIL = 15, METAL = 16, LENS = 18, PUFFY = 19, FUZZY = 20, WARM = 21, SIGN = 22, SCRATCH = 23, WATER = 24, GLOW = 25, DECODER = 26, LEAF = 29, MAGNET = 31, STRAIN = 32, ENAMEL = 34, THREAD = 35, FLIP = 36, SHAKER = 37, TAPE = 38, BLIND = 39, UNDER_LENS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 11];
-const FOILS = NAMES.map((_, i) => i).filter(i => NAMES[i]), ALIKE = [[15, 21], [9, 19], [1, 6], [3, 11], [9, 16], [10, 14], [5, 7], [0, 6], [23, 26], [15, 24], [9, 27], [18, 28], [16, 29], [9, 29], [26, 31], [20, 31], [29, 33], [15, 33], [33, 34], [20, 35], [35, 36], [20, 36], [19, 37], [6, 37]];
+const FOILS = NAMES.map((_, i) => i).filter(i => NAMES[i]), ALIKE = [[15, 21], [9, 19], [1, 6], [3, 11], [9, 16], [10, 14], [5, 7], [0, 6], [23, 26], [15, 24], [9, 27], [18, 28], [16, 29], [9, 29], [26, 31], [20, 31], [29, 33], [15, 33], [33, 34], [20, 35], [35, 36], [20, 36], [19, 37], [6, 37], [1, 40], [1, 41], [40, 41]];
 const newFoil = () => {                       // nor two that look alike
   const last = seen.foils.slice(-2);
   return next(FOILS, seen.foils, 5, f => ALIKE.some(p => p.includes(f) && p.some(o => o !== f && last.includes(o))) ? 0 : f === LENS ? 2 : 1);
@@ -1678,6 +1836,16 @@ const newFoil = () => {                       // nor two that look alike
 
 /* stamps, stuck on after. half how wide and how tall. an ordinary one's more likely */
 const ECLIPSE = 1, RECORD = 3, BALLOON = 9, HOLES = [2, 6, 8, 9], POSTAGE = { 1: [.215, .27], 2: [.20, .25], 3: [.235, .235], 4: [.225, .235], 5: [.20, .235], 6: [.205, .265], 7: [.185, .185], 8: [.19, .235], 9: [.20, .25], 10: [.21, .235], 11: [.205, .205], 12: [.195, .25] };
+/* layers, laid over the whole sticker at the works. one at most, and only where i've looked at the two together.
+   the film only adds light, so it wants something dark under it. over the pale kind of glow it's just mud */
+const COATED = [0, 2, 3, 11, 12], FILMED = [25], DYES = [[1, .09, .06], [1, .55, .07], [.12, .85, .24], [.10, .28, 1], [1, .12, .45], [.08, .75, .85]];
+const light_ = c => c[0] * .21 + c[1] * .72 + c[2] * .07;
+const newCover = (f, way) => {
+  if (FILMED.includes(f)) return light_(way[1]) > .06 ? null : [2, [.25, .5 + Math.random() * .33, .95][Math.random() * 3 | 0], 0, 0]; if (!COATED.includes(f)) return null;
+  if (f === 11 && light_(way[2]) > light_(way[1])) return [1, ...DYES[1]];      // that one's a single bright colour all over. pale words go green on green, but amber keeps them apart
+  const pale = [way[1], way[2]].sort((p, q) => light_(q) - light_(p))[0], ok = DYES.filter(d => light_(d.map((x, i) => x * pale[i])) > .36 * light_(pale));      // not one that swallows the words
+  return [1, ...deal((ok.length ? ok : [DYES[1]]).map(d => [1, d]))[1]];
+};
 const newStamp = (what = next([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], seen.stamps, 5, k => k > 7 && k < 10 ? 1.6 : 1)) => ({
   what, seed: Math.random() * .99, turn: (Math.random() - .5) * .22, posted: Math.random() < .7, machine: (what === ECLIPSE || HOLES.includes(what) && what !== 6) && Math.random() < .5,
   oops: what === BALLOON && Math.random() < .3 ? 1 : HOLES.includes(what) && Math.random() < .15 ? 2 : 0,      // upside down, or punched in the wrong place
@@ -1712,7 +1880,7 @@ function sheet_(f = newFoil()) {
   const [, paper, back, metal = 0] = deal(PAPERS);
   return {
     says: lens ? [a, draw()] : [a], by: slip === 1 ? [draw()] : [], foil: two, seed: lens ? [0, 0].map(() => (next([0, 1, 2, 3, 4, 5, 6, 7], seen.scenes, 5) + Math.random() * .99) / 8) : [Math.random(), Math.random()], lens, slip,
-    way: lens ? [0, 0].flatMap(() => next(LOOKS, seen.looks, 5)) : [way[1], way[2], by[1], by[2]], paper, back, metal, slit: Math.random() < .4, stamp: f !== SCRATCH && slip !== 1 && Math.random() < .3 ? newStamp() : null
+    way: lens ? [0, 0].flatMap(() => next(LOOKS, seen.looks, 5)) : [way[1], way[2], by[1], by[2]], paper, back, metal, slit: Math.random() < .4, cover: !lens && !slip && Math.random() < .125 ? newCover(f, way) : null, stamp: f !== SCRATCH && slip !== 1 && Math.random() < .3 ? newStamp() : null
   };
 }
 const sheets = [];                            // the one you're holding, and the one under it
@@ -1794,7 +1962,7 @@ function printBack(n) {
     for (;; px -= .5) { font(px); lines = says.flatMap(fit); if (px < 3 || (lines.length < 4 && lines.every(l => c.measureText(l).width <= wide))) break; }
     lines.forEach((l, i) => c.fillText(l, m + u * 5, h - m - u * 15 - (lines.length - 1 - i) * px * u * 1.5));      // all of it down in the corner you peel from
     c.fillStyle = c.strokeStyle = red; seal(m + u * 17, Math.min(h * .47, h - m - u * 26 - (lines.length - .67) * px * u * 1.5), u * 11);
-    font(3.8); c.fillText(foil[0] === foil[1] || by.length ? NAMES[foil[0]] + (foil[0] === 12 ? seed[0] < .5 ? ' FAN' : seed[0] < .75 ? ' FLOW' : ' SQUARE' : '') : NAMES[LENS], m + u * 5, h - m - u * 6);
+    font(3.8); c.fillText(foil[0] === foil[1] || by.length ? NAMES[foil[0]] + (foil[0] === 1 ? [' SHATTER', ' STAINED', ' SAND', ' LAME', ' STAR', ' DUST', ' CIRCLE', ' SHATTER', ' STAINED', ' CIRCLE'][seed[0] * 10 | 0] : foil[0] === 12 ? seed[0] < .5 ? ' FAN' : seed[0] < .75 ? ' FLOW' : ' SQUARE' : '') : NAMES[LENS], m + u * 5, h - m - u * 6);
   }
   if (slit && back !== 'card') {              // cut down the middle so it comes off easier
     for (const [o, k] of [[0, 'rgba(0,0,0,.6)'], [.6, 'rgba(0,0,0,.14)']]) { c.strokeStyle = k; c.lineWidth = u * .55; c.beginPath(); for (let x = 0; x <= w; x += u) c.lineTo(x, h * .62 + u * o + Math.sin(x / u / 9) * u * 4); c.stroke(); }
@@ -1924,7 +2092,7 @@ function fit() {
    so only the ones on the table get made, and the next card's while you're busy with this one.
    apple's are quick to make and slow to start, so there it's still all of them, once */
 const made = new Set(); let prog, whole, par, ahead, fell = 0;
-const needs = (...of) => whole ? ['ALL'] : [...new Set(of.flatMap(s => [...s.foil.map(f => 'M' + f), ...s.lens ? ['LENS', ...s.seed.map(v => 'L' + Math.floor(v * 8))] : [], ...s.slip ? [s.slip > 1 ? 'PLATES' : 'CUT'] : [], ...s.stamp ? ['S' + s.stamp.what] : []]))];
+const needs = (...of) => whole ? ['ALL'] : [...new Set(of.flatMap(s => [...s.foil.map(f => 'M' + f), ...s.lens ? ['LENS', ...s.seed.map(v => 'L' + Math.floor(v * 8))] : [], ...s.slip ? [s.slip > 1 ? 'PLATES' : 'CUT'] : [], ...s.cover ? [s.cover[0] === 1 ? 'COAT' : 'LAID'] : [], ...s.stamp ? ['S' + s.stamp.what] : []]))];
 const covers = (m, list) => list.every(x => m.list.includes(x));
 function build(list) {
   const had = [...made].filter(m => covers(m, list)); if (had[0]) return had.find(m => m.ok) || had[0];
@@ -1944,7 +2112,7 @@ function loaded() {                           // can it draw what's on the table
   if (!prog || !covers(prog, list)) {
     let m = build(list); if (!done(m)) { if (prog) return prog.list[0] === 'FLAT'; if (whole || !done(m = build(['FLAT']))) return false; }
     prog = m; gl.useProgram(m.p); stale = true;
-    U = Object.fromEntries(['res', 'half_', 'tilt', 'ridges', 'time', 'zoom', 'foil', 'seed', 'peel', 'ink', 'ink2', 'far', 'far2', 'bare_', 'ground', 'print_', 'paper', 'kind', 'feel', 'behind', 'lamp', 'metal', 'wet', 'night', 'post', 'mark', 'heat', 'bits', 'glit', 'nickel', 'scraped', 'cel', 'drawn'].map(n => [n, gl.getUniformLocation(m.p, n)]));
+    U = Object.fromEntries(['res', 'half_', 'tilt', 'ridges', 'time', 'zoom', 'foil', 'seed', 'peel', 'ink', 'ink2', 'far', 'far2', 'bare_', 'ground', 'print_', 'paper', 'kind', 'feel', 'behind', 'lamp', 'metal', 'wet', 'night', 'post', 'mark', 'cover', 'heat', 'bits', 'glit', 'nickel', 'scraped', 'cel', 'drawn'].map(n => [n, gl.getUniformLocation(m.p, n)]));
     gl.uniform1i(U.ink, 0); gl.uniform1i(U.ink2, 1); gl.uniform1i(U.far, 2); gl.uniform1i(U.far2, 3); gl.uniform1i(U.feel, 4); gl.uniform1i(U.behind, 5); gl.uniform1i(U.bits, 6); gl.uniform1i(U.glit, 7); gl.uniform1i(U.nickel, 8); gl.uniform1i(U.scraped, 9); gl.uniform1i(U.drawn, 10); fit();
   }
   if (prog.list[0] === 'FLAT') return true;
@@ -2596,7 +2764,7 @@ function frame(now) {
   const [top, under] = sheets;
   if (on) {
     const st = [top.stamp, under.stamp].map(s => s && s.at ? s : null); gl.uniform3f(U.heat, ...hot);
-    gl.uniform4fv(U.post, st.flatMap(s => s ? [...s.at, Math.cos(s.turn), Math.sin(s.turn)] : [0, 0, 1, 0])); gl.uniform4fv(U.mark, st.flatMap(s => s ? [...POSTAGE[s.what], s.what, s.seed + s.oops] : [1, 1, 0, 0]));
+    gl.uniform4fv(U.cover, [top, under].flatMap(s => s.cover || [0, 0, 0, 0])); gl.uniform4fv(U.post, st.flatMap(s => s ? [...s.at, Math.cos(s.turn), Math.sin(s.turn)] : [0, 0, 1, 0])); gl.uniform4fv(U.mark, st.flatMap(s => s ? [...POSTAGE[s.what], s.what, s.seed + s.oops] : [1, 1, 0, 0]));
     const films = sheets.flatMap(s => { if (s.foil[0] !== DECODER) return [0, 0, 1, 0]; const b = cel(s); return [b.x, b.y, Math.cos(b.a), Math.sin(b.a)]; }); gl.uniform4fv(U.cel, films);
     gl.uniform1f(U.metal, top.metal); gl.uniform4f(U.wet, ...sheets.flatMap(s => s.glit ? [s.glit.bx, s.glit.by] : [9, 9])); gl.uniform1f(U.night, night);
     gl.uniform2f(U.tilt, at.x * .44, at.y * .32); gl.uniform1f(U.time, now % 1000 / 1000);
