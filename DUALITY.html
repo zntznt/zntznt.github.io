@@ -1334,7 +1334,8 @@ vec3 acrylic_(int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float sd, vec
 }
 #endif
 #if defined ALL || defined M42 || defined M43
-float cross_(vec2 q) { q = rot(.7854) * q; vec2 w = abs(q); q = abs(rot(-.7854) * q); return min(min(box(w, vec2(.98, .15), .05), box(w.yx, vec2(.98, .15), .05)), min(length(q - vec2(.76, 0.)), length(q - vec2(0., .76))) - .19); }
+// where you are in the picture, in squares, and how big one is. it's as tall as the card and over on the right, or as wide and at the bottom
+vec3 square_(vec2 g) { bool tall_ = half_.y > half_.x; float C = 2. * min(half_.x, half_.y) / 32.; return vec3(vec2(g.x - half_.x, tall_ ? -half_.y - g.y : half_.y - g.y) / C + vec2(32., tall_ ? 32. : 0.), C); }
 #endif
 #if defined ALL || defined M43
 /* ---------- silver cloth ----------
@@ -1367,15 +1368,21 @@ vec3 cloth_(int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float sd, vec3 
    one sheet of mirror. a die presses a fine grain into it, right to the edge, except every other ray and a line round each thing, so the grain's bright from
    anywhere and the bits it missed only show you the room. thin inks let it through, thick ones don't. and the die never quite lands on the print */
 float grit_(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1., 0.)), f.x), mix(h1(i + vec2(0., 1.)), h1(i + 1.), f.x), f.y); }
+// how far it is to the nearest bit of whoever's in the picture. good for one square out
+float figure_(int sheet, vec2 g) {
+  vec3 q = square_(g); ivec2 at_ = ivec2(floor(q.xy)); float m = 1.5;
+  for (int i = 0 + int(min(time, 0.)); i < 9; i++) { ivec2 j = at_ + ivec2(i % 3, i / 3) - 1; if (j.x < 0 || j.y < 0 || j.x > 31 || j.y > 31 || texelFetch(art, j + ivec2(0, 32 * sheet), 0).a < .2) continue; vec2 e = abs(q.xy - vec2(j) - .5) - .5; m = min(m, length(max(e, 0.)) + min(max(e.x, e.y), 0.)); }
+  return m * q.z;
+}
 vec3 grained_(int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float sd, vec3 v, vec3 a, vec3 b) {
   float px = 2. * zoom / res.y, small = fine(g), d = depth_(sheet, pic, g), gold = step(.35, dot(G, vec3(.21, .72, .07))) * step(G.b, G.r * .8), pale = step(.10, dot(K, vec3(.21, .72, .07)));
   vec2 off = (vec2(h1(vec2(sd, 3.)), h1(vec2(sd, 8.))) - .5) * .017, die = g + off;      // up to a third of a millimetre out
-  // one big mark, and rays pressed out from behind it: a mirror one, a grained one, all the way round
-  vec2 hub = vec2(mix(.0, .46, h1(vec2(sd, 5.))) * half_.x, .36 * half_.y); mat2 turn_ = rot((h1(vec2(sd, 6.)) - .5) * .8); float R = clamp(depth_(sheet, pic, hub) * .95, .25, .36), m = cross_(turn_ * (g - hub) / R) * R, md = cross_(turn_ * (die - hub) / R) * R;
+  // whoever it is, and rays pressed out from behind them: a mirror one, a grained one, all the way round
+  vec2 hub = half_.x > half_.y ? vec2(half_.x - half_.y, 0.) : vec2(0., half_.x - half_.y); mat2 turn_ = rot((h1(vec2(sd, 6.)) - .5) * .8); float m = figure_(sheet, g), md = figure_(sheet, die);
   vec2 u = turn_ * (die - hub); float l = length(u), w_ = 6.2832 / 14., t = atan(u.y, u.x) / w_, ray = (abs(fract(t) - .5) - .25) * w_ * l;      // over 0, mirror
   float rim_ = mix(.024, .0085, small), dd = depth_(sheet, pic, die), band = small > .5 ? 9. : dd - rim_ - .013;
-  // where the die didn't touch: every other ray, and a line round the mark and the big letters
-  float mirrored = smoothstep(-px, px, ray), clear_ = smoothstep(px, -px, md - .030) + 0.; mirrored = mix(mirrored, 0., clear_);      // plain grain close in round the mark, so you can see it
+  // where the die didn't touch: every other ray, and a line round them and the big letters
+  float mirrored = smoothstep(-px, px, ray), clear_ = smoothstep(px, -px, md - .030) + 0.; mirrored = mix(mirrored, 0., clear_);      // plain grain close in round them, so you can see who it is
   float flat_ = max(max(mirrored, smoothstep(px, -px, band) * (1. - mirrored)), smoothstep(px, -px, abs(md - .034) - .005));
   // the grain: every bump leans its own way, five or so to a millimetre
   vec2 q = g * 165. + sd * 60., E = vec2(.5, 0.); mat2 z_ = rot(.6); vec2 n = .95 * (vec2(grit_(q), grit_(q + 37.)) - .5) + .75 * (vec2(grit_(z_ * q * 1.7 + 9.), grit_(z_ * q * 1.7 + 31.)) - .5);
@@ -1385,12 +1392,13 @@ vec3 grained_(int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float sd, vec
   float mir = room(shine * 1.25 + vec2(.10, .34) * g + wave); mir = .022 + .15 * mir + .52 * mir * mir * mir + 1.0 * exp(-dot(ha.xy - wave * .4, ha.xy - wave * .4) * 20.) + .32 * exp(-dot(hb.xy - wave * .4, hb.xy - wave * .4) * 20.);
   vec3 metal_ = mix(vec3(.90, .91, .94), vec3(1., .70, .25), gold), foil_ = metal_ * mix(sand, mir, flat_);
   foil_ *= 1. + .55 * smoothstep(.006, .0, abs(ray)) * (1. - clear_) * sign(dot(vec2(-u.y, u.x), turn_ * a.xy)) * (fract(t) > .5 ? 1. : -1.) * .6;      // the step at the edge of each one
-  // thin ink. down through it and back up
-  float hue = h1(vec2(sd, 12.)); vec3 own = G / max(G.r, max(G.g, G.b)), dye = max(G.g, G.b) > .15 && gold < .5 ? own : hue < .34 ? vec3(.02, .56, .16) : hue < .67 ? vec3(.012, .20, .82) : gold > .5 ? vec3(.30, .06, .62) : vec3(.90, .05, .42);      // never red. a red one with rays coming off it is somebody's flag
-  vec3 c = mix(foil_, foil_ * max(dye, .012) * 1.25, smoothstep(px, -px, m));
+  // black and the pale ones are thick, everything else is thin: down through it and back up
+  float body = .42 + .58 * a.z, gloss = .07 * exp(-dot(ha.xy, ha.xy) * 30.);
+  vec3 q_ = square_(g); vec2 i_ = floor(q_.xy + .5), at_ = clamp(i_ + clamp((q_.xy - i_) * q_.z / px, -.5, .5), vec2(.5), vec2(31.5)); vec4 ink_ = textureLod(art, (at_ + vec2(0., 32. * float(sheet))) / vec2(32., 64.), 0.);
+  vec3 c = mix(foil_, mix(foil_ * max(ink_.rgb, .012) * 1.25, ink_.rgb * body * 1.03 + gloss, smoothstep(.55, .95, ink_.a)), smoothstep(px * 1.5, 0., m));
   // thick ink. it sits up off the sheet, so it's got an edge, and there's no foil in it
   vec2 e = vec2(.004, 0.); vec2 up = vec2(depth_(sheet, pic, g + e) - depth_(sheet, pic, g - e), depth_(sheet, pic, g + e.yx) - depth_(sheet, pic, g - e.yx)) / (2. * e.x);
-  float t_ = (d - rim_ + .004) / .0045, side = exp(-t_ * t_) * (1. - small), body = .42 + .58 * a.z, gloss = .07 * exp(-dot(ha.xy, ha.xy) * 30.);
+  float t_ = (d - rim_ + .004) / .0045, side = exp(-t_ * t_) * (1. - small);
   vec3 round_ = pale > .5 ? vec3(.012, .012, .016) : vec3(.80, .77, .68);
   float cover_ = smoothstep(px, -px, d - rim_); c *= 1. - .34 * smoothstep(.014, -.004, depth_(sheet, pic, g + vec2(-.4, .6) * .010) - rim_) * (1. - cover_);      // and a bit of a shadow
   c = mix(c, round_ * body + gloss + side * max(dot(up, a.xy), 0.) * .42, cover_);
@@ -2257,20 +2265,20 @@ function strips({ says, seed }) {               // the tape's in green and what'
   strip('I LIKE', m + small * .3, m, Math.max(8, Math.round(small * .8 / 8) * 8)); pen.fillStyle = '#f00'; pen.textAlign = 'right'; pen.font = FACE(Math.max(8, Math.floor(small * .55 / 8) * 8)); pen.fillText(String(alternatives.indexOf(says[0]) + 1).padStart(3, '0') + '/' + alternatives.length, w - m, m); pen.textAlign = 'left';
   lines.forEach((l, j) => strip(l, m + size * .3 + (z * 7 % 1) * size * .25, h - m - size * 1.3 - (lines.length - 1 - j) * size * 2.15, size));
 }
-const CLOTH = 43;
+const CLOTH = 43, GRAINED = 42, painted = s => (s.pic ??= s.foil[0] === CLOTH || s.foil[0] === GRAINED ? picture_(s.says[0], s.foil[0] === GRAINED) : 0) > 0;
 let artwork;
 /* what goes with it. some things have a picture of their own. somebody's name never gets somebody else's face */
-function picture_(word) {
-  const fits = n => hw > hh || pictures[n][2], own = (pictured[word] || []).filter(fits), all = Object.keys(pictures).map(Number).filter(n => fits(n) && (!faceless.includes(word) || pictures[n][3]));
+function picture_(word, cut) {
+  const fits = n => (hw > hh || pictures[n][2]) && (!cut || pictures[n][4]), own = (pictured[word] || []).filter(fits), all = Object.keys(pictures).map(Number).filter(n => fits(n) && (!faceless.includes(word) || pictures[n][3]));
   return next(own.length ? own : all, seen.pics, own.length ? own.length - 1 : 40);
 }
 /* one of the pictures, ready for the press. whatever's behind them, if it's white, doesn't get printed at all */
 function plates() {
   const out = new Uint8Array(32 * 64 * 4); sheets.slice(0, 2).forEach((s, n) => {
-    if (s.foil[0] !== CLOTH) return; const [pal, dots] = pictures[s.pic ??= picture_(s.says[0])], c = pal.match(/.{6}/g).map(h => [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16))), d = [...atob(dots)].flatMap(x => [0, 2, 4, 6].map(k => x.charCodeAt(0) >> k & 3));
-    const bare = new Set(), todo = []; for (let i = 0; i < 32; i++) todo.push(i, i * 32, i * 32 + 31); const white = c.findIndex(k => Math.min(...k) > 225);
-    while (d[0] === white && todo.length) { const i = todo.pop(); if (bare.has(i) || d[i] !== white) continue; bare.add(i); if (i % 32) todo.push(i - 1); if (i % 32 < 31) todo.push(i + 1); if (i > 31) todo.push(i - 32); if (i < 992) todo.push(i + 32); }
-    d.forEach((k, i) => { const [r, g, b] = c[k], hi = Math.max(r, g, b), l = r * .3 + g * .59 + b * .11; [r, g, b].forEach((x, j) => out[(n * 1024 + i) * 4 + j] = 255 * (x / 255) ** 2.2); out[(n * 1024 + i) * 4 + 3] = bare.has(i) ? 0 : hi < 40 || l > 195 ? 255 : 0; });
+    if (!painted(s)) return; const [pal, dots] = pictures[s.pic], cut = s.foil[0] === GRAINED, c = pal.match(/.{6}/g).map(h => [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16))), d = [...atob(dots)].flatMap(x => [0, 2, 4, 6].map(k => x.charCodeAt(0) >> k & 3));
+    const side_ = k => d.filter((x, i) => i % 32 === 0 && x === k).length, bare = new Set(), todo = []; for (let i = 0; i < 32; i++) todo.push(i, i * 32, i * 32 + 31); const ground = cut ? [0, 1, 2, 3].sort((p, q) => side_(q) - side_(p))[0] : c.findIndex(k => Math.min(...k) > 225);
+    while ((cut || d[0] === ground) && todo.length) { const i = todo.pop(); if (bare.has(i) || d[i] !== ground) continue; bare.add(i); if (i % 32) todo.push(i - 1); if (i % 32 < 31) todo.push(i + 1); if (i > 31) todo.push(i - 32); if (i < 992) todo.push(i + 32); }
+    d.forEach((k, i) => { const by = cut && bare.has(i) ? [i % 32 ? i - 1 : -1, i % 32 < 31 ? i + 1 : -1, i - 32, i + 32].find(j => j >= 0 && j < 1024 && !bare.has(j)) : undefined, [r, g, b] = c[by === undefined ? k : d[by]], hi = Math.max(r, g, b), l = r * .3 + g * .59 + b * .11; [r, g, b].forEach((x, j) => out[(n * 1024 + i) * 4 + j] = 255 * (x / 255) ** 2.2); out[(n * 1024 + i) * 4 + 3] = bare.has(i) ? 0 : hi < 40 || l > 195 ? 255 : cut ? 128 : 0; });
   });
   gl.activeTexture(gl.TEXTURE11); gl.bindTexture(gl.TEXTURE_2D, artwork); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 32, 64, gl.RGBA, gl.UNSIGNED_BYTE, out); gl.activeTexture(gl.TEXTURE0);
 }
@@ -2333,7 +2341,7 @@ function press(n) {
   if (!gl) return;
   const { says, by } = sheets[n];
   pen.globalCompositeOperation = 'source-over'; pen.fillStyle = '#000'; pen.fillRect(0, 0, sheet.width, sheet.height);
-  pen.globalCompositeOperation = 'lighter'; if (sheets[n].foil[0] === TAPE) strips(sheets[n]); else [...says, ...by].forEach((_, i, all) => print(all, i, sheets[n].foil[0] === CLOTH));
+  pen.globalCompositeOperation = 'lighter'; if (sheets[n].foil[0] === TAPE) strips(sheets[n]); else [...says, ...by].forEach((_, i, all) => print(all, i, painted(sheets[n])));
   gl.activeTexture(gl.TEXTURE2 + n); gl.bindTexture(gl.TEXTURE_2D, map[n]);
   const w = 384, h = Math.round(w * sheet.height / sheet.width); rough.width = w; rough.height = h;
   const c = rough.getContext('2d', { willReadFrequently: true }); c.drawImage(sheet, 0, 0, w, h);
