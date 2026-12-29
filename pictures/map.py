@@ -34,20 +34,18 @@ def look(n):
         bare.add(k); q+=[j for j in near(k) if d[j]==g and j not in bare]
     fig=set(range(1024))-bare; bits=sorted(patches(None,fig),reverse=True) or [0]; rim=sum(any(j in bare for j in near(i)) for i in fig)
     specks=sum(1 for s in patches(d,range(1024)) if s<=2); cnt=collections.Counter(d)
-    import colorsys; hs=[colorsys.rgb_to_hsv(*[v/255 for v in k]) for k in c]; hs=[h for h,sa,v in hs if sa>.2 and v>.2]; blue=bool(hs) and all(.45<h<.70 for h in hs)
-    return dict(hues=int(blue),n=n,colours=len(c),plain=plain,ground='#%02x%02x%02x'%c[g],dark=max(c[g])<40,pale=min(c[g])>225,bare=round(len(bare)/1024,2),whole=round(bits[0]/max(1,len(fig)),2),ragged=round(rim/max(1,len(fig)),2),specks=specks,contrast=round(max(map(lum,range(len(c))))-min(map(lum,range(len(c))))),d=d,c=c)
+    return dict(n=n,colours=len(c),plain=plain,ground='#%02x%02x%02x'%c[g],dark=max(c[g])<40,pale=min(c[g])>225,bare=round(len(bare)/1024,2),whole=round(bits[0]/max(1,len(fig)),2),ragged=round(rim/max(1,len(fig)),2),specks=specks,contrast=round(max(map(lum,range(len(c))))-min(map(lum,range(len(c))))),d=d,c=c)
 def cards(t):
     if t['kind'] in('out','logo') or not 3<=t['colours']<=4: return []
     cut=.18<t['bare']<.82 and t['whole']>.85 and t['ragged']<.42 and t['n'] not in RAGGED; calm=t['specks']<=26; bold=t['specks']<=12; r=[]
     if 'left' in t['plain'] and not t['dark']: r.append('SILVER CLOTH')
-    if cut and 'left' in t['plain']: r+=['GRAINED FOIL','PRISM','HOLOGRAM','GOLD LEAF']      # it has to stand on something shiny with nothing round it
+    if cut and 'left' in t['plain']: r+=['GRAINED FOIL','DECODER','PRISM','HOLOGRAM','GOLD LEAF']      # it has to stand there with nothing round it. the decoder does it over in one blue, so the colours don't matter
     if cut and calm: r+=['EMBROIDERED','small sticker']                    # thread can't do single dots, and nor can a knife
     if bold: r.append('CLOISONNÉ')                                         # every colour needs a wall round it
     if cut and bold: r+=['PUFFY','FUZZY','BLIND EMBOSSED','METAL','SEAL']  # it's all outline
     if t['dark'] and t['bare']>.2: r.append('GLOW')                        # light on black
     if t['contrast']>150: r.append('PIXEL')                                # every square's its own bit of foil, so anything goes
     if t['contrast']>150 and t['specks']<=45: r.append('SCRATCH')          # you've got to know what it is with half of it still covered
-    if t['hues']==1 and t['contrast']>110: r.append('DECODER')             # printed in one pale blue, so the red film can find it
     if t.get('twin'): r.append('LENTICULAR')                               # there's another one nearly the same, to flip to
     return r
 if __name__=='__main__':
@@ -65,4 +63,4 @@ if __name__=='__main__':
     for t in T:
         im=Image.new('RGB',(32,32)); im.putdata([t['c'][k] for k in t['d']]); o.paste(im,((t['n']-1)%48*32,(t['n']-1)//48*32))
     o.quantize(256,dither=0).save(HERE+'all.png',optimize=True); names=[c for c,_ in C.most_common()]
-    page=open(HERE+'page.html').read().replace('/*DATA*/','const T='+json.dumps([[t['n'],t['kind'],t['cards'],t['words'],t.get('twin',0),int('top' in t['plain'])] for t in T],ensure_ascii=False,separators=(',',':'))+', LIVE=["SILVER CLOTH","GRAINED FOIL"];'); open(HERE+'index.html','w').write(page)
+    page=open(HERE+'page.html').read().replace('/*DATA*/','const T='+json.dumps([[t['n'],t['kind'],t['cards'],t['words'],t.get('twin',0),int('top' in t['plain'])] for t in T],ensure_ascii=False,separators=(',',':'))+', LIVE=["SILVER CLOTH","GRAINED FOIL","DECODER"];'); open(HERE+'index.html','w').write(page)
