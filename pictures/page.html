@@ -1,17 +1,32 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Which picture goes on what</title>
 <style>
 :root{color-scheme:dark}body{margin:0;background:#17181d;color:#e8e6e0;font:16px/1.4 system-ui,sans-serif}
-header{position:sticky;top:0;background:#17181d;padding:14px 18px;border-bottom:1px solid #34363f;z-index:1}
-.row{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}button{font:inherit;font-size:14px;color:inherit;background:#26282f;border:1px solid #3c3f49;border-radius:6px;padding:5px 9px;cursor:pointer}
-header button[aria-pressed=true]{background:#f0b429;color:#17181d;border-color:#f0b429}button i{opacity:.6;font-style:normal;margin-left:4px}button:focus-visible{outline:2px solid #7cc4ff;outline-offset:2px}
+header{position:sticky;top:0;background:#17181d;padding:14px 18px 8px;border-bottom:1px solid #34363f;z-index:1}@media(max-width:700px){header{position:static}}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px;align-items:center}.row b{font-weight:400;opacity:.6;font-size:14px;width:5.2em}button{font:inherit;font-size:14px;color:inherit;background:#26282f;border:1px solid #3c3f49;border-radius:6px;padding:4px 8px;cursor:pointer}
+header button[aria-pressed=true]{background:#f0b429;color:#17181d;border-color:#f0b429}header button:disabled{opacity:.35;cursor:default}button i{opacity:.6;font-style:normal;margin-left:4px}button:focus-visible{outline:2px solid #7cc4ff;outline-offset:2px}
 #say{min-height:1.4em}main{display:grid;grid-template-columns:repeat(auto-fill,64px);gap:6px;padding:18px}
-main button{width:64px;height:64px;padding:0;border:0;border-radius:3px;background:url(all.png) 0 0/3072px 3072px;image-rendering:pixelated}main button[aria-pressed=true],main button:focus-visible{outline:3px solid #f0b429}
-</style><header><div class="row" id="cards"></div><div class="row" id="kinds"></div><div id="say"></div></header><main></main>
+main button{position:relative;width:64px;height:64px;padding:0;border:0;border-radius:3px;background:#dccda0}
+main button::after{content:'';position:absolute;inset:0;background:url(all.png) var(--at)/3072px 3072px;image-rendering:pixelated}
+main.cut button.c::after{-webkit-mask:url(cut.png) var(--at)/3072px 3072px;mask:url(cut.png) var(--at)/3072px 3072px}
+/* as a sticker: the picture, and the white the knife leaves round it */
+main.die{grid-template-columns:repeat(auto-fill,88px);background:#46708f}main.die button{width:88px;height:88px;background:none}main.die button::after{inset:12px}
+main.die button.d::before{content:'';position:absolute;inset:0;background:#fff;-webkit-mask:url(die.png) var(--on)/4224px 4224px;mask:url(die.png) var(--on)/4224px 4224px;filter:none}
+/* as a stamp: torn along the holes, with room at the bottom for what it costs */
+main.post{grid-template-columns:repeat(auto-fill,80px);gap:12px;background:#46708f}main.post button{width:80px;height:96px;border-radius:0;background:#f4f2ea;-webkit-mask:conic-gradient(#000 0 0) 4px 4px/72px 88px no-repeat,radial-gradient(circle,#0000 2.4px,#000 2.8px) -4px -4px/8px 8px;mask:conic-gradient(#000 0 0) 4px 4px/72px 88px no-repeat,radial-gradient(circle,#0000 2.4px,#000 2.8px) -4px -4px/8px 8px}main.post button::after{inset:9px 8px auto;height:64px}
+main.round{grid-template-columns:repeat(auto-fill,78px);background:#46708f}main.round button{width:78px;height:78px;border-radius:50%;background:#f4f2ea}main.round button::after{inset:7px;border-radius:50%}
+main button[aria-pressed=true],main button:focus-visible{outline:3px solid #f0b429}
+</style><header><div class="row" id="card"></div><div class="row" id="shape"></div><div class="row" id="kind"></div><div id="say"></div></header><main></main>
 <script>/*DATA*/
-const $=q=>document.querySelector(q), by={card:null,kind:null}, KIND={character:'Characters',animal:'Animals',thing:'Things and places',out:'Left out: real people',logo:'Left out: logos'};
-const cards=[...new Set(T.flatMap(t=>t[2]))], fits=(t,c=by.card,k=by.kind)=>(!c||(c==='WORDS'?t[3].length:t[2].includes(c)))&&(!k||t[1]===k);
-function bar(el,list,key,name){el.replaceChildren(...list.map(x=>{const b=document.createElement('button');b.append(name(x));const n=document.createElement('i');n.textContent=T.filter(t=>key==='card'?fits(t,x):fits(t,by.card,x)).length;b.append(n);b.setAttribute('aria-pressed',by[key]===x);b.onclick=()=>{by[key]=by[key]===x?null:x;draw()};return b}))}
-const nice=c=>c==='WORDS'?'Matches one of your words':c[0].toUpperCase()+c.slice(1).toLowerCase()+(LIVE.includes(c)?' (live)':'');
-function draw(){bar($('#cards'),[...cards,'WORDS'],'card',nice);bar($('#kinds'),Object.keys(KIND),'kind',k=>KIND[k]);const L=T.filter(t=>fits(t));$('#say').textContent=L.length+' pictures';
-$('main').replaceChildren(...L.map(t=>{const b=document.createElement('button'),i=t[0]-1;b.style.backgroundPosition=-(i%48)*64+'px '+-(i/48|0)*64+'px';b.setAttribute('aria-label','picture '+t[0]);b.onclick=()=>{$('main [aria-pressed=true]')?.setAttribute('aria-pressed',false);b.setAttribute('aria-pressed',true);$('#say').textContent='Number '+t[0]+'. '+(t[2].length?'Suits: '+t[2].map(c=>nice(c)).join(', '):'Nowhere yet')+'.'+(t[3].length?' Goes with '+t[3].join(', ')+'.':'')+(t[4]?' Flips to number '+t[4]+'.':'')};return b}))}
+const $=q=>document.querySelector(q), by={card:null,shape:null,kind:null}, LEFT=['nonsense','out','logo'];
+const KIND={character:'Characters',animal:'Animals',thing:'Things and places',words:'Matches one of your words',big:'Only reads when it\u2019s big',nonsense:'Makes no sense',out:'Left out: real people',logo:'Left out: logos'};
+const SHAPE={clean:'Clean die cut',bottom:'Die cut, flat bottom',side:'One flat side',frame:'Better in a frame',own:'Has its own border',round:'Fits a circle',ink:'One ink'};
+const CARD={'SCRATCH':'Scratch-off','PIXEL':'Pixel','ANY FOIL':'In front of a foil','PRESSED':'Puffy, fuzzy, embossed, metal','ONE INK':'Shifting ink, foil letters','CLEAR':'Clear film','SEQUINS':'Sequins','SHAKER':'Loose in a shaker'};
+const is={card:(t,x)=>t[2].includes(x),shape:(t,x)=>x==='own'?t[9]:x==='round'?t[11]:x==='ink'?t[10]:t[7]===x,kind:(t,x)=>x==='words'?t[3].length:x==='big'?t[8]:t[1]===x};
+const fits=(t,w=by)=>Object.keys(is).every(k=>!w[k]||is[k](t,w[k]))&&(LEFT.includes(w.kind)||!LEFT.includes(t[1]));
+const nice=c=>(CARD[c]||c[0].toUpperCase()+c.slice(1).toLowerCase())+(LIVE.includes(c)?' (live)':''), COUNT={};for(const t of T)for(const c of t[2])COUNT[c]=(COUNT[c]||0)+1;
+const cards=Object.keys(COUNT).sort((a,b)=>LIVE.includes(b)-LIVE.includes(a)||COUNT[b]-COUNT[a]);
+function bar(key,label,list,name){const l=document.createElement('b');l.textContent=label;$('#'+key).replaceChildren(l,...list.map(x=>{const b=document.createElement('button'),n=document.createElement('i');n.textContent=T.filter(t=>fits(t,{...by,[key]:x})).length;b.append(name(x),n);b.disabled=n.textContent==='0'&&by[key]!==x;b.setAttribute('aria-pressed',by[key]===x);b.onclick=()=>{by[key]=by[key]===x?null:x;draw()};return b}))}
+function draw(){bar('card','Suits',cards,nice);bar('shape','Cut',Object.keys(SHAPE),x=>SHAPE[x]);bar('kind','Of',Object.keys(KIND),x=>KIND[x]);const L=T.filter(t=>fits(t));$('#say').textContent=L.length+' pictures';
+const c=by.card;$('main').className=c==='STAMP'?'post':c==='ROUND STAMP'||!c&&by.shape==='round'?'round':['SMALL STICKER','SHAKER','CLEAR'].includes(c)||!c&&['clean','bottom','side'].includes(by.shape)?'die cut':['GRAINED FOIL','ANY FOIL','DECODER','EMBROIDERED','PRESSED','SCRATCH','SEQUINS','ROAD SIGN'].includes(c)?'cut':'';
+$('main').replaceChildren(...L.map(t=>{const b=document.createElement('button'),i=t[0]-1,at=s=>-(i%48)*s+'px '+-(i/48|0)*s+'px';b.style.setProperty('--at',at(64));b.style.setProperty('--on',at(88));b.className=(t[6]?'c ':'')+(t[7]!=='frame'?'d':'');b.setAttribute('aria-label','picture '+t[0]);b.onclick=()=>{$('main [aria-pressed=true]')?.setAttribute('aria-pressed',false);b.setAttribute('aria-pressed',true);$('#say').textContent='Number '+t[0]+'. '+SHAPE[t[7]]+'. '+(t[8]?'Only reads when it\u2019s big. ':'')+(t[2].length?'Suits: '+t[2].map(nice).join(', '):'Nowhere yet')+'.'+(t[3].length?' Goes with '+t[3].join(', ')+'.':'')+(t[4]?' Flips to number '+t[4]+'.':'')};return b}))}
 draw();</script>

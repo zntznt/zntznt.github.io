@@ -1520,6 +1520,12 @@ vec3 picture(int sheet, int pic, vec2 g, vec2 deep, vec2 look, vec3 v, vec3 a, v
     vec4 q = pattern(4, g * 1.5, 0.); vec3 ha = normalize(v + a);
     vec3 latex = vec3(.33, .34, .37) * (.55 + .55 * a.z) * (q.z > .9 ? .72 : 1.) * (.90 + .20 * h1(floor(g * 260.))) + .26 * sheen(ha, 5.);
     latex = latex * mix(.60, 1., clamp(kept * 2. - 1., 0., 1.)) + .16 * lip;      // rubbed thin, it's darker. and there's an edge to it
+    // what's under it is plain pale paper, with wavy lines all over so nobody can copy it, and the picture and the words in ordinary ink
+    float px_ = 2. * zoom / res.y, in_ = .135, C_ = half_.x > half_.y ? .0290 : .0375; if (texelFetch(art, ivec2(0, 32 * sheet), 0).a > .04) { in_ = .05; C_ = half_.x > half_.y ? .0335 : .0444; }      // a whole scene goes right to the edges
+    vec2 q_ = (g - vec2(half_.x - in_, -half_.y + in_)) * vec2(1., -1.) / C_ + 32., i_ = floor(q_ + .5), at_ = clamp(i_ + clamp((q_ - i_) * C_ / px_, -.5, .5), vec2(.5), vec2(31.5));
+    vec4 t_ = textureLod(art, (at_ + vec2(0., 32. * float(sheet))) / vec2(32., 64.), 0.); float gap_ = smoothstep(.012, .012 + px_, depth_(sheet, pic, g)), there = smoothstep(.2, .4, t_.a) * step(0., q_.x) * step(0., q_.y) * gap_;
+    float wave = (g.y + .022 * sin(g.x * 9. + 1.6 * sin(g.y * 5. + 2.)) + .010 * sin(g.x * 23. + g.y * 11.)) / .030, wire = abs(fract(wave) - .5) * .030, fades = smoothstep(.012, .005, px_);
+    vec3 under = mix(vec3(.76, .67, .44), vec3(.22, .46, .44), .55 * fades * smoothstep(px_ * .7, -px_ * .7, wire - .0026)); under = mix(under, t_.rgb, there); under = mix(under, vec3(.018, .017, .020), k); c = mix(c, under * (.52 + .52 * a.z), on);
     c = mix(c * (1. - .40 * on * smoothstep(.80, .50, worn)) + on * off_ * (.45 * sheen(ha, 500.) + .30 * sheen(normalize(v + b), 500.)) * (.75 + .5 * h1(floor(g * 260.))), latex + .22 * smoothstep(.36, .47, worn), left);      // what it was sitting on is clear varnish, so there's glare on it
   }
 #endif
@@ -2270,21 +2276,25 @@ function strips({ says, seed }) {               // the tape's in green and what'
   strip('I LIKE', m + small * .3, m, Math.max(8, Math.round(small * .8 / 8) * 8)); pen.fillStyle = '#f00'; pen.textAlign = 'right'; pen.font = FACE(Math.max(8, Math.floor(small * .55 / 8) * 8)); pen.fillText(String(alternatives.indexOf(says[0]) + 1).padStart(3, '0') + '/' + alternatives.length, w - m, m); pen.textAlign = 'left';
   lines.forEach((l, j) => strip(l, m + size * .3 + (z * 7 % 1) * size * .25, h - m - size * 1.3 - (lines.length - 1 - j) * size * 2.15, size));
 }
-const CLOTH = 43, GRAINED = 42, painted = s => (s.pic ??= [CLOTH, GRAINED, DECODER].includes(s.foil[0]) ? picture_(s.says[0], s.foil[0] !== CLOTH) : 0) > 0;
+const CLOTH = 43, GRAINED = 42, painted = s => (s.pic ??= s.foil[0] in ON ? picture_(s.says[0], s.foil[0]) : 0) > 0, ON = { [CLOTH]: 17, [GRAINED]: 2, [DECODER]: 4, [SCRATCH]: 8 }, scene = s => s.foil[0] === SCRATCH && !pictures[s.pic][4], flush = s => { const k = pictures[s.pic][4]; return !k || k.length > 9 && [...atob(k)].some((c, i, m) => i < 4 && c !== '\0' || i % 4 === 3 && c.charCodeAt() > 127 && m.filter((x, j) => j % 4 === 3 && x.charCodeAt() > 127).length > 3); };      // does it go off the top or the side
 let artwork;
 /* what goes with it. some things have a picture of their own. somebody's name never gets somebody else's face */
-function picture_(word, cut) {
-  const fits = n => (hw > hh || pictures[n][2]) && (!cut || pictures[n][4]), own = (pictured[word] || []).filter(fits), all = Object.keys(pictures).map(Number).filter(n => fits(n) && (!faceless.includes(word) || pictures[n][3]));
+const unread = Array.from({ length: packs }, (_, i) => i);
+function more() { if (unread.length) document.head.append(Object.assign(document.createElement('script'), { src: 'files/pictures/' + unread.splice(Math.random() * unread.length | 0, 1)[0] + '.js' })); }
+more();
+function picture_(word, f) {
+  more();
+  const fits = n => { if (!pictures[n]) return false; const [, , top, , cut, on] = pictures[n]; return on & ON[f] && (hw > hh || top || f === SCRATCH && !cut); }, own = (pictured[word] || []).filter(fits), all = Object.keys(pictures).map(Number).filter(n => fits(n) && (!faceless.includes(word) || pictures[n][3]));
   return next(own.length ? own : all, seen.pics, own.length ? own.length - 1 : 40);
 }
 /* one of the pictures, ready for the press. whatever's behind them, if it's white, doesn't get printed at all */
 function plates() {
   const out = new Uint8Array(32 * 64 * 4); sheets.slice(0, 2).forEach((s, n) => {
-    if (!painted(s)) return; const [pal, dots] = pictures[s.pic], cut = s.foil[0] !== CLOTH, c = pal.match(/.{6}/g).map(h => [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16))), d = [...atob(dots)].flatMap(x => [0, 2, 4, 6].map(k => x.charCodeAt(0) >> k & 3));
+    if (!painted(s)) return; const [pal, dots] = pictures[s.pic], all = scene(s), cloth = s.foil[0] === CLOTH, cut = cloth ? pictures[s.pic][5] & 16 : !all, c = pal.match(/.{6}/g).map(h => [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16))), d = [...atob(dots)].flatMap(x => [0, 2, 4, 6].map(k => x.charCodeAt(0) >> k & 3));
     const dim_ = c.map(k => k[0] * .3 + k[1] * .59 + k[2] * .11), tones = dim_.map(l => .12 + .88 * dim_.filter(o => o > l).length / (c.length - 1));      // if there's only one ink: lightest to darkest
-    const side_ = k => d.filter((x, i) => i % 32 === 0 && x === k).length, bare = new Set(), todo = []; for (let i = 0; i < 32; i++) todo.push(i, i * 32, i * 32 + 31); const ground = cut ? [0, 1, 2, 3].sort((p, q) => side_(q) - side_(p))[0] : c.findIndex(k => Math.min(...k) > 225);
-    while ((cut || d[0] === ground) && todo.length) { const i = todo.pop(); if (bare.has(i) || d[i] !== ground) continue; bare.add(i); if (i % 32) todo.push(i - 1); if (i % 32 < 31) todo.push(i + 1); if (i > 31) todo.push(i - 32); if (i < 992) todo.push(i + 32); }
-    d.forEach((k, i) => { const by = cut && bare.has(i) ? [i % 32 ? i - 1 : -1, i % 32 < 31 ? i + 1 : -1, i - 32, i + 32].find(j => j >= 0 && j < 1024 && !bare.has(j)) : undefined, [r, g, b] = c[by === undefined ? k : d[by]], hi = Math.max(r, g, b), l = r * .3 + g * .59 + b * .11; [r, g, b].forEach((x, j) => out[(n * 1024 + i) * 4 + j] = s.foil[0] === DECODER ? 255 * tones[by === undefined ? k : d[by]] : 255 * (x / 255) ** 2.2); out[(n * 1024 + i) * 4 + 3] = bare.has(i) ? 0 : hi < 40 || l > 195 ? 255 : cut ? 128 : 0; });
+    const exact = cut && pictures[s.pic][4].length > 9 && atob(pictures[s.pic][4]), edge_ = s.foil[0] === SCRATCH && flush(s) ? 20 : 0, side_ = k => d.filter((x, i) => i % 32 === 0 && x === k).length, bare = new Set(), todo = []; for (let i = 0; i < 32; i++) todo.push(i, i * 32, i * 32 + 31); const ground = cut ? [0, 1, 2, 3].sort((p, q) => side_(q) - side_(p))[0] : c.findIndex(k => Math.min(...k) > 225);
+    if (exact) d.forEach((_, i) => { if (!(exact.charCodeAt(i >> 3) >> i % 8 & 1)) bare.add(i); }); while (!all && !exact && (cut || d[0] === ground) && todo.length) { const i = todo.pop(); if (bare.has(i) || d[i] !== ground) continue; bare.add(i); if (i % 32) todo.push(i - 1); if (i % 32 < 31) todo.push(i + 1); if (i > 31) todo.push(i - 32); if (i < 992) todo.push(i + 32); }
+    d.forEach((k, i) => { const by = cut && bare.has(i) ? [i % 32 ? i - 1 : -1, i % 32 < 31 ? i + 1 : -1, i - 32, i + 32].find(j => j >= 0 && j < 1024 && !bare.has(j)) : undefined, [r, g, b] = cloth && cut && bare.has(i) ? [255, 255, 255] : c[by === undefined ? k : d[by]], hi = Math.max(r, g, b), l = r * .3 + g * .59 + b * .11; [r, g, b].forEach((x, j) => out[(n * 1024 + i) * 4 + j] = s.foil[0] === DECODER ? 255 * tones[by === undefined ? k : d[by]] : 255 * (x / 255) ** 2.2); out[(n * 1024 + i) * 4 + 3] = all ? 255 : bare.has(i) ? edge_ : s.foil[0] === SCRATCH ? 250 : hi < 40 || l > 195 ? 255 : cut && !cloth ? 128 : 0; });
   });
   gl.activeTexture(gl.TEXTURE11); gl.bindTexture(gl.TEXTURE_2D, artwork); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 32, 64, gl.RGBA, gl.UNSIGNED_BYTE, out); gl.activeTexture(gl.TEXTURE0);
 }
@@ -2295,13 +2305,13 @@ function print(says, i, low) {                            // picture A in red, p
   pen.font = FACE(small); pen.fillText('I LIKE', m, m);
   pen.textAlign = 'right'; pen.font = FACE(Math.max(8, Math.floor(small * .55 / 8) * 8));
   pen.fillText(String(alternatives.indexOf(says[i]) + 1).padStart(3, '0') + '/' + alternatives.length, low === 1 && w > h ? m + pen.measureText('000/000').width : w - m, low === 1 && w > h ? m + small * 1.5 : m); pen.textAlign = 'left';
-  const wide = w - m * 2, top_ = low && h > w, tall = top_ ? h - w - m * .5 - small * 2 - m : low ? h * .26 : h - m * 2 - small * 2.2;
+  const wide = low > 2 && w > h ? w * (low === 3 ? .41 : .39) : w - m * 2, top_ = low && h > w, tall = top_ ? h - w - m * .5 - small * 2 - m : low ? h * (low > 2 ? .5 : .26) : h - m * 2 - small * 2.2;
   let size = Math.floor((w > h ? h * (low ? .125 : .3) : w * (low ? .17 : .26)) / 8) * 8, lines;
   for (;; size -= 8) {
     lines = wrap(says[i], size, wide);
     if (size <= 8 || (lines.length * size * 1.35 <= tall && lines.every(l => pen.measureText(l).width <= wide + size * .13))) break;
   }
-  lines.forEach((l, j) => pen.fillText(l, m, top_ ? m + small * (low === 2 ? 2.9 : 2) + j * size * 1.35 : h - m - size - (lines.length - 1 - j) * size * 1.35));
+  lines.forEach((l, j) => pen.fillText(l, m, top_ ? m + small * (low > 1 ? 2.9 : 2) + j * size * 1.35 : h - m - size - (lines.length - 1 - j) * size * 1.35));
 }
 /* the other side. ink on white, the shader puts it on whatever paper it is */
 function printBack(n) {
@@ -2347,7 +2357,7 @@ function press(n) {
   if (!gl) return;
   const { says, by } = sheets[n];
   pen.globalCompositeOperation = 'source-over'; pen.fillStyle = '#000'; pen.fillRect(0, 0, sheet.width, sheet.height);
-  pen.globalCompositeOperation = 'lighter'; if (sheets[n].foil[0] === TAPE) strips(sheets[n]); else [...says, ...by].forEach((_, i, all) => print(all, i, painted(sheets[n]) && (sheets[n].foil[0] === DECODER ? 2 : 1)));
+  pen.globalCompositeOperation = 'lighter'; if (sheets[n].foil[0] === TAPE) strips(sheets[n]); else [...says, ...by].forEach((_, i, all) => print(all, i, painted(sheets[n]) && ({ [DECODER]: 2, [SCRATCH]: flush(sheets[n]) ? 4 : 3 }[sheets[n].foil[0]] || 1)));
   gl.activeTexture(gl.TEXTURE2 + n); gl.bindTexture(gl.TEXTURE_2D, map[n]);
   const w = 384, h = Math.round(w * sheet.height / sheet.width); rough.width = w; rough.height = h;
   const c = rough.getContext('2d', { willReadFrequently: true }); c.drawImage(sheet, 0, 0, w, h);
