@@ -81,13 +81,14 @@ def cards(t):
     if cut and reads and calm: r.append('EMBROIDERED')                 # thread can't do single dots
     if reads and 3<=t['colours'] and t['specks']<=12: r.append('CLOISONNÉ')      # every colour needs a wall round it
     if cut and reads and bold and t['n'] not in(331,549,1162,1864,2043): r+=['PRESSED']      # it's all relief: cast metal, blind embossed. (two eggs with nothing on them, and three that fall to bits)
-    if reads and t['contrast']>150 and t['colours']<=3 and t['specks']<=20: r+=['ROAD SIGN','SEQUINS']      # two or three flat colours, and you'd know it across the road
+    if reads and t['contrast']>150 and t['colours']<=3 and t['specks']<=20: r.append('SEQUINS')      # two or three flat colours
+    if cut and alone and reads and calm and t['contrast']>150: r.append('ROAD SIGN')      # you'd have to know it across the road, in the dark. the inks come in every colour
     if reads and t['dark'] and t['bare']>.2: r.append('GLOW')          # light on black
     if t.get('twin') and reads: r.append('LENTICULAR')                 # there's another one nearly the same, to flip to
     return r
 # --- what DUALITY.html gets: the colours, the squares, does the top run out plain, is it nobody, where to cut, which stickers ---
 ON={'SILVER CLOTH':1,'GRAINED FOIL':2,'DECODER':4,'SCRATCH':8}      # 16: on the cloth, but only who's in it
-MORE={'PIXEL':256,'ONE INK':512,'ANY FOIL':1024,'GLOW':2048,'EMBROIDERED':4096,'SHAKER':8192,'SEQUINS':16384,'PRESSED':32768}
+MORE={'PIXEL':256,'ONE INK':512,'ANY FOIL':1024,'GLOW':2048,'EMBROIDERED':4096,'SHAKER':8192,'SEQUINS':16384,'PRESSED':32768,'ROAD SIGN':65536}
 def pack(T):
     import random
     b64=lambda b:base64.b64encode(bytes(b)).decode(); first={}; rest={}; own={n for v in OF.values() for n in v}

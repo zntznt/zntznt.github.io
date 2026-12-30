@@ -1134,6 +1134,7 @@ vec3 stuff(int fin, int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float d
      the seams are only glue, so they're pale by day and dark at night. it goes through the ink twice, and black ink gives nothing back */
   vec2 p = g / .098, r = vec2(1., 1.732), A = mod(p, r) - r * .5, B = mod(p - r * .5, r) - r * .5, c = dot(A, A) < dot(B, B) ? A : B;
   float edge = .5 - max(dot(abs(c), r * .5), abs(c.x)), px = 2. * zoom / res.y / .098, on = max(light > .5 ? 1. - k : k, k * step(.1, K.r + K.g)), wall = smoothstep(.030, .068, edge);
+  if (shown_[sheet] > .5) { float t = there_(sheet, g) * (1. - k); vec3 dye = dye_(sheet, g).rgb; G = mix(G, dye, t); on = mix(on, smoothstep(.02, .25, dot(dye, vec3(.21, .72, .07))), t); }      // somebody on it. the inks are see-through except the black, so white's only the bare sheet
   float cell_ = .8 + .4 * h1(floor(p - c + .5)), cut = box((p - c) * .098, half_ - .05, .045); vec2 ball = g * vec2(200., 230.); ball.x += .5 * mod(floor(ball.y), 2.); vec2 bead = floor(ball); ball = fract(ball) - .5 + (h2(bead + 2.) - .5) * .3; vec3 base = mix(G * 1.3 + .010, K, k), day = base * (.16 + .16 * a.z) + .06 * (1. - wall) * (1. - k) + .16 * sheen(ha, 14.);
   float R_ = dot(g - lamp, g - lamp), by_day = exp(-R_ * 3.4) * cell_ * (.7 + .6 * h1(bead)) * wall * on;
   if (sheet == 0 && night > 0.) {
@@ -1156,6 +1157,11 @@ vec3 stuff(int fin, int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float d
 vec2 swing_ = vec2(0.);      // which of the twelve you're getting, for each picture, -1 to 1
 vec3 near_, sunk_; vec3 ramp_(float t) { return mix(sunk_, near_, t); }
 float lone_(vec2 q, float i) { vec2 n = q * 5.; n.x += .5 * mod(floor(n.y), 2.); return seal_(q) + 9. * step(.52, h1(floor(n) + i * 17.)); }      // and most of them missing
+vec4 stood_(int sheet, int pic, vec2 g, float px) {      // who's standing there. each of the two pictures has its own
+  vec3 s = pic == 0 ? sits_[sheet] : charm_[sheet * 12]; float row = pic == 0 ? float(sheet) : 8. + 12. * float(sheet);
+  vec2 q = vec2(g.x - s.x, s.y - g.y) / s.z, i_ = floor(q + .5); if (min(q.x, q.y) < 0. || max(q.x, q.y) > 32.) return vec4(0.);
+  vec4 t = textureLod(art, (clamp(i_ + clamp((q - i_) * s.z / px, -.5, .5), vec2(.5), vec2(31.5)) + vec2(0., 32. * row)) / vec2(32., 1024.), 0.); return vec4(t.rgb, smoothstep(.3, .7, t.a));
+}
 vec3 scene_(int sheet, int pic, vec2 g, vec3 G, vec3 K, float sd, vec3 a) {
   vec2 one_ = vec2(1 - pic, pic); float w = dot(swing_, one_) * .33, small = mix(1., .30, fine(g)), up = g.y / half_.y * .5 + .5; int what = int(sd * 8.); sd = fract(sd * 8.);
   near_ = G; sunk_ = dot(K, vec3(.3, .6, .1)) > .2 ? pow(G, vec3(2.1)) * .5 + .004 : pow(G, vec3(1.7)) * .8;      // dark words want a paler hole behind them
@@ -1227,6 +1233,12 @@ vec3 scene_(int sheet, int pic, vec2 g, vec3 G, vec3 K, float sd, vec3 a) {
     }
   }
 #endif
+  if (shown_[sheet] > .5) {                              // flat, like the cardboard ones they stood up and photographed. so it's what's behind that moves
+    float px = 2. * zoom / res.y, dim = 0.;
+    for (int i = 0 + int(min(time, 0.)); i < 12; i++) { float t = float(i) * 2.4, R = .034 * sqrt((float(i) + .5) / 12.); dim += stood_(sheet, pic, g - vec2(w * .10 + .030, -.045) + R * vec2(cos(t), sin(t)), .02).a; }
+    c *= 1. - .50 * dim / 12.; vec4 t = stood_(sheet, pic, g, px); c = mix(c, t.rgb * 1.02 + .006, t.a);
+    if (sits_[sheet].z > max(half_.x, half_.y) / 16.1) c = mix(c, K.r + K.g > .25 ? vec3(.006, .006, .012) : vec3(.86, .83, .74), smoothstep(px, -px, depth_(sheet, pic, g - vec2(w * .01, 0.)) - mix(.022, .012, fine(g))));      // if they go right to the edge the words need a line round them
+  }
   c *= 1. - .62 * dot(one_, inks(sheet, (g - vec2(w * .055 + .014 * small, -.024 * small)) / half_ * .5 + .5, 3.2));
   for (float i = 0.; i < 5. + min(time, 0.); i++) c = mix(c, K * (.20 + .06 * i) + .012, dot(one_, inks(sheet, (g - vec2(w * mix(.055, -.042, i / 4.) * small, 0.)) / half_ * .5 + .5, .4)));      // and the words are solid. you're seeing round the sides of them
   vec2 uv = (g + vec2(w * .060 * small, 0.)) / half_ * .5 + .5; float bev = dot(one_, inks(sheet, uv + vec2(-.0022, .003), .2) - inks(sheet, uv - vec2(-.0022, .003), .2));
@@ -2253,7 +2265,7 @@ let fine = 0;                                 // how many since one came out wro
 /* what you'd stick something on: flat, smooth, and nothing you'd want to touch, see through or keep nice. not many get one even then */
 const TAKES = [0, 1, 2, 3, 5, 7, 8, 10, 11, 12, 14, SIGN, GLOW, 28, 30, 40, 41], STAMPED = .15, LITTLE = .12;
 /* pictures. these had something of their own on them first, so they only get one some of the time */
-const SHEER = 17, INKED = 30, BEHIND = [0, 1, 2, 5, 6, 7, 11, 12, 41], CAST = -METAL, DIED = [METAL, PUFFY, FUZZY, BLIND], ALONE = [...BEHIND, ...DIED, CAST, SHEER], SOME = { [SHEER]: .75, ...Object.fromEntries(DIED.map(f => [f, .5])), 3: .75, [THREAD]: .75, [FLIP]: .75, [SHAKER]: .75, [INKED]: .75, [GLOW]: .75, ...Object.fromEntries(BEHIND.map(f => [f, f === 41 ? .75 : .5])) };
+const SHEER = 17, SIGNED = 22, RIDGED = 18, INKED = 30, BEHIND = [0, 1, 2, 5, 6, 7, 11, 12, 41], CAST = -METAL, DIED = [METAL, PUFFY, FUZZY, BLIND], ALONE = [...BEHIND, ...DIED, CAST, SHEER, SIGNED, RIDGED], SOME = { [SIGNED]: .5, [RIDGED]: .5, [SHEER]: .75, ...Object.fromEntries(DIED.map(f => [f, .5])), 3: .75, [THREAD]: .75, [FLIP]: .75, [SHAKER]: .75, [INKED]: .75, [GLOW]: .75, ...Object.fromEntries(BEHIND.map(f => [f, f === 41 ? .75 : .5])) };
 function sheet_(f = newFoil()) {
   const a = draw(), lens = f === LENS;
   const two = [f, f];
@@ -2264,7 +2276,7 @@ function sheet_(f = newFoil()) {
   let by = way; if (slip) fine = 0;
   if (slip === 1) { two[1] = next(UNDER_LENS, [f], 1); while (by === way) by = deal(WAYS); }         // its neighbour on the sheet
   const [, paper, back, metal = 0] = deal(PAPERS);
-  const shows = f in SOME && !lens && !slip && (f !== GLOW || light_(way[1]) < .05) && Math.random() < SOME[f];
+  const shows = f in SOME && !slip && (f !== GLOW || light_(way[1]) < .05) && Math.random() < SOME[f];
   const stamp = !shows && TAKES.includes(f) && ![SIGN, GLOW].includes(f) && slip !== 1 && Math.random() < STAMPED ? newStamp(a) : null;      // and there's no use for a stamp in the dark
   return {
     says: lens ? [a, draw()] : [a], by: slip === 1 ? [draw()] : [], foil: two, seed: lens ? [0, 0].map(() => (next([0, 1, 2, 3, 4, 5, 6, 7], seen.scenes, 5) + Math.random() * .99) / 8) : [Math.random(), Math.random()], lens, slip,
@@ -2446,7 +2458,7 @@ function strips({ says, seed }) {               // the tape's in green and what'
   strip('I LIKE', m + small * .3, m, Math.max(8, Math.round(small * .8 / 8) * 8)); pen.fillStyle = '#f00'; pen.textAlign = 'right'; pen.font = FACE(Math.max(8, Math.floor(small * .55 / 8) * 8)); pen.fillText(String(alternatives.indexOf(says[0]) + 1).padStart(3, '0') + '/' + alternatives.length, w - m, m); pen.textAlign = 'left';
   lines.forEach((l, j) => strip(l, m + size * .3 + (z * 7 % 1) * size * .25, h - m - size * 1.3 - (lines.length - 1 - j) * size * 2.15, size));
 }
-const CLOTH = 43, GRAINED = 42, painted = s => (s.pic ??= s.foil[0] in ON && !s.lens && !s.slip ? picture_(s.says[0], s.foil[0] === METAL && s.seed[0] < .45 ? CAST : s.foil[0]) || 0 : 0) > 0, ON = { [CLOTH]: 17, [GRAINED]: 2, [DECODER]: 4, [SCRATCH]: 8, 3: 256, [INKED]: 512, [GLOW]: 2048, [THREAD]: 4096, [SHAKER]: 8224, [FLIP]: 16384, [SHEER]: 32, [CAST]: 32768, [BLIND]: 32768, [METAL]: 1024, [PUFFY]: 4096, [FUZZY]: 4096, ...Object.fromEntries(BEHIND.map(f => [f, 1024])) }, scene = s => s.foil[0] === 3 || s.foil[0] === FLIP || [INKED, GLOW].includes(s.foil[0]) && weigh(s.pic).sliced || ![CLOTH, GRAINED, DECODER].includes(s.foil[0]) && !pictures[s.pic][4], flush = s => { const k = pictures[s.pic][4]; return !k || k.length > 9 && [...atob(k)].some((c, i, m) => i < 4 && c !== '\0' || i % 4 === 3 && c.charCodeAt() > 127 && m.filter((x, j) => j % 4 === 3 && x.charCodeAt() > 127).length > 3); };      // does it go off the top or the side
+const CLOTH = 43, GRAINED = 42, painted = s => (s.pic ??= s.foil[0] in ON && !s.slip ? picture_(s.says[0], s.foil[0] === METAL && s.seed[0] < .45 ? CAST : s.foil[0]) || 0 : 0) > 0, ON = { [CLOTH]: 17, [GRAINED]: 2, [DECODER]: 4, [SCRATCH]: 8, 3: 256, [INKED]: 512, [GLOW]: 2048, [THREAD]: 4096, [SHAKER]: 8224, [FLIP]: 16384, [SHEER]: 32, [SIGNED]: 65536, [RIDGED]: 1024, [CAST]: 32768, [BLIND]: 32768, [METAL]: 1024, [PUFFY]: 4096, [FUZZY]: 4096, ...Object.fromEntries(BEHIND.map(f => [f, 1024])) }, TWINS = { 1: 279, 279: 1, 1798: 2165, 2165: 1798 }, scene = s => s.foil[0] === RIDGED && TWINS[s.pic] || s.foil[0] === 3 || s.foil[0] === FLIP || [INKED, GLOW].includes(s.foil[0]) && weigh(s.pic).sliced || ![CLOTH, GRAINED, DECODER].includes(s.foil[0]) && !pictures[s.pic][4], flush = s => { const k = pictures[s.pic][4]; return !k || k.length > 9 && [...atob(k)].some((c, i, m) => i < 4 && c !== '\0' || i % 4 === 3 && c.charCodeAt() > 127 && m.filter((x, j) => j % 4 === 3 && x.charCodeAt() > 127).length > 3); };      // does it go off the top or the side
 let artwork, cuts;
 /* what goes with it. some things have a picture of their own. somebody's name never gets somebody else's face */
 const weighed = {}, weigh = n => weighed[n] ??= (() => {      // how many squares they are, where, and whether the edge of the picture goes through them
@@ -2454,8 +2466,8 @@ const weighed = {}, weigh = n => weighed[n] ??= (() => {      // how many square
 const ahead_ = () => { const l = Object.keys(pictures).filter(n => !weighed[n] && pictures[n][5] & 5152).slice(0, 5); l.forEach(weigh); setTimeout(ahead_, l.length ? 50 : 3000); }; setTimeout(ahead_, 1500);      // measured a few at a time, so nobody has to wait for it
 const loosened = n => pictures[n][5] & 8192 || pictures[n][5] & 32 && weigh(n).clear;      // all of them's there, so you could cut them out and drop them in
 function picture_(word, f) {
-  more();
-  const fits = n => { if (!pictures[n]) return false; const [, , top, , cut, on] = pictures[n]; return on & ON[f] && !((DIED.includes(f) || f === CAST || f === SHEER) && !cut) && !(f === SHAKER && !loosened(n)) && !((f === GRAINED || f === THREAD || f === SHAKER || ALONE.includes(f) || f === CLOTH && on & 16) && weigh(n).sliced) && (hw > hh || top || !cut || f === 3 || f === INKED || f === GLOW || f === THREAD || f === SHAKER || f === FLIP || ALONE.includes(f)); }, own = (pictured[word] || []).filter(fits), all = Object.keys(pictures).map(Number).filter(n => fits(n) && (!faceless.includes(word) || pictures[n][3]));
+  more(); if (f === RIDGED && Math.random() < .10) { const l = Object.keys(TWINS).map(Number).filter(n => pictures[n]); if (l.length) return next(l, seen.pics, 2); }
+  const fits = n => { if (!pictures[n]) return false; const [, , top, , cut, on] = pictures[n]; return on & ON[f] && !((DIED.includes(f) || f === CAST || f === SHEER || f === SIGNED || f === RIDGED) && !cut) && !(f === SHAKER && !loosened(n)) && !((f === GRAINED || f === THREAD || f === SHAKER || ALONE.includes(f) || f === CLOTH && on & 16) && weigh(n).sliced) && (hw > hh || top || !cut || f === 3 || f === INKED || f === GLOW || f === THREAD || f === SHAKER || f === FLIP || ALONE.includes(f)); }, own = (pictured[word] || []).filter(fits), all = Object.keys(pictures).map(Number).filter(n => fits(n) && (!faceless.includes(word) || pictures[n][3]));
   return next(own.length ? own : all, seen.pics, own.length ? own.length - 1 : 40);
 }
 function little_(word, bit) {                  // the same, for the things that go on top
@@ -2472,6 +2484,7 @@ function bits_(n) {                            // whatever's stuck on this one, 
   const { stamp: p, small: l } = sheets[n];
   if (p && p.pic) { const [c, d] = squares(p.pic), L = c.map(dim), lo = Math.min(...L), hi = Math.max(...L); put(2 + n, i => [...flat(c[d[i]]), p.what === 14 ? 1 - Math.max((L[d[i]] - lo) / (hi - lo), 0) ** 1.2 * (hi / 255) : +(L[d[i]] === lo && lo < 90)]); }
   if (sheets[n].cast && painted(sheets[n])) sheets[n].cast.forEach((id, j) => { const [c, d] = squares(id), on = new Set(whose(id)); put(8 + n * 12 + j, i => { const by = on.has(i) ? i : [i % 32 ? i - 1 : -1, i % 32 < 31 ? i + 1 : -1, i - 32, i + 32].find(q => on.has(q)) ?? i; return [...flat(c[d[by]]), +on.has(i)]; }); });
+  const two = other(sheets[n]); if (two) { const [c, d] = squares(two), on = new Set(TWINS[two] ? d.keys() : whose(two)); put(8 + n * 12, i => { const by = on.has(i) ? i : [i % 32 ? i - 1 : -1, i % 32 < 31 ? i + 1 : -1, i - 32, i + 32].find(q => on.has(q)) ?? i; return [...flat(c[d[by]]), +on.has(i)]; }); }
   l.forEach(s => { if (!s.pic) return; s.slot = n * 2 + (l.find(o => o !== s && o.pic)?.slot === n * 2 ? 1 : 0); const [c, d] = squares(s.pic), [x, y] = s.by; put(4 + s.slot, i => s.on.has(i) ? [...flat(c[d[i - x - y * 32]]), 1] : [1, 1, 1, 1]);
     const f = new Float32Array(FIELD_ * FIELD_ * 2); for (let i = 0; i < FIELD_ * FIELD_; i++) { f[i * 2] = s.field[i]; f[i * 2 + 1] = s.high[i]; } gl.activeTexture(gl.TEXTURE12); gl.bindTexture(gl.TEXTURE_2D, cuts); gl.texSubImage2D(gl.TEXTURE_2D, 0, s.slot % 2 * FIELD_, (s.slot >> 1) * FIELD_, FIELD_, FIELD_, gl.RG, gl.FLOAT, f); });
   gl.activeTexture(gl.TEXTURE0);
@@ -2489,13 +2502,16 @@ function shift_(s, d) {
 function sits(s) {
   const tall = hh > hw, f = s.foil[0], C = 2 * Math.min(hw, hh) / 32, plain = [hw - 32 * C, tall ? 32 * C - hh : hh, C]; if (!painted(s)) return plain;
   if (f === SHAKER) return plain;
+  if (scene(s) && f === RIDGED) { const c = Math.max(hw, hh) / 16; return tall ? [-16 * c, hh, c] : [-hw, hh + c * 7, c]; }      // the face, not the hat
   if (scene(s) && (f === GLOW || f === FLIP)) return [-hw, hh, Math.max(hw, hh) / 16];
   if (scene(s) && f === INKED) { const c = Math.sqrt(.28 * 4 * hw * hh) / 32, m = Math.min(hw, hh) * .17; return [tall ? -16 * c : hw - m - 32 * c, tall ? 32 * c - hh + m : 16 * c, c]; }      // a square of it, like the portrait on a note
   if (scene(s) || f === DECODER || f === SCRATCH) return plain;
   const w = weigh(s.pic); const in_ = f === BLIND ? .140 : f === METAL && s.seed[0] < .45 ? .112 : 0; if (in_) { const [a, b] = [hw, hh]; hw -= in_; hh -= in_; const o = place(s, w, f, tall); hw = a; hh = b; return o; } return place(s, w, f, tall);
 }
+/* the other one, for when you tilt it */
+const other = s => { if (!(s.foil[0] === RIDGED && painted(s))) return 0; return s.pic2 ??= TWINS[s.pic] || picture_(s.says[1], RIDGED) || s.pic; };
 function place(s, w, f, tall) {
-  const C = 2 * Math.min(hw, hh) / 32, plain = [hw - 32 * C, tall ? 32 * C - hh : hh, C]; if (f === CLOTH && (!w.even || w.sliced)) return plain; const W_ = w.x[1] - w.x[0], H_ = w.y[1] - w.y[0], c = Math.min(Math.sqrt((f === INKED ? .28 : .34) * 4 * hw * hh / w.n), (tall ? .84 : DIED.includes(f) ? .45 : .60) * 2 * hw / W_, (tall ? .60 : .78) * 2 * hh / H_), wide = W_ * c, high = H_ * c;
+  const C = 2 * Math.min(hw, hh) / 32, plain = [hw - 32 * C, tall ? 32 * C - hh : hh, C]; if (f === CLOTH && (!w.even || w.sliced)) return plain; const W_ = w.x[1] - w.x[0], H_ = w.y[1] - w.y[0], c = Math.min(Math.sqrt((f === INKED ? .28 : .34) * 4 * hw * hh / w.n), (tall ? .84 : DIED.includes(f) || f === SIGNED || f === RIDGED ? .45 : .60) * 2 * hw / W_, (tall ? .60 : .78) * 2 * hh / H_), wide = W_ * c, high = H_ * c;
   const right = w.right ? hw : tall ? wide / 2 : Math.min(hw * .92, hw * .42 + wide / 2), foot = w.foot ? -hh : tall ? -hh + Math.max(hw * .9 - high / 2, hh * .06) : -high / 2;
   return [right - w.x[1] * c, foot + w.y[1] * c, c];
 }
@@ -2574,7 +2590,7 @@ function press(n) {
   if (!gl) return;
   const { says, by } = sheets[n];
   pen.globalCompositeOperation = 'source-over'; pen.fillStyle = '#000'; pen.fillRect(0, 0, sheet.width, sheet.height);
-  pen.globalCompositeOperation = 'lighter'; if (sheets[n].foil[0] === TAPE) strips(sheets[n]); else [...says, ...by].forEach((_, i, all) => print(all, i, painted(sheets[n]) && ({ [SHAKER]: 1.5, ...Object.fromEntries(DIED.map(f => [f, 3.2])), [DECODER]: 2, [SCRATCH]: flush(sheets[n]) ? 4 : 3 }[sheets[n].foil[0]] || 1)));
+  pen.globalCompositeOperation = 'lighter'; if (sheets[n].foil[0] === TAPE) strips(sheets[n]); else [...says, ...by].forEach((_, i, all) => print(all, i, painted(sheets[n]) && ({ [SHAKER]: 1.5, ...Object.fromEntries([...DIED, SIGNED].map(f => [f, 3.2])), [RIDGED]: scene(sheets[n]) ? 1 : 3.2, [DECODER]: 2, [SCRATCH]: flush(sheets[n]) ? 4 : 3 }[sheets[n].foil[0]] || 1)));
   if (DIED.includes(sheets[n].foil[0]) && painted(sheets[n])) die(sheets[n]);
   gl.activeTexture(gl.TEXTURE2 + n); gl.bindTexture(gl.TEXTURE_2D, map[n]);
   const w = 384, h = Math.round(w * sheet.height / sheet.width); rough.width = w; rough.height = h;
@@ -3384,7 +3400,7 @@ function frame(now) {
     const films = sheets.flatMap(s => { if (s.foil[0] !== DECODER) return [0, 0, 1, 0]; const b = cel(s); return [b.x, b.y, Math.cos(b.a), Math.sin(b.a)]; }); gl.uniform4fv(U.cel, films);
     gl.uniform1f(U.metal, top.metal); gl.uniform4f(U.wet, ...sheets.flatMap(s => s.glit ? [s.glit.bx, s.glit.by] : [9, 9])); gl.uniform1f(U.night, night);
     gl.uniform2f(U.tilt, at.x * .44, at.y * .32); gl.uniform1f(U.time, now % 1000 / 1000);
-    gl.uniform3fv(U.charm_, [top, under].flatMap(s => Array.from({ length: 12 }, (_, i) => { const id = s.foil[0] === SHAKER && s.cast && s.cast[i]; if (!id) return [16, 16, 16]; const w = weigh(id); w.out ??= .92 * Math.max(...whose(id).map(q => Math.hypot(q % 32 + .5 - w.mid[0], (q >> 5) + .5 - w.mid[1]))); return [...w.mid, w.out]; }).flat())); gl.uniform4fv(U.loose_, [top, under].flatMap(s => { const l = s.foil[0] === SHAKER && s.bits ? s.bits.p.filter(o => o.r) : []; return Array.from({ length: 12 }, (_, i) => i).flatMap(i => l[i] ? [l[i].x, l[i].y, l[i].a, l[i].r] : [0, 0, 0, 0]); })); gl.uniform3fv(U.sits_, [...sits(top), ...sits(under)]); gl.uniform2f(U.shown_, ...[top, under].map(s => +(s.foil[0] in SOME && s.pic > 0))); gl.uniform4i(U.foil, ...top.foil, ...under.foil); gl.uniform4f(U.seed, ...top.seed, ...under.seed);
+    gl.uniform3fv(U.charm_, [top, under].flatMap(s => Array.from({ length: 12 }, (_, i) => { if (!i && other(s)) return scene(s) ? sits(s) : place(s, weigh(other(s)), RIDGED, hh > hw); const id = s.foil[0] === SHAKER && s.cast && s.cast[i]; if (!id) return [16, 16, 16]; const w = weigh(id); w.out ??= .92 * Math.max(...whose(id).map(q => Math.hypot(q % 32 + .5 - w.mid[0], (q >> 5) + .5 - w.mid[1]))); return [...w.mid, w.out]; }).flat())); gl.uniform4fv(U.loose_, [top, under].flatMap(s => { const l = s.foil[0] === SHAKER && s.bits ? s.bits.p.filter(o => o.r) : []; return Array.from({ length: 12 }, (_, i) => i).flatMap(i => l[i] ? [l[i].x, l[i].y, l[i].a, l[i].r] : [0, 0, 0, 0]); })); gl.uniform3fv(U.sits_, [...sits(top), ...sits(under)]); gl.uniform2f(U.shown_, ...[top, under].map(s => +(s.foil[0] in SOME && s.pic > 0))); gl.uniform4i(U.foil, ...top.foil, ...under.foil); gl.uniform4f(U.seed, ...top.seed, ...under.seed);
     const w = [...top.way, ...under.way]; gl.uniform3fv(U.ground, w.filter((_, i) => i % 2 === 0).flat()); gl.uniform3fv(U.print_, w.filter((_, i) => i % 2).flat());
     gl.uniform3fv(U.paper, [...top.paper, ...under.paper]); gl.uniform2fv(U.kind, [+top.lens, top.slip, +under.lens, under.slip]); gl.uniform4f(U.peel, ...sheetNow);
     since += dt; gl.uniform1f(U.bare_, Math.min(1, since * 1.6));
