@@ -2811,8 +2811,8 @@ function start() {
 /* ---------- your hand ---------- */
 const hand = { x: -.8, y: .1 }, at = { x: -.8, y: .1, vx: 0, vy: 0 };
 let night = 0, hot = [0, 0, 0];
-let lastMove = -1e9, drift = 0;
-function hold(x, y) { hand.x = clamp(x, -1, 1); hand.y = clamp(y, -1, 1); lastMove = performance.now(); }
+let lastMove = -1e9, busy = -1e9, drift = 0;      // busy's only your hands on it. a phone's never quite still
+function hold(x, y, leaning) { hand.x = clamp(x, -1, 1); hand.y = clamp(y, -1, 1); lastMove = performance.now(); if (!leaning) busy = lastMove; }
 const lookAt = e => hold((e.clientX / W * 2 - 1) * 1.3, (e.clientY / H * 2 - 1) * 1.2);
 
 /* ---------- loose bits ----------
@@ -3357,7 +3357,7 @@ function lean(e) {
   const turned = (screen.orientation ? screen.orientation.angle : 0) % 180 !== 0, x = turned ? e.beta : e.gamma, y = turned ? e.gamma : e.beta;
   if (!level) level = [x, y];
   level[0] += (x - level[0]) * .002; level[1] += (y - level[1]) * .004;     // however you're sitting becomes flat
-  hold((x - level[0]) / 16, (y - level[1]) / 20);
+  hold((x - level[0]) / 16, (y - level[1]) / 20, true);
 }
 const asks = typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission;
 if (asks && matchMedia('(pointer: coarse)').matches) {
@@ -3466,7 +3466,7 @@ function frame(now) {
     since += dt; gl.uniform1f(U.bare_, Math.min(1, since * 1.6));
     const still = [at.x * .44, at.y * .32, ...sheetNow, ...hot, ...lamp, ...films, ...small.tell([top, under]), Math.min(1, since * 1.6), night].map(Math.fround).join();
     if (!CALM.matches || stale || still !== shown) { for (const l of plies) over(...l); if (rear) over(rear); shown = still; stale = false; }      // nothing moved? leave it be
-    if (idle > 350 && now > calm && !peel.grab && !peel.off && !nab && !small.held) for (const list of [behind(under), ...layers(under, soon).map(l => l[0])]) {
+    if (now - busy > 350 && (idle > 350 || Math.hypot(at.vx, at.vy) < .25 || now - busy > 3000) && now > calm && !peel.grab && !peel.off && !nab && !small.held) for (const list of [behind(under), ...layers(under, soon).map(l => l[0])]) {
       const m = list && [...made].find(m => covers(m, list)); if (!m || m.warm || !done(m)) continue;
       gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 1, 1); over(m, +(m.list[0] !== 'BACK')); gl.disable(gl.SCISSOR_TEST); calm = now + 300; break;
     }
