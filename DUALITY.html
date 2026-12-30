@@ -64,7 +64,7 @@ uniform vec2 lamp; uniform vec4 cel[2];      // where the red film's got to, and
 uniform float bare_;                // a clear sticker clears up once it's on top
 uniform vec4 cover[2];             // something laid over the whole sticker. 1: a coloured plate, and its colour. 2: clear holo film, and which one
 uniform vec4 post[2], mark[2]; uniform vec3 heat;      // a stamp: where, which way up, how big, which one. and where it's warm
-uniform int pass_; uniform vec4 wet; uniform float night;      // where the bubbles are, in this one's water and the next one's. and whether somebody turned the lights off
+uniform int pass_; uniform vec4 wet; uniform float inhand, night;      // where the bubbles are, in this one's water and the next one's. and whether somebody turned the lights off
 out vec4 o;
 #if defined ALL || defined M0 || defined M1 || defined M2 || defined M3 || defined M4 || defined M5 || defined M6 || defined M7 || defined M8 || defined M11 || defined M23
 #define GRATED
@@ -111,6 +111,7 @@ vec3 seen_(float l) {
    the grooves are 30 nanometres deep under lacquer. that's deeper for blue than for red, so blue gets thrown sideways more and the bare mirror's left a little yellow */
 const float DEPTH = 565.;      // 4 pi x 1.5 x 30 nm
 float tube_ = 0.;       // a strip light's long, and it stops dead at the ends
+vec2 on_ = vec2(0.); float dusk_ = 1.;      // which lamp round the room you've got it turned to, and how nearly you're between two
 float wide_ = .035;      // the lamp's width along the grooves' own plane
 vec3 strict_(vec2 s, float a, float gap) {
   vec2 g = vec2(cos(a), sin(a)); float u = abs(dot(s, g)), off = dot(s, vec2(-g.y, g.x)); vec3 c = vec3(0.); if (off * off > .08) return c;
@@ -320,12 +321,12 @@ vec3 foiled(int k, vec2 p, float s, vec3 v, vec3 a, vec3 b, int sheet, int pic, 
 #if defined ALL || defined M7 || defined M8 || defined M11
   if (k == 8 || k == 7 || k == 11) {                                          // one lamp, across the room, and you're holding it at arm's length
     vec3 at_ = vec3(g, 0.), far_ = normalize((at_ + v * D) * 2.6 - at_), la_ = normalize(at_ + a * 4.27), lb_ = normalize(at_ + b * 3.71);
-    tube_ = k == 11 ? .17 : 0.; vec2 bow = vec2(k == 11 ? .068 : .03, .09) * g + .035 * vec2(sin(g.y * 3.1 + s * 9.), cos(g.x * 2.3 + s * 5.)), sa = far_.xy + la_.xy + bow, sb = far_.xy + lb_.xy + bow;      // no card's ever quite flat, and it bends the mirror and the colours alike
-    float bare_ = .85 * room(bow - far_.xy * 1.25) + 1.4 * exp(-dot(sa, sa) * 102.) + .7 * exp(-dot(sb, sb) * 102.); const vec3 ALU = vec3(.912, .914, .920);
+    tube_ = k == 11 ? .17 : 0.; vec2 bow = vec2(k == 11 ? .068 : .03, .09) * g + .035 * vec2(sin(g.y * 3.1 + s * 9.), cos(g.x * 2.3 + s * 5.)), sa = far_.xy + la_.xy + bow + on_, sb = far_.xy + lb_.xy + bow + on_;      // no card's ever quite flat, and it bends the mirror and the colours alike
+    float bare_ = .85 * room(bow - far_.xy * 1.25) + dusk_ * (1.4 * exp(-dot(sa, sa) * 102.) + .7 * exp(-dot(sb, sb) * 102.)); const vec3 ALU = vec3(.912, .914, .920);
     if (k == 7) wide_ = .052;      // a broader lamp than secret's. that's what softens the colours
-    c = strict_(sa, f.x, f.y) + .5 * strict_(sb, f.x, f.y); whole_ = ALU * (bare_ * mix(vec3(1.), left_(), f.z) + 8.5 * c * f.z);
-    plain_ = ALU * (bare_ * left_() + .52 * (.4 + .6 * a.z) + 7. * (strict_(sa, 1.5708, f.y) + .5 * strict_(sb, 1.5708, f.y)));      // the letters' grooves lie flat, an eighth of a turn from the dashes, so they take turns. satin, or they'd vanish in a dark room
-    if (k == 11) { whole_ = ALU * (bare_ * left_() + 8.5 * c * f.z + 5.5 * (1. - f.z) * (strict_(sa, 0., 830.) + .8 * strict_(sb, 0., 830.))); }      // the ground's all one grating, so when it goes it all goes
+    c = dusk_ * (strict_(sa, f.x, f.y) + .5 * strict_(sb, f.x, f.y)); whole_ = ALU * (bare_ * mix(vec3(1.), left_(), f.z) + 8.5 * c * f.z);
+    plain_ = ALU * (bare_ * left_() + .52 * (.4 + .6 * a.z) + 7. * dusk_ * (strict_(sa, 1.5708, f.y) + .5 * strict_(sb, 1.5708, f.y)));      // the letters' grooves lie flat, an eighth of a turn from the dashes, so they take turns. satin, or they'd vanish in a dark room
+    if (k == 11) { whole_ = ALU * (bare_ * left_() + 8.5 * c * f.z + 5.5 * dusk_ * (1. - f.z) * (strict_(sa, 0., 830.) + .8 * strict_(sb, 0., 830.))); }      // the ground's all one grating, so when it goes it all goes
     tube_ = 0.; c *= 5.; if (k == 7) plain_ = whole_ + ALU * .48 * (.4 + .6 * a.z);      // surge runs under everything, letters too
   }
 #endif
@@ -2059,6 +2060,7 @@ vec4 face(int sheet, vec2 p, vec3 v, vec3 a, vec3 b, float aa) {
     g.x = mix(p.x, ((n + .5) / ridges * 2. - 1.) * half_.x, .8 - .6 * number(p) * smoothstep(.012, .02, 2. * half_.x / ridges));       // a phone's ridges are wider than the digits
     /* which picture: your angle through this ridge */
     float x_ = look.x + g.x / (D * 2.6), u = .805 * x_ / sqrt(1. + x_ * x_ + look.y * look.y) + (h1(vec2(n, 3.)) - .5) * .010;       // where the lens lands you on the print, in lenses. it's sliced to suit arm's length and you're nearer, so it doesn't all turn at once
+    u += .16 * inhand;      // cut so the way you hold it is well inside the one picture
     u = fract(u + .5) - .5; float to_ = abs(u) < .25 ? u : sign(u) * .5 - u, soft = .022 + .30 * x_ * x_; m = smoothstep(-soft, soft, to_);      // go too far and you're under the next lens along, and it's the first picture again
     m = mix(m, 1. - m, .07 * (1. - smoothstep(.03, .10, abs(to_))));                   // the other one never quite leaves
     vec2 f_ = clamp(vec2(u + .25, u - .25) / .25, -1., 1.) * 6.; swing_ = (floor(f_) + smoothstep(.15, .85, fract(f_))) / 6.;
@@ -2179,6 +2181,7 @@ void main() {
   mat3 R = mat3(cx, 0., -sx, 0., 1., 0., sx, 0., cx) * mat3(1., 0., 0., 0., cy, sy, 0., -sy, cy), T = transpose(R);
   vec3 eye = T * vec3(0., 0., D), ray = T * vec3(px, -D);
   vec3 la = T * vec3(-1.5, 2.1, 3.4), lb = T * vec3(2.6, -.5, 2.6);
+  ray = mix(eye - ray * eye.z / ray.z, vec3(px, 0.), inhand) - eye;      // on a phone it's your hand that tilts it, so don't draw it tilted as well
   vec3 q = eye - ray * eye.z / ray.z; vec2 p = q.xy;
   float aa = 1.5 * zoom / res.y, R0 = .075;
 
@@ -2189,14 +2192,21 @@ void main() {
   float beam = box(away, half_ * vec2(.9, .8), .3);
   float wav = sin(away.x * 7. + 2. * sin(away.y * 3. + tilt.x * 6.)) + sin(away.y * 9. - away.x * 4. + tilt.y * 9.);
   col += spectrum(540. + 130. * sin(away.x * 2.2 + away.y * 3. + tilt.x * 9.)) * .035 * exp(-max(beam, 0.) * 5.) * smoothstep(-.4, 1.8, wav);
-  col *= 1. - .85 * smoothstep(.22, -.12, box(w - vec2(.05, -.09), half_ * vec2(cx, cy), .1));
+  col *= 1. - .85 * smoothstep(.22, -.12, box(w - vec2(.05, -.09), half_ * mix(vec2(cx, cy), vec2(1.), inhand), .1));
 
   /* the edge of the plastic */
-  vec2 back = (eye - ray * (eye.z + .045) / ray.z).xy;
+  vec2 back = (eye - ray * (eye.z + mix(.045, .010, inhand)) / ray.z).xy;
   float side = smoothstep(aa, -aa, box(back, half_, R0));
   col = mix(col, vec3(.16, .2, .3) + .3 * max(0., la.x * sign(back.x)) * vec3(.3, .35, .4), side);
 
   vec3 v = normalize(eye - q), a = normalize(la - q), b = normalize(lb - q);
+#if defined ALL || defined M7 || defined M8 || defined M11
+  if (inhand > .5) {
+    vec2 u = tilt / .5, n = floor(u + .5), r = abs(u - n), t = n * .5; dusk_ = smoothstep(.5, .36, r.x) * smoothstep(.5, .36, r.y);
+    float X = cos(t.x), x = sin(t.x), Y = cos(t.y), y = sin(t.y); vec3 A = normalize(vec3(-1.5, 2.1, 3.4)); float z = x * A.x + X * A.z;
+    on_ = A.xy - vec2(X * A.x - x * A.z, Y * A.y + y * z) - vec2(-x, y * X);
+  }
+#endif
   vec2 look = v.xy / v.z, d = peel.xy;
   float on = smoothstep(aa, -aa, box(p, half_, R0));
   float fold = peel.z, r = peel.w, t = dot(p, d);
@@ -2521,7 +2531,7 @@ const apple = () => { const who = gl.getExtension('WEBGL_debug_renderer_info'); 
 const SLOW = gl && !apple() ? [0, 1, 3, 7, 11, 16, 18, 24, 29, 30, 31, 34, 35, 36, 37, 39, 40, 41] : [];      // gold leaf takes windows a minute. so it can come up later, when it's been made
 for (let i = 0; i < 2; i++) { let f; do f = newFoil(); while (SLOW.includes(f)); sheets.push(Object.assign(sheet_(f), { small: [] }, SLOW[0] === 0 && { stamp: null, cover: null, slip: 0, foil: [f, f] })); }
 let soon = sheet_();                          // and the one under that. nobody's seen it yet
-let W, H, hw, hh, zoom, scale = 2, U = {}, tex = [], map = [], touch, since = 0, lamp, stale = true, shown, sent;
+let W, H, hw, hh, zoom, zoom_, scale = 2, U = {}, tex = [], map = [], touch, since = 0, lamp, stale = true, shown, sent;
 const FACE = px => px + "px 'Press Start 2P', monospace";
 
 function wrap(text, size, wide) {
@@ -2741,7 +2751,7 @@ function size() {
   W = innerWidth; H = innerHeight;
   const wide = W > H, k = wide ? 1.45 : .69, room = wide ? [.84, .76] : [.86, .8];
   const cw = Math.min(W * room[0], H * room[1] * k), ch = cw / k;
-  zoom = .76 * H / Math.min(cw, ch);
+  zoom = zoom_ = .76 * H / Math.min(cw, ch);
   hw = cw / H * zoom; hh = ch / H * zoom;
   if (!gl) return;
   scale = Math.min(scale, Math.max(1, Math.sqrt(7e6 / (W * H))));       // the ridges need the pixels
@@ -2795,7 +2805,7 @@ function loaded() {                           // can it draw what's on the table
   return true;
 }
 function start() {
-  par = gl.getExtension('KHR_parallel_shader_compile'); made.clear(); prog = rear = ahead = tiny = null; plies = []; U = Object.fromEntries(['res', 'half_', 'tilt', 'ridges', 'time', 'zoom', 'foil', 'seed', 'peel', 'ink', 'ink2', 'far', 'far2', 'bare_', 'ground', 'print_', 'kind', 'feel', 'lamp', 'wet', 'night', 'post', 'mark', 'cover', 'heat', 'bits', 'glit', 'nickel', 'scraped', 'art', 'loose_', 'charm_', 'shown_', 'sits_', 'cuts', 'cel', 'drawn', 'kat_', 'kfold_', 'kmore_', 'kline_', 'kown_', 'kextra_', 'kdent_', 'ktorn_', 'ktear_', 'kleft_', 'pass_'].map(n => [n, { n }]));
+  par = gl.getExtension('KHR_parallel_shader_compile'); made.clear(); prog = rear = ahead = tiny = null; plies = []; U = Object.fromEntries(['inhand', 'res', 'half_', 'tilt', 'ridges', 'time', 'zoom', 'foil', 'seed', 'peel', 'ink', 'ink2', 'far', 'far2', 'bare_', 'ground', 'print_', 'kind', 'feel', 'lamp', 'wet', 'night', 'post', 'mark', 'cover', 'heat', 'bits', 'glit', 'nickel', 'scraped', 'art', 'loose_', 'charm_', 'shown_', 'sits_', 'cuts', 'cel', 'drawn', 'kat_', 'kfold_', 'kmore_', 'kline_', 'kown_', 'kextra_', 'kdent_', 'ktorn_', 'ktear_', 'kleft_', 'pass_'].map(n => [n, { n }]));
   gl.uniform1i(U.ink, 0); gl.uniform1i(U.ink2, 1); gl.uniform1i(U.far, 2); gl.uniform1i(U.far2, 3); gl.uniform1i(U.feel, 4); gl.uniform1i(U.bits, 6); gl.uniform1i(U.glit, 7); gl.uniform1i(U.nickel, 8); gl.uniform1i(U.scraped, 9); gl.uniform1i(U.drawn, 10); gl.uniform1i(U.art, 11); gl.uniform1i(U.cuts, 12);
   build(['FLAT']); for (const l of layers(...sheets)) build(l[0]);
   tex = [0, 1].map(() => gl.createTexture()); map = [0, 1].map(() => gl.createTexture()); touch = gl.createTexture(); tray = gl.createTexture(); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, tray); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST); spill();
@@ -2812,7 +2822,10 @@ function start() {
 const hand = { x: -.8, y: .1 }, at = { x: -.8, y: .1, vx: 0, vy: 0 };
 let night = 0, hot = [0, 0, 0];
 let lastMove = -1e9, busy = -1e9, drift = 0;      // busy's only your hands on it. a phone's never quite still
-function hold(x, y, leaning) { hand.x = clamp(x, -1, 1); hand.y = clamp(y, -1, 1); lastMove = performance.now(); if (!leaning) busy = lastMove; }
+let inhand = 0, leaned = -1e9;
+function hold(x, y, leaning) {
+  if (leaning) { hand.x = clamp(x, -2, 2); hand.y = clamp(y, -2.7, 2.7); leaned = performance.now(); } else if (inhand < .5) { hand.x = clamp(x, -1, 1); hand.y = clamp(y, -1, 1); }      // it's in your hand, so touching it doesn't tip it
+  lastMove = performance.now(); if (!leaning) busy = lastMove; }
 const lookAt = e => hold((e.clientX / W * 2 - 1) * 1.3, (e.clientY / H * 2 - 1) * 1.2);
 
 /* ---------- loose bits ----------
@@ -2843,11 +2856,11 @@ function* pouring(s, far, w, h) {
   for (let i = 0; i < 140; i++) { const was = knocks; tumble(b, .016, 0, -4); knocks = was; if (i % 6 === 5) yield; }      // nobody hears it
   b.t = 0; s.bits = b;
 }
-function tumble(b, dt, gx, gy) {
+function tumble(b, dt, gx, gy, kx = 0, ky = 0, turn = 0) {
   const P = b.p, still = Math.max(.003, (Math.hypot(gx, gy) - .55) * dt * .5); let moved = false;
-  if (Math.hypot(gx - b.gx, gy - b.gy) > .7 || b.gx === undefined) { b.gx = gx; b.gy = gy; b.t = 0; for (const o of P) o.rest = 0; }      // tipped it. everybody up
+  if (Math.hypot(gx - b.gx, gy - b.gy) > .7 || b.gx === undefined || kx || ky || turn) { b.gx = gx; b.gy = gy; b.t = 0; for (const o of P) o.rest = 0; }      // tipped it. everybody up
   if ((b.t += dt) > 4) return false;
-  for (const o of P) { o.px = o.x; o.py = o.y; o.vx += gx * dt; o.vy += gy * dt; const v = Math.hypot(o.vx, o.vy), k = v > 0 ? Math.max(0, v - .55 * dt) / v * Math.exp(-dt * .9) * Math.min(1, 2.6 / v) : 0; o.vx *= k; o.vy *= k; o.x += o.vx * dt; o.y += o.vy * dt; }
+  for (const o of P) { o.px = o.x; o.py = o.y; o.vx += gx * dt + kx + turn * o.y; o.vy += gy * dt + ky - turn * o.x; o.hx = o.hy = 0; const v = Math.hypot(o.vx, o.vy), k = v > 0 ? Math.max(0, v - .55 * dt) / v * Math.exp(-dt * .9) * Math.min(1, (yank ? 9 : 2.6) / v) : 0; o.vx *= k; o.vy *= k; o.x += o.vx * dt; o.y += o.vy * dt; }
   for (let pass = 0; pass < 3; pass++) {
     for (let i = 0; i < P.length; i++) { const o = P[i]; for (let j = i + 1; j < P.length; j++) {
       const q = P[j], dx = q.x - o.x, A = o.r || BIT, B = q.r || BIT, R = A + B; if (dx > R || dx < -R) continue; const dy = q.y - o.y, d2 = dx * dx + dy * dy; if (d2 >= R * R || d2 < 1e-9) continue;
@@ -2855,11 +2868,11 @@ function tumble(b, dt, gx, gy) {
       if (!pass) { const hit = Math.abs((q.vx - o.vx) * dx + (q.vy - o.vy) * dy) / d, turn = ((q.vx - o.vx) * dy - (q.vy - o.vy) * dx) / d; if (hit > .5) knocks++; if (hit > .12) o.rest = q.rest = 0; o.w += turn * 3 * u; q.w += turn * 3 * (1 - u); }
     } }
     for (const o of P) { const d = wall(b, o.x, o.y), R = o.r || BIT; if (d < R) {
-      const e = .008, nx = wall(b, o.x + e, o.y) - wall(b, o.x - e, o.y), ny = wall(b, o.x, o.y + e) - wall(b, o.x, o.y - e), l = Math.hypot(nx, ny); if (l < 1e-6) continue; const m = (R - d) / l; o.x += nx * m; o.y += ny * m; if (!pass && Math.abs(o.vx * nx + o.vy * ny) / l > .5) knocks++;
+      const e = .008, nx = wall(b, o.x + e, o.y) - wall(b, o.x - e, o.y), ny = wall(b, o.x, o.y + e) - wall(b, o.x, o.y - e), l = Math.hypot(nx, ny); if (l < 1e-6) continue; const m = (R - d) / l; o.x += nx * m; o.y += ny * m; const v = (o.vx * nx + o.vy * ny) / l; if (yank && !pass && v < -.6) { o.hx = -v * .45 * nx / l; o.hy = -v * .45 * ny / l; } if (!pass && Math.abs(o.vx * nx + o.vy * ny) / l > .5) knocks++;
     } }
   }
   for (const o of P) {
-    o.vx = (o.x - o.px) / dt; o.vy = (o.y - o.py) / dt; o.w = clamp(o.w * Math.exp(-dt * 7), -9, 9);
+    o.vx = (o.x - o.px) / dt + (o.hx || 0); o.vy = (o.y - o.py) / dt + (o.hy || 0); o.w = clamp(o.w * Math.exp(-dt * 7), -9, 9);
     if (Math.hypot(o.x - o.ax, o.y - o.ay) < .008) o.rest += dt; else { o.ax = o.x; o.ay = o.y; o.rest = 0; }
     if (Math.hypot(o.vx, o.vy) < still || o.rest > .3) { o.x = o.px; o.y = o.py; o.vx = o.vy = 0; } else { o.a += o.w * dt; moved = true; }      // too flat to slide
   }
@@ -2873,10 +2886,33 @@ function spill() {                            // tell the picture where they all
   } });
   gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, tray); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 64, 128, 0, gl.RGBA, gl.FLOAT, t); stale = true;
 }
+/* what's loose in there feels the phone itself: which way's down, and every jolt, all in the one number.
+   some phones count it backwards, so it gets checked against the tilt first */
+let yank = null, kick = [0, 0], twist = 0, spun = 0, sum = [0, 0, 0], heard = -1e9, sign_ = 0, axes_ = 0, upward = null, before_ = null;
+function jolt(e) {
+  const g = e.accelerationIncludingGravity, w = e.rotationRate; if (!g || g.x == null || !upward) return;
+  const l = Math.hypot(g.x, g.y, g.z); sign_ = clamp(sign_ + (g.x * upward[0] + g.y * upward[1] + g.z * upward[2]) / 98, -1, 1); if (Math.abs(sign_) < .2) return;
+  const a = (screen.orientation ? screen.orientation.angle : 0) * Math.PI / 180, k = -Math.sign(sign_) * 9 / 9.81, x = g.x * k, y = g.y * k;
+  const X = x * Math.cos(a) - y * Math.sin(a), Y = x * Math.sin(a) + y * Math.cos(a), [gx, gy] = down_(a), for_ = clamp(e.interval > 1 ? e.interval / 1000 : e.interval || .016, .004, .05);
+  sum[0] += (X - gx) * for_; sum[1] += (Y - gy) * for_; sum[2] += for_; heard = performance.now();
+  if (w && w.alpha != null) {      // they don't agree on which number's which either. down moves when you turn it, so whichever one explains that is right
+    const [p, q, s] = [w.alpha, w.beta, w.gamma].map(v => v * Math.PI / 180), u = upward, off = (X, Y, Z) => Math.hypot(u[0] - before_[0] - (u[1] * Z - u[2] * Y) * for_, u[1] - before_[1] - (u[2] * X - u[0] * Z) * for_, u[2] - before_[2] - (u[0] * Y - u[1] * X) * for_);
+    if (before_ && u !== before_) axes_ = clamp(axes_ + (off(p, q, s) - off(q, s, p)) * 2, -1, 1); before_ = u; twist = axes_ > .1 ? p : axes_ < -.1 ? s : 0;
+  }
+  if (Math.abs(l - 9.81) > 4) busy = heard;      // that's a shake
+}
+const down_ = a => [-9 * (upward[0] * Math.cos(a) - upward[1] * Math.sin(a)), -9 * (upward[0] * Math.sin(a) + upward[1] * Math.cos(a))];
+function feeling() {                          // which way's down, and how hard it's been shoved since the last frame
+  kick = [0, 0]; if (performance.now() - heard > 400) { yank = null; twist = spun = 0; return; }
+  yank = down_((screen.orientation ? screen.orientation.angle : 0) * Math.PI / 180); if (!sum[2]) return;
+  /* they fall 21 times slower than a real one that size, so you can watch. everything in there has to go slower by the root of that, or a shove wouldn't match the fall */
+  if (Math.hypot(sum[0], sum[1]) / sum[2] > .5) kick = [sum[0] * 4.7, sum[1] * 4.7]; sum = [0, 0, 0];
+}
 function shaking(dt) {
   knocks = 0; const b = sheets[0].bits; ax = (at.vx - lvx) / Math.max(dt, .004); ay = (at.vy - lvy) / Math.max(dt, .004); lvx = at.vx; lvy = at.vy; if (sheets[0].foil[0] !== SHAKER || !b) return;
-  const sx = Math.sin(at.x * .44), sy = Math.sin(at.y * .32), n = Math.min(4, Math.ceil(dt / .009)); let moved = false;
-  for (let i = 0; i < n; i++) moved = tumble(b, Math.min(dt, .036) / n, 9 * sx - clamp(ax * .035, -5, 5), -1.4 - 9 * sy * Math.cos(at.x * .44) + clamp(ay * .025, -4, 4)) || moved;
+  const sx = Math.sin(at.x * .44), sy = Math.sin(at.y * .32), shove = Math.hypot(...kick) > 1.4 * 4.7 * dt ? kick : [0, 0], n = Math.min(yank ? 8 : 4, Math.ceil(dt / (yank ? .0045 : .009))); const swung = Math.abs(twist - spun) > .25 ? (twist - spun) / 4.7 : 0; let moved = false; if (swung) spun = twist;      // a little nudge isn't enough to get them sliding
+  const [gx, gy] = yank || [9 * sx - clamp(ax * .035, -5, 5), -1.4 - 9 * sy * Math.cos(at.x * .44) + clamp(ay * .025, -4, 4)];
+  for (let i = 0; i < n; i++) moved = tumble(b, Math.min(dt, .036) / n, gx, gy, i ? 0 : shove[0], i ? 0 : shove[1], i ? 0 : swung) || moved;
   if (moved) spill();
 }
 
@@ -2884,7 +2920,7 @@ function shaking(dt) {
    the flakes sink, each at its own speed, and a lot of them together drag the water
    down with them and go faster. the water only goes round and round, because there's
    nowhere else for it to go. so all it needs is how fast it's turning, everywhere */
-const MANY = 4400, GAP = .0122, NET = 40, WIDE = 2.4 / NET, NOOK = 198, load = new Float32Array(NET * NET), bed = new Float32Array(NET * NET); let nudge = null, tiny;
+const MANY = 4400, GAP = .0122, NET = 40, WIDE = 2.4 / NET, NOOK = 198, load = new Float32Array(NET * NET), bed = new Float32Array(NET * NET), crowd = new Uint16Array(NOOK * NOOK * 2); let nudge = null, tiny;
 function fill(n) {
   const s = sheets[n], key = [hw, hh].join(); if (s.foil[0] !== WATER || s.glit && s.glit.key === key) { if (sheets.some(s => s.glit)) glints(); return; }
   const f = () => new Float32Array(MANY), b = s.glit = { key, w: hw - .118, h: hh - .118, x: f(), y: f(), a: f(), t: f(), r: f(), hue: f(), rest: new Uint8Array(MANY), full: new Uint8Array(NOOK * NOOK * 2), turn: new Float32Array(NET * NET), flow: new Float32Array(NET * NET), bx: hw * (Math.random() - .5), by: hh - .118 - .07, bvx: 0, bvy: 0 };
@@ -2905,34 +2941,44 @@ function push_(b, x, y, fx, fy, wide) {       // shove the water here
     const dx = i * WIDE - 1.2 - x, dy = j * WIDE - 1.2 - y; b.turn[j * NET + i] += (fx * dy - fy * dx) / (wide * wide) * Math.exp(-(dx * dx + dy * dy) / (2 * wide * wide));
   }
 }
+function round_(b) {                           // how the water goes when the whole lot's turning. it's always the same, so once will do
+  const f = new Float32Array(NET * NET); for (let k = 0; k < 260; k++) for (let j = 1; j < NET - 1; j++) for (let i = 1; i < NET - 1; i++) { const o = j * NET + i; if (Math.abs(i * WIDE - 1.2) > b.w || Math.abs(j * WIDE - 1.2) > b.h) continue; f[o] += 1.8 * ((f[o - 1] + f[o + 1] + f[o - NET] + f[o + NET] + WIDE * WIDE) / 4 - f[o]); }
+  return f;
+}
 function swim(b, dt, gx, gy) {
   const { x, y, a, t, r, hue, rest, full, turn, flow } = b, g = Math.hypot(gx, gy) || 1, dx = gx / g, dy = gy / g; let moved = false, wx, wy;
   if (nudge && Math.hypot(nudge[2], nudge[3]) > .002) push_(b, nudge[0], nudge[1], clamp(nudge[2] / dt, -4, 4) * dt * 26, clamp(nudge[3] / dt, -4, 4) * dt * 26, .13); nudge = null;
-  const water = (X, Y) => { const u = clamp((X + 1.2) / WIDE, 1, NET - 2.01), v = clamp((Y + 1.2) / WIDE, 1, NET - 2.01), p = u | 0, q = v | 0, fu = u - p, fv = v - q, o = q * NET + p, A = flow[o], B = flow[o + 1], D = flow[o + NET], E = flow[o + NET + 1]; wx = ((D - A) * (1 - fu) + (E - B) * fu) / WIDE; wy = -((B - A) * (1 - fv) + (E - D) * fv) / WIDE; };
+  const W_ = yank && Math.abs(b.whirl || 0) > .02 ? b.whirl : 0, R = W_ ? b.round ||= round_(b) : flow; const water = (X, Y) => { const u = clamp((X + 1.2) / WIDE, 1, NET - 2.01), v = clamp((Y + 1.2) / WIDE, 1, NET - 2.01), p = u | 0, q = v | 0, fu = u - p, fv = v - q, o = q * NET + p, A = flow[o] + W_ * R[o], B = flow[o + 1] + W_ * R[o + 1], D = flow[o + NET] + W_ * R[o + NET], E = flow[o + NET + 1] + W_ * R[o + NET + 1]; wx = ((D - A) * (1 - fu) + (E - B) * fu) / WIDE; wy = -((B - A) * (1 - fv) + (E - D) * fv) / WIDE; };
   load.fill(0); bed.fill(0);
   for (let i = 0; i < MANY; i++) if (rest[i]) bed[((y[i] + 1.2) / WIDE + .5 | 0) * NET + ((x[i] + 1.2) / WIDE + .5 | 0)]++; else { const u = (x[i] + 1.2) / WIDE, v = (y[i] + 1.2) / WIDE, p = u | 0, q = v | 0, fu = u - p, fv = v - q, m = Math.min(4, r[i] * r[i] * 26000), o = q * NET + p; load[o] += m * (1 - fu) * (1 - fv); load[o + 1] += m * fu * (1 - fv); load[o + NET] += m * (1 - fu) * fv; load[o + NET + 1] += m * fu * fv; }
   water(b.bx, b.by); push_(b, b.bx, b.by, (b.bvx - wx) * dt * 2.2, (b.bvy - wy) * dt * 2.2, .08);      // it drags a bit of water along with it
-  const drag = Math.exp(-dt * 3), C = .013 * dt / (2 * WIDE);
-  for (let j = 1; j < NET - 1; j++) for (let i = 1; i < NET - 1; i++) { const o = j * NET + i; turn[o] = (turn[o] + C * (gy * (load[o + 1] - load[o - 1]) - gx * (load[o + NET] - load[o - NET]))) * drag / (1 + bed[o] * dt * 4); }      // it can hardly get through a heap
+  const drag = Math.exp(-dt * (yank ? 1.5 : 3)), C = (yank ? .0035 : .013) * dt / (2 * WIDE), KX = yank ? kick[0] / dt : 0, KY = yank ? kick[1] / dt : 0;
+  for (let j = 1; j < NET - 1; j++) for (let i = 1; i < NET - 1; i++) { const o = j * NET + i; turn[o] = (turn[o] + C * ((gy + KY) * (load[o + 1] - load[o - 1]) - (gx + KX) * (load[o + NET] - load[o - NET]))) * drag / (1 + bed[o] * dt * 4); }      // it can hardly get through a heap
   for (let k = 0; k < 10; k++) for (let j = 1; j < NET - 1; j++) for (let i = 1; i < NET - 1; i++) { const o = j * NET + i, X = i * WIDE - 1.2, Y = j * WIDE - 1.2; if (Math.abs(X) > b.w || Math.abs(Y) > b.h) { flow[o] = 0; continue; } flow[o] += 1.6 * ((flow[o - 1] + flow[o + 1] + flow[o - NET] + flow[o + NET] + WIDE * WIDE * turn[o]) / 4 - flow[o]); }
   /* is there anything in the way over there? a flake lands on whatever's under it, unless there's a gap to one side */
   const down = GAP * 1.3, side = GAP * 1.05, look = (i, c, X, Y) => { if (inside(b, X, Y) < 0) return 1; const d = nook(b, i, X, Y); return d === c ? 2 : full[d]; };      // 0 nothing there, 1 something, 2 too close to say
+  if (yank) { crowd.fill(0); for (let i = 0; i < MANY; i++) if (!rest[i]) crowd[nook(b, i, x[i], y[i])]++; }
   for (let i = 0; i < MANY; i++) {
-    const X = x[i], Y = y[i], c = nook(b, i, X, Y); water(X, Y); const fast = Math.hypot(wx, wy), way = Math.random() < .5 ? 1 : -1;
+    const X = x[i], Y = y[i], c = nook(b, i, X, Y); water(X, Y); if (yank) { const f = Math.min(1.6, .5 + r[i] * 60) * (.35 + 1.3 * (hue[i] * 17 % 1)); wx += b.sx * f; wy += b.sy * f; } const fast = Math.hypot(wx, wy), way = Math.random() < .5 ? 1 : -1;
     if (rest[i]) {
       if (fast < .22 && look(i, c, X + dx * down, Y + dy * down) && !(Math.random() < .10 && !look(i, c, X + (dx - dy * way) * side, Y + (dy + dx * way) * side))) continue;
       if (fast >= .22 && look(i, c, X - dx * down, Y - dy * down)) continue;      // the ones on top have to go first
       if (rest[i] === 1) full[c] = 0; rest[i] = 0;
     }
-    const sink = .034 * Math.min(2.6, r[i] * r[i] * 20800 + .25), glide = sink * .55 * Math.sin(t[i]) * Math.cos(a[i]);      // a flake lying at an angle slides off sideways
+    const sink = .034 * (yank ? g / 9 : 1) * Math.min(2.6, r[i] * r[i] * 20800 + .25), glide = sink * .55 * Math.sin(t[i]) * Math.cos(a[i]);      // a flake lying at an angle slides off sideways
     let vx = wx + gx * sink - gy * glide, vy = wy + gy * sink + gx * glide; const v = Math.hypot(vx, vy); moved = true;
     t[i] += (.5 + 6 * v) * (hue[i] * 7 % 1 + .3) * dt; a[i] += (wx - wy) * (hue[i] * 13 % 1 - .5) * 6 * dt;
     if (fast < .22 && !full[c] && look(i, c, X + dx * down, Y + dy * down) === 1) {
       if (!look(i, c, X + (dx - dy * way) * side, Y + (dy + dx * way) * side)) { vx = (dx - dy * way) * Math.max(.15, v); vy = (dy + dx * way) * Math.max(.15, v); }
       else { rest[i] = 1; full[c] = 1; continue; }
     }
+    if (yank && v * dt > .01) {      // going round in big straight steps would fling them at the walls, so look where it's going halfway there too
+      const f = v * dt > .06 ? 3 : 1; let px = X, py = Y; const ox = vx - wx, oy = vy - wy; for (let q = 0; q < f; q++) { water(px, py); water(px + (wx + ox) * dt / f / 2, py + (wy + oy) * dt / f / 2); px += (wx + ox) * dt / f; py += (wy + oy) * dt / f; } vx = (px - X) / dt; vy = (py - Y) / dt;
+    }
     let nx = X + vx * dt, ny = Y + vy * dt;
+    if (yank) { const q = Math.sqrt(dt * GAP * .6 * Math.hypot(b.sx * .5, b.sy * .5, sink)), a = Math.random() * 6.28; nx += Math.cos(a) * q; ny += Math.sin(a) * q; }      // they jostle each other as they go, so a lump comes apart
     if (full[c]) { if (fast < .05 && Math.random() < .006) { rest[i] = 2; continue; } nx -= dx * GAP * .3; ny -= dy * GAP * .3; }      // squeezed out from under, or it gives up and stays there
+    if (yank && crowd[c] > 1) { const a = Math.random() * 6.28, far = GAP * Math.min(4, .3 + .25 * crowd[c]); crowd[c]--; nx += (Math.cos(a) - dx * .5) * far; ny += (Math.sin(a) - dy * .5) * far; }      // two of them can't be in the same place
     const ex = nx - b.bx, ey = ny - b.by, d = Math.hypot(ex, ey); if (d < .084 && d > 1e-5) { nx = b.bx + ex / d * .084; ny = b.by + ey / d * .084; }
     const w = inside(b, nx, ny); if (w < .001) { const e = .004, mx = inside(b, nx + e, ny) - inside(b, nx - e, ny), my = inside(b, nx, ny + e) - inside(b, nx, ny - e), l = Math.hypot(mx, my) || 1; nx -= mx / l * (w - .001); ny -= my / l * (w - .001); }
     x[i] = nx; y[i] = ny;
@@ -2967,7 +3013,12 @@ if (d > 0.) discard; o = vec4(lie * .5 + .5, is.y, 1.); }`]]) { const h = gl.cre
 }
 function swirling(dt) {
   const b = sheets[0].glit; if (sheets[0].foil[0] !== WATER || !b || !dt) return;
-  const d = Math.min(dt, .036), n = 1, gx = 9 * Math.sin(at.x * .44) - clamp(ax * .05, -7, 7), gy = -1.4 - 9 * Math.sin(at.y * .32) * Math.cos(at.x * .44) + clamp(ay * .035, -5, 5); let moved = false;
+  const d = Math.min(dt, .036), n = 1; let gx = 9 * Math.sin(at.x * .44) - clamp(ax * .05, -7, 7), gy = -1.4 - 9 * Math.sin(at.y * .32) * Math.cos(at.x * .44) + clamp(ay * .035, -5, 5), moved = false;
+  if (yank) {
+    [gx, gy] = yank; const g = Math.hypot(gx, gy); if (g > 1) b.down = [gx / g, gy / g]; else if (b.down) { gx = b.down[0] * g; gy = b.down[1] * g; }      // flat on its back there isn't a down
+    const by = 2 * (twist - spun); spun = twist; b.whirl = ((b.whirl || 0) - by) * Math.exp(-d * 1.5);      // you turned it, the water stayed where it was
+    b.sx = ((b.sx || 0) + kick[0] * .2) * Math.exp(-d / .3); b.sy = ((b.sy || 0) + kick[1] * .2) * Math.exp(-d / .3); b.bvx -= kick[0]; b.bvy -= kick[1]; const v = Math.hypot(b.bvx, b.bvy); if (v > 4) { b.bvx *= 4 / v; b.bvy *= 4 / v; }      // the flakes are a bit heavier than water so they carry on. the bubble's lighter, it goes the other way
+  }
   for (let i = 0; i < n; i++) moved = swim(b, d / n, gx, gy) || moved;
   if (moved) glints();
 }
@@ -3137,7 +3188,7 @@ const mouse = { x: null, y: 0 };
 function under_(X, Y, up = 0) {               // the spot on the card itself, tilt and all, or that far above it
   const x = (X * 2 - W) / H * zoom, y = (H - Y * 2) / H * zoom, cx = Math.cos(at.x * .44), sx = Math.sin(at.x * .44), cy = Math.cos(at.y * .32), sy = Math.sin(at.y * .32);
   const T = (a, b, c) => { const z = sx * a + cx * c; return [cx * a - sx * c, cy * b + sy * z, cy * z - sy * b]; };
-  const e = T(0, 0, 4.2), r = T(x, y, -4.2), k = (e[2] - up) / r[2]; return [e[0] - r[0] * k, e[1] - r[1] * k];
+  const e = T(0, 0, 4.2), r = T(x, y, -4.2), k = e[2] / r[2], at_ = (a, i) => { const q = (e[i] - r[i] * k) * (1 - inhand) + a * inhand; return q + (e[i] - q) * up / e[2]; }; return [at_(x, 0), at_(y, 1)];
 }
 function show() { stale = true; sent = CALM.matches ? skin.slice() : null; gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, touch); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, FW, FH, 0, gl.RGBA, gl.FLOAT, skin); if (sheets[0].foil[0] === OIL) { gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, drawn); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, FW, FH, 0, gl.RG, gl.FLOAT, ran); } }
 function changed() {                          // too little to see? then let it rest
@@ -3203,8 +3254,9 @@ function touching(dt) {
   hot = near ? [hot[2] < .02 ? p[0] : hot[0] + (p[0] - hot[0]) * k, hot[2] < .02 ? p[1] : hot[1] + (p[1] - hot[1]) * k, hot[2] + (1.5 - hot[2]) * (1 - Math.exp(-dt * 1.6))] : [hot[0], hot[1], hot[2] < .002 ? 0 : hot[2] * Math.exp(-dt / 12)];
   if (s && s.at && s.what === RECORD && drift > 4 && drift < 11) p = [s.at[0] + .17 * Math.cos(drift * 3.49), s.at[1] + .17 * Math.sin(drift * 3.49)];
   groove(s && s.at && s.what === RECORD ? p : null, s, dt);
-  if ((f === SIGN || f === BLIND) && !peel.off) { const q = p || (mouse.x === null ? [at.x * hw, -at.y * hh] : under_(mouse.x, mouse.y)), k = 1 - Math.exp(-dt * 13); lamp = lamp ? [lamp[0] + (q[0] - lamp[0]) * k, lamp[1] + (q[1] - lamp[1]) * k] : q; }      // you're still holding it when you peel
-  else lamp = p || [at.x * hw, -at.y * hh]; gl.uniform2f(U.lamp, ...lamp);
+  if (f === STRAIN && inhand > .5) { const q = p || [hw * .92, -hh * .30], k = 1 - Math.exp(-dt * 9); lamp = lamp ? [lamp[0] + (q[0] - lamp[0]) * k, lamp[1] + (q[1] - lamp[1]) * k] : q; gl.uniform2f(U.lamp, ...lamp); }
+  else if ((f === SIGN || f === BLIND) && !peel.off) { const q = p || (f === SIGN && inhand > .5 ? [0, hh * .12] : mouse.x === null ? [clamp(at.x, -1, 1) * hw, -clamp(at.y, -1, 1) * hh] : under_(mouse.x, mouse.y)), k = 1 - Math.exp(-dt * 13); lamp = lamp ? [lamp[0] + (q[0] - lamp[0]) * k, lamp[1] + (q[1] - lamp[1]) * k] : q; }      // you're still holding it when you peel
+  else lamp = p || [clamp(at.x, -1, 1) * hw, -clamp(at.y, -1, 1) * hh]; gl.uniform2f(U.lamp, ...lamp);
   if (f === SCRATCH) { rub = scrape(p, was_, dt); was_ = p; return; }
   if (f === OIL) { if (squeeze(p, was_, dt)) show(); was_ = p; return; }
   if (![METAL, PUFFY, FUZZY, WARM, GLOW, LEAF, FLIP].includes(f)) { nudge = p && was_ ? [...p, p[0] - was_[0], p[1] - was_[1]] : null; was_ = p; return; }
@@ -3325,7 +3377,7 @@ function gone() {                             // here's the next one
     const top = sheets[0].foil[0], can = all.filter(m => top === SHEER ? done(m) && m.list.length > 1 && covers(m, needs(sheets[0])) : m.warm && m.list.length < 2).flatMap(m => m.list.filter(x => x[0] === 'M').map(x => +x.slice(1))).filter(f => f !== top && f !== THREAD), f = can[Math.random() * can.length | 0] ?? top;
     sheets.push({ ...sheet_(f), foil: [f, f], slip: 0, stamp: null, cover: null, small: [] });
   }
-  side = sheets[0].lens && at.x < 0 ? 1 : 0; tex.reverse(); map.reverse(); if (gl) wipe(); since = 0; hot = [0, 0, 0];
+  side = sheets[0].lens && at.x < .45 * inhand ? 1 : 0; tex.reverse(); map.reverse(); if (gl) wipe(); since = 0; hot = [0, 0, 0];
   if (gl) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex[0]); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, map[0]); }
   press(1); peel.off = false; peel.pull = .02; peel.v = 0; peel.turn = CORNER; announce();
 }
@@ -3354,16 +3406,18 @@ function peeling(dt) {
 let level = null;
 function lean(e) {
   if (e.gamma == null) return;
+  const B = e.beta * Math.PI / 180, G = e.gamma * Math.PI / 180; upward = [-Math.cos(B) * Math.sin(G), Math.sin(B), Math.cos(B) * Math.cos(G)];
   const turned = (screen.orientation ? screen.orientation.angle : 0) % 180 !== 0, x = turned ? e.beta : e.gamma, y = turned ? e.gamma : e.beta;
   if (!level) level = [x, y];
-  level[0] += (x - level[0]) * .002; level[1] += (y - level[1]) * .004;     // however you're sitting becomes flat
-  hold((x - level[0]) / 16, (y - level[1]) / 20, true);
+  level[0] += (x - level[0]) * .0005; level[1] += (y - level[1]) * .001;     // however you're sitting becomes flat, in a while. the lamp stays where it is till then
+  hold((x - level[0]) / 25.2, (y - level[1]) / 18.3, true);                 // degree for degree
 }
 const asks = typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission;
 if (asks && matchMedia('(pointer: coarse)').matches) {
   $('tilt').hidden = false;
-  $('tilt').onclick = async () => { if (await DeviceOrientationEvent.requestPermission() === 'granted') { addEventListener('deviceorientation', lean); $('tilt').hidden = true; } };
-} else if (!asks) addEventListener('deviceorientation', lean);
+  $('tilt').onclick = async () => { try { const m = DeviceMotionEvent.requestPermission; (m ? m.call(DeviceMotionEvent) : Promise.resolve('granted')).then(a => { if (a === 'granted') addEventListener('devicemotion', jolt); }, () => {}); } catch (e) {}
+    if (await DeviceOrientationEvent.requestPermission() === 'granted') { addEventListener('deviceorientation', lean); $('tilt').hidden = true; } };
+} else if (!asks) { addEventListener('deviceorientation', lean); addEventListener('devicemotion', jolt); }
 
 /* ---------- a fingernail across the ridges ---------- */
 let ac, click, out, tack, owed = 0;
@@ -3436,10 +3490,11 @@ function frame(now) {
     if (drift > 14 && drift - dt <= 14) { peel.off = true; peel.v = .2; } else if (drift > 20) drift -= 12.566;      // and helps itself to a new one
   } else {
     drift = 0;
-    if (sheets[0].lens && idle > 900 && Math.abs(tx) < .5) tx = at.x < 0 ? -.55 : .55;     // it won't balance on its edge
-    if (!CALM.matches) { tx += .025 * Math.sin(now / 1300); ty += .05 * Math.sin(now / 1700); }
+    if (sheets[0].lens && idle > 900 && inhand < .5 && Math.abs(tx) < .5) tx = at.x < 0 ? -.55 : .55;     // it won't balance on its edge
+    if (!CALM.matches && inhand < .5) { tx += .025 * Math.sin(now / 1300); ty += .05 * Math.sin(now / 1700); }
   }
-  const was = at.x;
+  const was = at.x; inhand += ((now - leaned < 800 ? 1 : 0) - inhand) * (1 - Math.exp(-dt * 6)); if (inhand < .001) inhand = 0; else if (inhand > .999) inhand = 1;
+  const near = zoom_ * (W < H ? 1 - .085 * inhand : 1); if (gl && near !== zoom) { zoom = near; gl.uniform1f(U.zoom, zoom); stale = true; }
   let sheetNow, left = Math.max(0, dt);
   do {           // long frames in short steps, so slow phones aren't in slow motion
     const d = Math.min(left, .033);
@@ -3449,22 +3504,22 @@ function frame(now) {
   } while (left > 0);
   zip(at.x - was, dt);
 
-  const now_ = sheets[0].lens && at.x < 0 ? 1 : 0;
+  const now_ = sheets[0].lens && at.x < .45 * inhand ? 1 : 0;
   if (now_ !== side) { side = now_; announce(); }
   let on = false; try { on = gl && loaded(); } catch (e) { flat(); }
-  if (gl) { touching(dt); sliding(dt); shaking(dt); swirling(dt); pulling(dt); if (lettered) (soon.coming ||= coming(soon)).next(); }
+  if (gl) { touching(dt); sliding(dt); feeling(); shaking(dt); swirling(dt); pulling(dt); if (lettered) (soon.coming ||= coming(soon)).next(); }
   const [top, under] = sheets;
   if (on) {
     const st = [top.stamp, under.stamp].map(s => s && s.at ? s : null); gl.uniform3f(U.heat, ...hot);
     gl.uniform4fv(U.cover, [top, under].flatMap(s => s.cover || [0, 0, 0, 0])); gl.uniform4fv(U.post, st.flatMap(s => s ? [...s.at, Math.cos(s.turn), Math.sin(s.turn)] : [0, 0, 1, 0])); gl.uniform4fv(U.mark, st.flatMap(s => s ? [...POSTAGE[s.what], s.what, s.seed + s.oops] : [1, 1, 0, 0]));
     const films = sheets.flatMap(s => { if (s.foil[0] !== DECODER) return [0, 0, 1, 0]; const b = cel(s); return [b.x, b.y, Math.cos(b.a), Math.sin(b.a)]; }); gl.uniform4fv(U.cel, films);
-    gl.uniform4f(U.wet, ...sheets.flatMap(s => s.glit ? [s.glit.bx, s.glit.by] : [9, 9])); gl.uniform1f(U.night, night);
+    gl.uniform4f(U.wet, ...sheets.flatMap(s => s.glit ? [s.glit.bx, s.glit.by] : [9, 9])); gl.uniform1f(U.night, night); gl.uniform1f(U.inhand, inhand);
     gl.uniform2f(U.tilt, at.x * .44, at.y * .32); gl.uniform1f(U.time, now % 1000 / 1000);
     gl.uniform3fv(U.charm_, [top, under].flatMap(s => Array.from({ length: 12 }, (_, i) => { if (!i && other(s)) return scene(s) ? sits(s) : place(s, weigh(other(s)), RIDGED, hh > hw); const id = s.foil[0] === SHAKER && s.cast && s.cast[i]; if (!id) return [16, 16, 16]; const w = weigh(id); w.out ??= .92 * Math.max(...whose(id).map(q => Math.hypot(q % 32 + .5 - w.mid[0], (q >> 5) + .5 - w.mid[1]))); return [...w.mid, w.out]; }).flat())); gl.uniform4fv(U.loose_, [top, under].flatMap(s => { const l = s.foil[0] === SHAKER && s.bits ? s.bits.p.filter(o => o.r) : []; return Array.from({ length: 12 }, (_, i) => i).flatMap(i => l[i] ? [l[i].x, l[i].y, l[i].a, l[i].r] : [0, 0, 0, 0]); })); gl.uniform3fv(U.sits_, [...sits(top), ...sits(under)]); gl.uniform2f(U.shown_, ...[top, under].map(s => +(s.foil[0] in SOME && s.pic > 0))); gl.uniform4i(U.foil, ...top.foil, ...under.foil); gl.uniform4f(U.seed, ...top.seed, ...under.seed);
     const w = [...top.way, ...under.way]; gl.uniform3fv(U.ground, w.filter((_, i) => i % 2 === 0).flat()); gl.uniform3fv(U.print_, w.filter((_, i) => i % 2).flat());
     gl.uniform2fv(U.kind, [+top.lens, top.slip, +under.lens, under.slip]); gl.uniform4f(U.peel, ...sheetNow);
     since += dt; gl.uniform1f(U.bare_, Math.min(1, since * 1.6));
-    const still = [at.x * .44, at.y * .32, ...sheetNow, ...hot, ...lamp, ...films, ...small.tell([top, under]), Math.min(1, since * 1.6), night].map(Math.fround).join();
+    const still = [at.x * .44, at.y * .32, ...sheetNow, ...hot, ...lamp, ...films, ...small.tell([top, under]), Math.min(1, since * 1.6), night, inhand].map(Math.fround).join();
     if (!CALM.matches || stale || still !== shown) { for (const l of plies) over(...l); if (rear) over(rear); shown = still; stale = false; }      // nothing moved? leave it be
     if (now - busy > 350 && (idle > 350 || Math.hypot(at.vx, at.vy) < .25 || now - busy > 3000) && now > calm && !peel.grab && !peel.off && !nab && !small.held) for (const list of [behind(under), ...layers(under, soon).map(l => l[0])]) {
       const m = list && [...made].find(m => covers(m, list)); if (!m || m.warm || !done(m)) continue;
