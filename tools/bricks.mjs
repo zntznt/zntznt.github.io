@@ -1,60 +1,91 @@
-// copies the button wall of rootring (a webring of tabletop RPG blogs) so the
-// home page can show a random one. their page can't be read from a browser.
+// copies the button walls of a few webrings, so the strip on the home page can
+// show random ones. a browser may not read those pages from another site.
 // run by hand to refresh:  node tools/bricks.mjs
 // ponytail: by hand; a scheduled GitHub Action if the copy goes stale too often
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
-const WALL = 'https://rootr.ing/brickwall';
+// ring names are the data-ring of a slot in index.html
+export const RINGS = {
+  rootring: 'https://rootr.ing/brickwall',
+  xxiivv: 'https://webring.xxiivv.com/',
+  wired: 'https://wiredcollective.neocities.org/webring',
+};
+// left out on purpose: two open message boards, and a button that is only a gun
+const SKIP = ['https://netherchan.org/', 'https://forum.agoraroad.com/', 'https://themaczone.neocities.org/'];
+
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const folder = path.join(root, 'images/bricks');
+const list = path.join(folder, 'bricks.json');
 
 const plain = s => s.replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n))
   .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
-  .replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  .replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').trim();
 
-export function parse(html) {
-  const bricks = [];
-  for (const [, href, inside] of html.matchAll(/<a\s[^>]*?href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)) {
-    const src = inside.match(/<img[^>]*?\ssrc="(\/media\/banners\/([\w-]+\.(?:gif|png)))"/);
-    const alt = inside.match(/\salt="([^"]*)"/);
-    const url = plain(href);
-    if (src && alt && /^https?:\/\//.test(url)) bricks.push({ name: plain(alt[1]), url, src: src[1], file: src[2] });
+// a member is a link with a picture in it, or (xxiivv) a list item with a named link, then a picture
+export function parse(html, wall) {
+  const found = [];
+  const add = (href, src, name) => {
+    let url, img;
+    try { url = new URL(plain(href)); img = new URL(plain(src), wall); } catch { return; }
+    if (!/^https?:$/.test(url.protocol) || !/^https?:$/.test(img.protocol) || url.host === new URL(wall).host) return;
+    if (!found.some(f => f.url === url.href)) found.push({ name: plain(name || '') || url.host, url: url.href, img: img.href });
+  };
+  for (const [, href, inside] of html.matchAll(/<a\s[^>]*?href="([^"]+)"[^>]*>((?:(?!<\/a>)[\s\S])*)<\/a>/g)) {
+    const img = inside.match(/<img\s[^>]*>/)?.[0];
+    const src = img?.match(/\ssrc="([^"]+)"/);
+    if (src) add(href, src[1], img.match(/\salt="([^"]*)"/)?.[1]);
   }
-  return bricks;
+  for (const [item] of html.matchAll(/<li\s(?:(?!<\/li>)[\s\S])*<\/li>/g)) {
+    const m = item.match(/<a href="([^"]+)">([^<]+)<\/a>[\s\S]*<img\s[^>]*?\ssrc="([^"]+)"/) ||
+      item.match(/<a href="([^"]+)">([^<]+)<\/a>[\s\S]*<img [^>]*?src="([^"]+)"/);
+    if (m) add(m[1], m[3], m[2]);
+  }
+  return found;
 }
 
-// a real GIF or PNG, exactly 88x31, and light enough for one visit
-export function good(b) {
-  if (b.length < 24 || b.length > 600_000) return false;
-  if (b.toString('latin1', 0, 3) === 'GIF') return b.readUInt16LE(6) === 88 && b.readUInt16LE(8) === 31;
-  if (b.toString('latin1', 1, 4) === 'PNG') return b.readUInt32BE(16) === 88 && b.readUInt32BE(20) === 31;
-  return false;
+// 'gif' or 'png' for a real one, exactly 88x31 and light enough for a visit; else ''
+export function kind(b) {
+  if (b.length < 24 || b.length > 600_000) return '';
+  if (b.toString('latin1', 0, 3) === 'GIF') return b.readUInt16LE(6) === 88 && b.readUInt16LE(8) === 31 ? 'gif' : '';
+  if (b.toString('latin1', 1, 4) === 'PNG') return b.readUInt32BE(16) === 88 && b.readUInt32BE(20) === 31 ? 'png' : '';
+  return '';
+}
+
+const get = url => fetch(url, { signal: AbortSignal.timeout(20_000), headers: { 'user-agent': 'Mozilla/5.0' } });
+
+async function copy(ring, { name, url, img }) {
+  if (SKIP.includes(url)) return null;
+  try {
+    const [site, pic] = await Promise.all([get(url), get(img)]);
+    const b = Buffer.from(await pic.arrayBuffer());
+    const type = pic.ok && kind(b);
+    if (!type || [404, 410].includes(site.status) || site.status >= 500) { console.log(`  no ${name}: site ${site.status}, picture ${pic.status} ${type || 'unusable'}`); return null; }
+    const file = `${ring}-${createHash('sha1').update(b).digest('hex').slice(0, 12)}.${type}`;
+    fs.writeFileSync(path.join(folder, file), b);
+    return { name, url, file };
+  } catch (e) { console.log(`  no ${name}: ${e.cause?.code || e.name}`); return null; }
 }
 
 async function main() {
-  const page = await fetch(WALL);
-  const found = page.ok ? parse(await page.text()) : [];
-  // their page changed or is down: keep what we have
-  if (found.length < 20) throw new Error(`only ${found.length} buttons found at ${WALL} (${page.status}), nothing changed`);
-
   fs.mkdirSync(folder, { recursive: true });
-  const kept = [];
-  for (const { name, url, src, file } of found) {
-    const to = path.join(folder, file);
-    if (!fs.existsSync(to)) {
-      const r = await fetch(new URL(src, WALL));
-      const b = Buffer.from(await r.arrayBuffer());
-      if (!r.ok || !good(b)) { console.log('skipped', name, b.length); continue; }
-      fs.writeFileSync(to, b);
-    }
-    kept.push({ name, url, file });
+  const all = fs.existsSync(list) ? JSON.parse(fs.readFileSync(list, 'utf8')) : {};
+  for (const [ring, wall] of Object.entries(RINGS)) {
+    let found = [];
+    try { const page = await get(wall); if (page.ok) found = parse(await page.text(), wall); } catch {}
+    const kept = [];
+    for (let i = 0; i < found.length; i += 20) kept.push(...await Promise.all(found.slice(i, i + 20).map(m => copy(ring, m))));
+    const good = kept.filter(Boolean);
+    // their page changed or is down: keep what we had
+    if (good.length < 20) { console.log(`${ring}: only ${good.length} usable, left as it was`); continue; }
+    all[ring] = good;
+    console.log(`${ring}: ${good.length} of ${found.length}`);
   }
-  const names = new Set(kept.map(k => k.file));
-  for (const f of fs.readdirSync(folder)) if (/^member-.*\.(gif|png)$/.test(f) && !names.has(f)) fs.unlinkSync(path.join(folder, f));
-  fs.writeFileSync(path.join(folder, 'bricks.json'), JSON.stringify(kept, null, 1) + '\n');
-  console.log(kept.length, 'buttons saved');
+  fs.writeFileSync(list, JSON.stringify(all, null, 1) + '\n');
+  const used = new Set(Object.values(all).flat().map(b => b.file));
+  for (const f of fs.readdirSync(folder)) if (/\.(gif|png)$/.test(f) && !used.has(f)) fs.unlinkSync(path.join(folder, f));
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) await main();

@@ -1,672 +1,1448 @@
-[
- {
-  "name": "1-in-6 Traps",
-  "url": "https://1-in-6-traps.bearblog.dev/",
-  "file": "member-brick-ccac14836181c3c3.gif"
- },
- {
-  "name": "3x5 Arcana",
-  "url": "https://3x5arcana.com/blog",
-  "file": "member-brick-b89b4e96fe91b141.png"
- },
- {
-  "name": "A Bestiary and Complete World Atlas",
-  "url": "https://amandalee.bearblog.dev/blog",
-  "file": "member-brick-bc8415afa56740dc.png"
- },
- {
-  "name": "afcbrodie",
-  "url": "https://afcbrodie.mataroa.blog/",
-  "file": "member-brick-13f10009595d07a9.gif"
- },
- {
-  "name": "Afraid of Encounters",
-  "url": "https://afraidofencounters.bearblog.dev/",
-  "file": "member-7-brick-7345525658f3942d.gif"
- },
- {
-  "name": "Against the Cult of the Commodity",
-  "url": "https://againstthecultofthecommodity.bearblog.dev/",
-  "file": "member-brick-57fa7f75da8d1e5f.gif"
- },
- {
-  "name": "A Knight at the Opera",
-  "url": "https://knightattheopera.blogspot.com/",
-  "file": "member-15-brick-5ee3c0a52e0e9e05.png"
- },
- {
-  "name": "A Lagomorph's Auritorium",
-  "url": "https://lagomorphauritorium.bearblog.dev/",
-  "file": "member-brick-32730cc08119b665.gif"
- },
- {
-  "name": "AMONG CATS AND BOOKS",
-  "url": "https://elmc.at/",
-  "file": "member-brick-cadbed1f5bf3ab53.gif"
- },
- {
-  "name": "anb's logs",
-  "url": "https://anblog.bearblog.dev/",
-  "file": "member-brick-4cf6b474a6604660.png"
- },
- {
-  "name": "Artifactotum",
-  "url": "https://artifactotum.bearblog.dev/blog",
-  "file": "member-brick-e588cff722469bea.png"
- },
- {
-  "name": "A shrike for my dreams",
-  "url": "https://dreamshrike.blogspot.com/",
-  "file": "member-brick-9570d252a9ea902e.gif"
- },
- {
-  "name": "Aster's Miscellany",
-  "url": "https://asterfialla.com/",
-  "file": "member-brick-4bb7064b442b7532.png"
- },
- {
-  "name": "A Swamp in Space",
-  "url": "https://aswampinspace.blogspot.com/",
-  "file": "member-brick-6669241811550e39.png"
- },
- {
-  "name": "Atmospheric Underworld",
-  "url": "https://atmosphericunderworld.com/",
-  "file": "member-brick-f5d740e89a92edf7.png"
- },
- {
-  "name": "a wandering mind",
-  "url": "https://edmocat.bearblog.dev/blog",
-  "file": "member-brick-3e37d889d16b5b0c.png"
- },
- {
-  "name": "Bastionland",
-  "url": "https://www.bastionland.com/",
-  "file": "member-2-brick-3c4ea7288e3d3cf0.png"
- },
- {
-  "name": "Being an Asshole to a Goblin",
-  "url": "https://baatag.blogspot.com/",
-  "file": "member-brick-cbf8f808dd775ffd.png"
- },
- {
-  "name": "Beneath Foreign Planets",
-  "url": "https://foreignplanets.blogspot.com/",
-  "file": "member-brick-504fd2f13db19902.gif"
- },
- {
-  "name": "Billhook",
-  "url": "https://billhook.bearblog.dev/",
-  "file": "member-brick-291b6bb01a9f7190.png"
- },
- {
-  "name": "Binary Star Games",
-  "url": "https://binarystar.games/",
-  "file": "member-brick-fb120a50d32407fe.png"
- },
- {
-  "name": "Bommyknocker Press",
-  "url": "https://bommyknocker.bearblog.dev/",
-  "file": "member-207-brick-4c89a772934daff4.gif"
- },
- {
-  "name": "Brendan's Blog",
-  "url": "https://www.brendanalbano.com/",
-  "file": "member-brick-e66ebbb0c28e12f3.gif"
- },
- {
-  "name": "CaelReader's Blog",
-  "url": "https://caelreader.bearblog.dev/blog",
-  "file": "member-brick-b148a17081378d06.png"
- },
- {
-  "name": "cascade fault",
-  "url": "https://cascadefault.bearblog.dev/",
-  "file": "member-brick-0301c5e9a7d7f404.png"
- },
- {
-  "name": "Chaotic Wizard",
-  "url": "https://www.chaoticwizard.com/blog",
-  "file": "member-178-brick-75b59920c36e7900.gif"
- },
- {
-  "name": "cobb.land",
-  "url": "https://cobb.land/",
-  "file": "member-brick-76361448d6137ef8.png"
- },
- {
-  "name": "Copper Shaman",
-  "url": "https://coppershaman.com/",
-  "file": "member-brick-a787181714ab4574.gif"
- },
- {
-  "name": "d4caltrops",
-  "url": "https://blog.d4caltrops.com/",
-  "file": "member-brick-ea7d96d406b43c2d.gif"
- },
- {
-  "name": "Darkpupil",
-  "url": "https://darkpupil.com/",
-  "file": "member-brick-b312745cf00ef899.png"
- },
- {
-  "name": "Dice in the North",
-  "url": "https://diceinthenorth.blogspot.com/",
-  "file": "member-brick-8919ea77978e2701.gif"
- },
- {
-  "name": "Dungeon Merlin",
-  "url": "https://dungeonmerl.in/",
-  "file": "member-brick-9f9daf510fbffc86.png"
- },
- {
-  "name": "Dungeons & Possums",
-  "url": "https://dungeonsandpossums.com/",
-  "file": "member-brick-54e879dcc17076b8.png"
- },
- {
-  "name": "Explorers Design",
-  "url": "https://www.explorersdesign.com/",
-  "file": "member-brick-1b469a9d9613f491.png"
- },
- {
-  "name": "Fail Forward",
-  "url": "https://www.failforward.moe/",
-  "file": "member-brick-df3fdcb019fcf07a.png"
- },
- {
-  "name": "Farmer Gadda's TTRPG Hayloft",
-  "url": "https://farmergadda.neocities.org/",
-  "file": "member-37-brick-b8acc9cff55577c6.png"
- },
- {
-  "name": "Fluorite Guillotine",
-  "url": "https://www.fluoriteguillotine.com/",
-  "file": "member-brick-265191953a209f49.png"
- },
- {
-  "name": "Fort and Key",
-  "url": "https://fortandkey.bearblog.dev/",
-  "file": "member-brick-9926ea9a15d77e16.png"
- },
- {
-  "name": "Frog in a Bog",
-  "url": "https://blog.maximlowe.com/",
-  "file": "member-brick-1c2300c5b24b4d1f.gif"
- },
- {
-  "name": "Frog the Pony",
-  "url": "https://frogthepony.com/",
-  "file": "member-brick-da005bffbda7ec72.png"
- },
- {
-  "name": "Garamondia",
-  "url": "https://garamondia.blogspot.com/",
-  "file": "member-81-brick-dcd40fe69289a808.png"
- },
- {
-  "name": "Goat Song",
-  "url": "https://goatsongrpg.wordpress.com/",
-  "file": "member-brick-8ef7e5d3055a1997.gif"
- },
- {
-  "name": "Gordian Blade",
-  "url": "https://gordianblade.com/",
-  "file": "member-brick-e2de1b37aef9c77a.png"
- },
- {
-  "name": "Gorgon Bones",
-  "url": "https://gorgonbones.bearblog.dev/",
-  "file": "member-151-brick-22f76373c89f78a0.png"
- },
- {
-  "name": "Grendel's Stepdad",
-  "url": "https://grendels-stepdad.bearblog.dev/",
-  "file": "member-brick-5bf9f31634d5b328.gif"
- },
- {
-  "name": "Grove of the Gourd Dwarf",
-  "url": "https://gourd-dwarf.bearblog.dev/",
-  "file": "member-brick-80e95c86e82f8cbd.png"
- },
- {
-  "name": "Hilander RPGs",
-  "url": "https://hilanderrpgs.bearblog.dev/",
-  "file": "member-brick-6a91dafa71ff8d3e.gif"
- },
- {
-  "name": "I CAST LIGHT!",
-  "url": "https://icastlight.blogspot.com/",
-  "file": "member-brick-616766bf738d5560.png"
- },
- {
-  "name": "Idraluna Archives",
-  "url": "https://idraluna-archives.bearblog.dev/",
-  "file": "member-152-brick-2481291be86dcaa0.gif"
- },
- {
-  "name": "INCUNABULI",
-  "url": "https://incunabuli.com/",
-  "file": "member-157-brick-4b9fb59224d0e118.png"
- },
- {
-  "name": "inkblot gibberling",
-  "url": "https://inkblotgibberling.net/",
-  "file": "member-brick-a5872bbdcf1c57d9.png"
- },
- {
-  "name": "Inkstained",
-  "url": "https://blog.takhanes.com/",
-  "file": "member-brick-d8b531016093b8ed.png"
- },
- {
-  "name": "Iron & Ink",
-  "url": "https://ironandink.bearblog.dev/",
-  "file": "member-brick-9f8b8ef2bc65b869.gif"
- },
- {
-  "name": "Jared Sinclair Dot Bear Blog Dot Dev",
-  "url": "https://jaredsinclair.bearblog.dev/",
-  "file": "member-brick-2971f16105fdf616.gif"
- },
- {
-  "name": "Just Kaylee's Blog",
-  "url": "https://deer.stream/blog",
-  "file": "member-brick-e2c911405bd9b633.png"
- },
- {
-  "name": "Ladino's Rogue Thoughts",
-  "url": "https://ladinothoughts.bearblog.dev/",
-  "file": "member-brick-76d9c87037140f9d.gif"
- },
- {
-  "name": "Lair of the Dusk Witch",
-  "url": "https://lairoftheduskwitch.bearblog.dev/",
-  "file": "member-brick-2c5b1e4eba1506d6.png"
- },
- {
-  "name": "Lone Knight",
-  "url": "https://loneknight.dreamwidth.org/",
-  "file": "member-brick-f6c6870b07390927.png"
- },
- {
-  "name": "Lonely Star",
-  "url": "https://lonely-star.bearblog.dev/",
-  "file": "member-brick-689403a0f75b8cf0.png"
- },
- {
-  "name": "Lostwatcher Games",
-  "url": "https://lostwatchergames.com/",
-  "file": "member-brick-30f676b70c831df3.gif"
- },
- {
-  "name": "Mightier Than A Sword",
-  "url": "https://mtas.bearblog.dev/",
-  "file": "member-brick-b6c0faa2ec2a9c58.gif"
- },
- {
-  "name": "mindstorm",
-  "url": "https://www.mindstormpress.com/",
-  "file": "member-brick-15973ed7b6b074b3.png"
- },
- {
-  "name": "Monstermind",
-  "url": "https://www.monstermind.nl/",
-  "file": "member-brick-9be15fb081fe15b8.png"
- },
- {
-  "name": "Mount Merlon",
-  "url": "https://mountmerlon.blog/",
-  "file": "member-brick-22831a4581cba51b.png"
- },
- {
-  "name": "Ms. Quixotic Talks About Games",
-  "url": "https://msquixotic.bearblog.dev/",
-  "file": "member-brick-91a7cc7f792f7636.gif"
- },
- {
-  "name": "Mythscribe",
-  "url": "https://blog.0xdeadbeef.ch/",
-  "file": "member-brick-a0787f4f63dad7c7.png"
- },
- {
-  "name": "Nate Whittington",
-  "url": "https://natewhittington.com/",
-  "file": "member-57-brick-ac3b0c61034cca00.png"
- },
- {
-  "name": "NathanKlas",
-  "url": "https://nathanklas.blogspot.com/",
-  "file": "member-brick-859d7605715aedef.gif"
- },
- {
-  "name": "Natural 7",
-  "url": "https://nat7.bearblog.dev/",
-  "file": "member-103-brick-ea60b24b6223f1ac.gif"
- },
- {
-  "name": "Necromancers Killed Our Master Club",
-  "url": "https://blog.nkom.club/",
-  "file": "member-brick-8d1dd6773e850d8b.gif"
- },
- {
-  "name": "nerdwerds",
-  "url": "https://nerdwerds.bearblog.dev/blog",
-  "file": "member-brick-ea1f8d8e45396ca2.png"
- },
- {
-  "name": "Nick Hendriks",
-  "url": "https://nickdrawthing.bearblog.dev/",
-  "file": "member-116-brick-dfce70d1d7063bb9.png"
- },
- {
-  "name": "Nonweapon Proficiency",
-  "url": "https://nonweaponproficiency.blogspot.com/",
-  "file": "member-brick-7b56f8ee798a51bc.png"
- },
- {
-  "name": "Notes from the fogou",
-  "url": "https://legendarybabypelican.bearblog.dev/",
-  "file": "member-202-brick-b620a138c4d8fd6b.gif"
- },
- {
-  "name": "Nothic's Eye",
-  "url": "https://nothicseye.blogspot.com/",
-  "file": "member-brick-4147d269d70ba8fa.png"
- },
- {
-  "name": "Nothing's RPG Zone",
-  "url": "https://poundsofnothing.evilgoblin.wedding/",
-  "file": "member-brick-a29d21a98bea2353.png"
- },
- {
-  "name": "Numbers Aren't Real",
-  "url": "https://as-they-must.blogspot.com/",
-  "file": "member-brick-003ec6a4718812e3.png"
- },
- {
-  "name": "Octopus Ink Games",
-  "url": "https://octopusink.blot.im/",
-  "file": "member-brick-d16cce9debbe09e0.gif"
- },
- {
-  "name": "Oldskolgmr's Blog",
-  "url": "https://oldskolgmr.bearblog.dev/",
-  "file": "member-181-brick-5a8e73f742c2edd1.gif"
- },
- {
-  "name": "One-D-Six: A Solo TTRPG Blog",
-  "url": "https://corinnekilgore.blogspot.com/",
-  "file": "member-brick-ba15e8e32f526105.png"
- },
- {
-  "name": "On Unnamed Horizons",
-  "url": "https://unnamedhorizons.blogspot.com/",
-  "file": "member-87-brick-96e015841f440d4f.png"
- },
- {
-  "name": "Orkish Odyssey",
-  "url": "https://orkish-odyssey.bearblog.dev/",
-  "file": "member-brick-433d8b6caea801f4.gif"
- },
- {
-  "name": "Papers and Pencils",
-  "url": "https://www.paperspencils.com/",
-  "file": "member-brick-6ca8e687404f2d55.png"
- },
- {
-  "name": "Patchwork Paladin",
-  "url": "https://patchworkpaladin.com/",
-  "file": "member-brick-9fbe3db342b6bb64.png"
- },
- {
-  "name": "Peanut Calculations of Udupi",
-  "url": "https://udupi.mataroa.blog/",
-  "file": "member-brick-cdefed916597437f.gif"
- },
- {
-  "name": "Personable Thoughts",
-  "url": "https://personable.blog/",
-  "file": "member-brick-cf28d949f4107de0.png"
- },
- {
-  "name": "Press the Beast",
-  "url": "https://pressthebeast.bearblog.dev/",
-  "file": "member-156-brick-f9d37bbfa9cb6e17.png"
- },
- {
-  "name": "Prismatic Wasteland",
-  "url": "https://www.prismaticwasteland.com/",
-  "file": "member-14-brick-b2ccd35a82b76401.gif"
- },
- {
-  "name": "probing the depths of infinity.",
-  "url": "https://thedepths.bearblog.dev/",
-  "file": "member-brick-5ddb43d191912475.gif"
- },
- {
-  "name": "Psionic Cyclops",
-  "url": "https://blog.psionic-cyclops.org/",
-  "file": "member-brick-22c9fe2b8ebd68ee.gif"
- },
- {
-  "name": "Random Ape Encounter",
-  "url": "https://ape-encounter.bearblog.dev/",
-  "file": "member-brick-feb1963c6bdf94c8.gif"
- },
- {
-  "name": "Roll to Doubt",
-  "url": "https://rolltodoubt.wordpress.com/",
-  "file": "member-brick-76616435a90827d4.png"
- },
- {
-  "name": "Root Devil",
-  "url": "https://root-devil.com/",
-  "file": "member-brick-21e28a61e11faf7e.gif"
- },
- {
-  "name": "Roseline's Atelier",
-  "url": "https://redforroseline.nekoweb.org/blog",
-  "file": "member-brick-6fa9964cfa1e34cf.gif"
- },
- {
-  "name": "Rum and Mascarpone",
-  "url": "https://blog.artaj.online/",
-  "file": "member-brick-43ac6d138d75d96e.gif"
- },
- {
-  "name": "Save vs. Total Party Kill",
-  "url": "https://save.vs.totalpartykill.ca/",
-  "file": "member-16-brick-4707ac6c38fbb26b.png"
- },
- {
-  "name": "Says Who?",
-  "url": "https://mtb-za.github.io/says-who",
-  "file": "member-brick-d9ee51878adef2f8.gif"
- },
- {
-  "name": "Seedling Games",
-  "url": "https://seedlinggames.com/blog.html",
-  "file": "member-brick-8ab6d07d4d63ca55.png"
- },
- {
-  "name": "Seed of Worlds",
-  "url": "https://seedofworlds.blogspot.com/",
-  "file": "member-46-brick-37fe97a86b626634.png"
- },
- {
-  "name": "Selva Lugana",
-  "url": "https://selvalugana.bearblog.dev/",
-  "file": "member-brick-d19914755c2ff85f.gif"
- },
- {
-  "name": "Sifting from the Stream of Knowledge",
-  "url": "https://scipio202.bearblog.dev/",
-  "file": "member-brick-a879a2f449c1d0de.gif"
- },
- {
-  "name": "Signals in the Margins",
-  "url": "https://marginsignal.ing/",
-  "file": "member-brick-56265b17f33a46ae.gif"
- },
- {
-  "name": "Spiceomancy",
-  "url": "https://spiceomancy.blogspot.com/",
-  "file": "member-brick-86c151ccff7d06cd.gif"
- },
- {
-  "name": "Stack of Goats Studio",
-  "url": "https://stackofgoats.studio/",
-  "file": "member-134-brick-fe3196ba2712b719.png"
- },
- {
-  "name": "Stuffed Crocodile",
-  "url": "https://gmkeros.wordpress.com/",
-  "file": "member-182-brick-4740844df58c15e7.gif"
- },
- {
-  "name": "Sultan's Musings",
-  "url": "https://sultansmusings.bearblog.dev/",
-  "file": "member-brick-be1510563773dced.png"
- },
- {
-  "name": "Table 46",
-  "url": "https://table46.bearblog.dev/",
-  "file": "member-brick-c7c393c8c6c0342f.gif"
- },
- {
-  "name": "Technical Grimoire",
-  "url": "https://www.technicalgrimoire.com/blog",
-  "file": "member-brick-f7b8f4185bea4126.png"
- },
- {
-  "name": "The Black Citadel",
-  "url": "https://the-black-citadel.bearblog.dev/",
-  "file": "member-153-brick-290946253e449144.png"
- },
- {
-  "name": "The Distillery",
-  "url": "https://blog.gobalsky.vodka/",
-  "file": "member-brick-9d66fb20170a4743.gif"
- },
- {
-  "name": "The Dolent Chronicle",
-  "url": "https://thedolentchronicle.com/",
-  "file": "member-brick-2ef2749cc85cb82b.png"
- },
- {
-  "name": "The Lone Bard",
-  "url": "https://thelonebard.com/",
-  "file": "member-brick-107d008b2dcde235.png"
- },
- {
-  "name": "The Novel Game Master",
-  "url": "https://www.thenovelgamemaster.com/",
-  "file": "member-brick-7ae111f87f33e4af.png"
- },
- {
-  "name": "The Old Dog Blog",
-  "url": "https://blog.olddog.games/",
-  "file": "member-28-brick-e90d5b775d1baae0.png"
- },
- {
-  "name": "The Web of Malice",
-  "url": "https://mmalice.bearblog.dev/",
-  "file": "member-58-brick-dcc4347f53b5417d.gif"
- },
- {
-  "name": "Toasted Blogel",
-  "url": "https://toastedblogel.jofrank.com/",
-  "file": "member-brick-8dd35488e8182e3e.gif"
- },
- {
-  "name": "To Be Resolved",
-  "url": "https://tbr.bearblog.dev/",
-  "file": "member-brick-7d9fed33be0ea425.png"
- },
- {
-  "name": "toyo's doghouse",
-  "url": "https://toyosoda.bearblog.dev/",
-  "file": "member-brick-6a985c1dd4a23a53.png"
- },
- {
-  "name": "TRAIPSE",
-  "url": "https://traipse.hexarcana.com/",
-  "file": "member-62-brick-2c37d57ec7425116.gif"
- },
- {
-  "name": "Tree Climber",
-  "url": "https://tree-climber.blogspot.com/",
-  "file": "member-brick-3971d90d82bdf056.gif"
- },
- {
-  "name": "Trick's Tales",
-  "url": "https://tricks-tales.blogspot.com/",
-  "file": "member-66-brick-639580f18d465e56.png"
- },
- {
-  "name": "Two Smoking Boots",
-  "url": "https://twosmokingboots.blogspot.com/",
-  "file": "member-brick-ac7afb0da449c0df.gif"
- },
- {
-  "name": "Uncanny Ramblings",
-  "url": "https://uncannyramblings.blot.im/",
-  "file": "member-161-brick-bf13b67c1b0a7539.png"
- },
- {
-  "name": "Unending Tinkering",
-  "url": "https://zzarchov.bearblog.dev/",
-  "file": "member-brick-5400825f4f777da6.gif"
- },
- {
-  "name": "Unturned Hovel",
-  "url": "https://unturnedhovel.bearblog.dev/",
-  "file": "member-45-brick-73b1ad12950e5814.png"
- },
- {
-  "name": "Valeria Loves",
-  "url": "https://www.valerialoves.com/",
-  "file": "member-brick-65e3f95196828f48.gif"
- },
- {
-  "name": "Wandering Diejack",
-  "url": "https://wanderingdiejack.blogspot.com/",
-  "file": "member-brick-814a576af99043ca.gif"
- },
- {
-  "name": "watching the smoke tree turn red",
-  "url": "https://smoketree.bearblog.dev/",
-  "file": "member-brick-125eef1129b8a0b6.png"
- },
- {
-  "name": "Weird Wonder - Amanda P.'s Blog",
-  "url": "https://www.weirdwonder.net/",
-  "file": "member-brick-ca5cea5e708d383c.png"
- },
- {
-  "name": "Wolfsbane (1 bunch)",
-  "url": "https://wolfsbane.bearblog.dev/",
-  "file": "member-brick-1753683c36274084.png"
- },
- {
-  "name": "Writing my Odd Game",
-  "url": "https://writeodd.bearblog.dev/",
-  "file": "member-179-brick-e9cace6c804218c4.png"
- },
- {
-  "name": "Ye Olde Revivalist",
-  "url": "https://yeoldrevivalist.blogspot.com/",
-  "file": "member-235-brick-9b575c4fe3626f84.gif"
- },
- {
-  "name": "Yore",
-  "url": "https://www.martinralya.com/",
-  "file": "member-brick-8cedd39b179efea3.png"
- },
- {
-  "name": "Your Loyal Advisor",
-  "url": "https://yourloyaladvisor.com/",
-  "file": "member-brick-bfdcb041d1c2570f.gif"
- }
-]
+{
+ "rootring": [
+  {
+   "name": "1-in-6 Traps",
+   "url": "https://1-in-6-traps.bearblog.dev/",
+   "file": "rootring-aa3836701694.gif"
+  },
+  {
+   "name": "3x5 Arcana",
+   "url": "https://3x5arcana.com/blog",
+   "file": "rootring-573ba4c8e28f.png"
+  },
+  {
+   "name": "A Bestiary and Complete World Atlas",
+   "url": "https://amandalee.bearblog.dev/blog",
+   "file": "rootring-c7df412b0403.png"
+  },
+  {
+   "name": "afcbrodie",
+   "url": "https://afcbrodie.mataroa.blog/",
+   "file": "rootring-ed15d63f1ded.gif"
+  },
+  {
+   "name": "Afraid of Encounters",
+   "url": "https://afraidofencounters.bearblog.dev/",
+   "file": "rootring-deaf5d555e87.gif"
+  },
+  {
+   "name": "Against the Cult of the Commodity",
+   "url": "https://againstthecultofthecommodity.bearblog.dev/",
+   "file": "rootring-7edaa33621ab.gif"
+  },
+  {
+   "name": "A Knight at the Opera",
+   "url": "https://knightattheopera.blogspot.com/",
+   "file": "rootring-d25b236ac525.png"
+  },
+  {
+   "name": "A Lagomorph's Auritorium",
+   "url": "https://lagomorphauritorium.bearblog.dev/",
+   "file": "rootring-f8a4c78f890c.gif"
+  },
+  {
+   "name": "AMONG CATS AND BOOKS",
+   "url": "https://elmc.at/",
+   "file": "rootring-37128972bd4d.gif"
+  },
+  {
+   "name": "anb's logs",
+   "url": "https://anblog.bearblog.dev/",
+   "file": "rootring-21486383adf0.png"
+  },
+  {
+   "name": "Artifactotum",
+   "url": "https://artifactotum.bearblog.dev/blog",
+   "file": "rootring-a9809aa2b0b3.png"
+  },
+  {
+   "name": "A shrike for my dreams",
+   "url": "https://dreamshrike.blogspot.com/",
+   "file": "rootring-187deb2361b7.gif"
+  },
+  {
+   "name": "Aster's Miscellany",
+   "url": "https://asterfialla.com/",
+   "file": "rootring-1da9260c3306.png"
+  },
+  {
+   "name": "A Swamp in Space",
+   "url": "https://aswampinspace.blogspot.com/",
+   "file": "rootring-451b71f063a0.png"
+  },
+  {
+   "name": "Atmospheric Underworld",
+   "url": "https://atmosphericunderworld.com/",
+   "file": "rootring-d4e9e95d335c.png"
+  },
+  {
+   "name": "a wandering mind",
+   "url": "https://edmocat.bearblog.dev/blog",
+   "file": "rootring-696d6c087098.png"
+  },
+  {
+   "name": "Bastionland",
+   "url": "https://www.bastionland.com/",
+   "file": "rootring-cfe0d614bb81.png"
+  },
+  {
+   "name": "Being an Asshole to a Goblin",
+   "url": "https://baatag.blogspot.com/",
+   "file": "rootring-b8333d428113.png"
+  },
+  {
+   "name": "Beneath Foreign Planets",
+   "url": "https://foreignplanets.blogspot.com/",
+   "file": "rootring-6a9d0bc66069.gif"
+  },
+  {
+   "name": "Billhook",
+   "url": "https://billhook.bearblog.dev/",
+   "file": "rootring-2816fab4b277.png"
+  },
+  {
+   "name": "Binary Star Games",
+   "url": "https://binarystar.games/",
+   "file": "rootring-26acd2f8e831.png"
+  },
+  {
+   "name": "Bommyknocker Press",
+   "url": "https://bommyknocker.bearblog.dev/",
+   "file": "rootring-d7f88efdf2ae.gif"
+  },
+  {
+   "name": "Brendan's Blog",
+   "url": "https://www.brendanalbano.com/",
+   "file": "rootring-880c9badf956.gif"
+  },
+  {
+   "name": "CaelReader's Blog",
+   "url": "https://caelreader.bearblog.dev/blog",
+   "file": "rootring-20d180bbcedc.png"
+  },
+  {
+   "name": "cascade fault",
+   "url": "https://cascadefault.bearblog.dev/",
+   "file": "rootring-e05cb3ce0637.png"
+  },
+  {
+   "name": "Chaotic Wizard",
+   "url": "https://www.chaoticwizard.com/blog",
+   "file": "rootring-1fa2ee24094e.gif"
+  },
+  {
+   "name": "cobb.land",
+   "url": "https://cobb.land/",
+   "file": "rootring-4af28cc25043.png"
+  },
+  {
+   "name": "Copper Shaman",
+   "url": "https://coppershaman.com/",
+   "file": "rootring-64d1893d19ff.gif"
+  },
+  {
+   "name": "d4caltrops",
+   "url": "https://blog.d4caltrops.com/",
+   "file": "rootring-504ab8b3af38.gif"
+  },
+  {
+   "name": "Darkpupil",
+   "url": "https://darkpupil.com/",
+   "file": "rootring-08bf2b0c92b5.png"
+  },
+  {
+   "name": "Dice in the North",
+   "url": "https://diceinthenorth.blogspot.com/",
+   "file": "rootring-3ce0187c211c.gif"
+  },
+  {
+   "name": "Dungeon Merlin",
+   "url": "https://dungeonmerl.in/",
+   "file": "rootring-360159c78cd6.png"
+  },
+  {
+   "name": "Dungeons & Possums",
+   "url": "https://dungeonsandpossums.com/",
+   "file": "rootring-a1dfcce48fde.png"
+  },
+  {
+   "name": "Explorers Design",
+   "url": "https://www.explorersdesign.com/",
+   "file": "rootring-7d1159814347.png"
+  },
+  {
+   "name": "Fail Forward",
+   "url": "https://www.failforward.moe/",
+   "file": "rootring-56d7413fda6d.png"
+  },
+  {
+   "name": "Farmer Gadda's TTRPG Hayloft",
+   "url": "https://farmergadda.neocities.org/",
+   "file": "rootring-764c31ec31e9.png"
+  },
+  {
+   "name": "Fluorite Guillotine",
+   "url": "https://www.fluoriteguillotine.com/",
+   "file": "rootring-f8a7331ecbf9.png"
+  },
+  {
+   "name": "Fort and Key",
+   "url": "https://fortandkey.bearblog.dev/",
+   "file": "rootring-781fbbb735a3.png"
+  },
+  {
+   "name": "Frog in a Bog",
+   "url": "https://blog.maximlowe.com/",
+   "file": "rootring-436d90e09639.gif"
+  },
+  {
+   "name": "Frog the Pony",
+   "url": "https://frogthepony.com/",
+   "file": "rootring-5de889fa9f2e.png"
+  },
+  {
+   "name": "Garamondia",
+   "url": "https://garamondia.blogspot.com/",
+   "file": "rootring-ce0037d370a0.png"
+  },
+  {
+   "name": "Goat Song",
+   "url": "https://goatsongrpg.wordpress.com/",
+   "file": "rootring-85ed27942481.gif"
+  },
+  {
+   "name": "Gordian Blade",
+   "url": "https://gordianblade.com/",
+   "file": "rootring-8cee18d67a84.png"
+  },
+  {
+   "name": "Gorgon Bones",
+   "url": "https://gorgonbones.bearblog.dev/",
+   "file": "rootring-7e61ef82aa82.png"
+  },
+  {
+   "name": "Grendel's Stepdad",
+   "url": "https://grendels-stepdad.bearblog.dev/",
+   "file": "rootring-12c6dffcee31.gif"
+  },
+  {
+   "name": "Grove of the Gourd Dwarf",
+   "url": "https://gourd-dwarf.bearblog.dev/",
+   "file": "rootring-9676f3ad7294.png"
+  },
+  {
+   "name": "Hilander RPGs",
+   "url": "https://hilanderrpgs.bearblog.dev/",
+   "file": "rootring-e2b1b7ef9e57.gif"
+  },
+  {
+   "name": "I CAST LIGHT!",
+   "url": "https://icastlight.blogspot.com/",
+   "file": "rootring-736b548f3767.png"
+  },
+  {
+   "name": "Idraluna Archives",
+   "url": "https://idraluna-archives.bearblog.dev/",
+   "file": "rootring-ba826407ca30.gif"
+  },
+  {
+   "name": "INCUNABULI",
+   "url": "https://incunabuli.com/",
+   "file": "rootring-c76986557fea.png"
+  },
+  {
+   "name": "inkblot gibberling",
+   "url": "https://inkblotgibberling.net/",
+   "file": "rootring-b471e8324a27.png"
+  },
+  {
+   "name": "Inkstained",
+   "url": "https://blog.takhanes.com/",
+   "file": "rootring-4ac5ae9aee1d.png"
+  },
+  {
+   "name": "Iron & Ink",
+   "url": "https://ironandink.bearblog.dev/",
+   "file": "rootring-3ff2de11e078.gif"
+  },
+  {
+   "name": "Jared Sinclair Dot Bear Blog Dot Dev",
+   "url": "https://jaredsinclair.bearblog.dev/",
+   "file": "rootring-1f7aa4073e1d.gif"
+  },
+  {
+   "name": "Just Kaylee's Blog",
+   "url": "https://deer.stream/blog",
+   "file": "rootring-0815ba01c626.png"
+  },
+  {
+   "name": "Ladino's Rogue Thoughts",
+   "url": "https://ladinothoughts.bearblog.dev/",
+   "file": "rootring-926582a9eb28.gif"
+  },
+  {
+   "name": "Lair of the Dusk Witch",
+   "url": "https://lairoftheduskwitch.bearblog.dev/",
+   "file": "rootring-f872ede1b446.png"
+  },
+  {
+   "name": "Lone Knight",
+   "url": "https://loneknight.dreamwidth.org/",
+   "file": "rootring-372e31c6523b.png"
+  },
+  {
+   "name": "Lonely Star",
+   "url": "https://lonely-star.bearblog.dev/",
+   "file": "rootring-ba86e730071b.png"
+  },
+  {
+   "name": "Lostwatcher Games",
+   "url": "https://lostwatchergames.com/",
+   "file": "rootring-bfc438969e37.gif"
+  },
+  {
+   "name": "Mightier Than A Sword",
+   "url": "https://mtas.bearblog.dev/",
+   "file": "rootring-eaac903439bb.gif"
+  },
+  {
+   "name": "mindstorm",
+   "url": "https://www.mindstormpress.com/",
+   "file": "rootring-deda2b229927.png"
+  },
+  {
+   "name": "Monstermind",
+   "url": "https://www.monstermind.nl/",
+   "file": "rootring-34b6c734ed71.png"
+  },
+  {
+   "name": "Mount Merlon",
+   "url": "https://mountmerlon.blog/",
+   "file": "rootring-526f37248778.png"
+  },
+  {
+   "name": "Ms. Quixotic Talks About Games",
+   "url": "https://msquixotic.bearblog.dev/",
+   "file": "rootring-fb2c1c0e5007.gif"
+  },
+  {
+   "name": "Mythscribe",
+   "url": "https://blog.0xdeadbeef.ch/",
+   "file": "rootring-d2f93d7511e2.png"
+  },
+  {
+   "name": "Nate Whittington",
+   "url": "https://natewhittington.com/",
+   "file": "rootring-2ce55bcd5dbf.png"
+  },
+  {
+   "name": "NathanKlas",
+   "url": "https://nathanklas.blogspot.com/",
+   "file": "rootring-e0a10b17575a.gif"
+  },
+  {
+   "name": "Natural 7",
+   "url": "https://nat7.bearblog.dev/",
+   "file": "rootring-8bcca8d077a0.gif"
+  },
+  {
+   "name": "Necromancers Killed Our Master Club",
+   "url": "https://blog.nkom.club/",
+   "file": "rootring-ae45821bb0c4.gif"
+  },
+  {
+   "name": "nerdwerds",
+   "url": "https://nerdwerds.bearblog.dev/blog",
+   "file": "rootring-0ceffe5acd88.png"
+  },
+  {
+   "name": "Nick Hendriks",
+   "url": "https://nickdrawthing.bearblog.dev/",
+   "file": "rootring-2d95df8d7c7a.png"
+  },
+  {
+   "name": "Nonweapon Proficiency",
+   "url": "https://nonweaponproficiency.blogspot.com/",
+   "file": "rootring-fa6a91807d74.png"
+  },
+  {
+   "name": "Notes from the fogou",
+   "url": "https://legendarybabypelican.bearblog.dev/",
+   "file": "rootring-3cf483abffda.gif"
+  },
+  {
+   "name": "Nothic's Eye",
+   "url": "https://nothicseye.blogspot.com/",
+   "file": "rootring-034c64160c29.png"
+  },
+  {
+   "name": "Nothing's RPG Zone",
+   "url": "https://poundsofnothing.evilgoblin.wedding/",
+   "file": "rootring-23e90eea3d31.png"
+  },
+  {
+   "name": "Numbers Aren't Real",
+   "url": "https://as-they-must.blogspot.com/",
+   "file": "rootring-ed02f2a0fe5d.png"
+  },
+  {
+   "name": "Octopus Ink Games",
+   "url": "https://octopusink.blot.im/",
+   "file": "rootring-f0cc832c35fa.gif"
+  },
+  {
+   "name": "Oldskolgmr's Blog",
+   "url": "https://oldskolgmr.bearblog.dev/",
+   "file": "rootring-5ef5fd412267.gif"
+  },
+  {
+   "name": "One-D-Six: A Solo TTRPG Blog",
+   "url": "https://corinnekilgore.blogspot.com/",
+   "file": "rootring-73af2a858824.png"
+  },
+  {
+   "name": "On Unnamed Horizons",
+   "url": "https://unnamedhorizons.blogspot.com/",
+   "file": "rootring-d3dd1c1f755c.png"
+  },
+  {
+   "name": "Orkish Odyssey",
+   "url": "https://orkish-odyssey.bearblog.dev/",
+   "file": "rootring-d6b2331b102a.gif"
+  },
+  {
+   "name": "Papers and Pencils",
+   "url": "https://www.paperspencils.com/",
+   "file": "rootring-6d153712adfe.png"
+  },
+  {
+   "name": "Patchwork Paladin",
+   "url": "https://patchworkpaladin.com/",
+   "file": "rootring-02615e553282.png"
+  },
+  {
+   "name": "Peanut Calculations of Udupi",
+   "url": "https://udupi.mataroa.blog/",
+   "file": "rootring-ec1d4f585fe5.gif"
+  },
+  {
+   "name": "Personable Thoughts",
+   "url": "https://personable.blog/",
+   "file": "rootring-a7c3c97d8dfb.png"
+  },
+  {
+   "name": "Press the Beast",
+   "url": "https://pressthebeast.bearblog.dev/",
+   "file": "rootring-c15ca79f632d.png"
+  },
+  {
+   "name": "Prismatic Wasteland",
+   "url": "https://www.prismaticwasteland.com/",
+   "file": "rootring-d6603754f8f6.gif"
+  },
+  {
+   "name": "probing the depths of infinity.",
+   "url": "https://thedepths.bearblog.dev/",
+   "file": "rootring-be856b885875.gif"
+  },
+  {
+   "name": "Psionic Cyclops",
+   "url": "https://blog.psionic-cyclops.org/",
+   "file": "rootring-c63c7ca81c41.gif"
+  },
+  {
+   "name": "Random Ape Encounter",
+   "url": "https://ape-encounter.bearblog.dev/",
+   "file": "rootring-674e4e0b5a9b.gif"
+  },
+  {
+   "name": "Roll to Doubt",
+   "url": "https://rolltodoubt.wordpress.com/",
+   "file": "rootring-b47c9f08162f.png"
+  },
+  {
+   "name": "Root Devil",
+   "url": "https://root-devil.com/",
+   "file": "rootring-43506b1da4e1.gif"
+  },
+  {
+   "name": "Roseline's Atelier",
+   "url": "https://redforroseline.nekoweb.org/blog",
+   "file": "rootring-418ef4dbc5c5.gif"
+  },
+  {
+   "name": "Rum and Mascarpone",
+   "url": "https://blog.artaj.online/",
+   "file": "rootring-9c4a794af29d.gif"
+  },
+  {
+   "name": "Save vs. Total Party Kill",
+   "url": "https://save.vs.totalpartykill.ca/",
+   "file": "rootring-58235ec001a0.png"
+  },
+  {
+   "name": "Says Who?",
+   "url": "https://mtb-za.github.io/says-who",
+   "file": "rootring-77b7858126f0.gif"
+  },
+  {
+   "name": "Seedling Games",
+   "url": "https://seedlinggames.com/blog.html",
+   "file": "rootring-7ad6f1af09ea.png"
+  },
+  {
+   "name": "Seed of Worlds",
+   "url": "https://seedofworlds.blogspot.com/",
+   "file": "rootring-2a0024005803.png"
+  },
+  {
+   "name": "Selva Lugana",
+   "url": "https://selvalugana.bearblog.dev/",
+   "file": "rootring-15a43d866ef5.gif"
+  },
+  {
+   "name": "Sifting from the Stream of Knowledge",
+   "url": "https://scipio202.bearblog.dev/",
+   "file": "rootring-accd78ba86fa.gif"
+  },
+  {
+   "name": "Signals in the Margins",
+   "url": "https://marginsignal.ing/",
+   "file": "rootring-9b641cc84302.gif"
+  },
+  {
+   "name": "Spiceomancy",
+   "url": "https://spiceomancy.blogspot.com/",
+   "file": "rootring-9191e7e8096c.gif"
+  },
+  {
+   "name": "Stack of Goats Studio",
+   "url": "https://stackofgoats.studio/",
+   "file": "rootring-ce7ce9339696.png"
+  },
+  {
+   "name": "Stuffed Crocodile",
+   "url": "https://gmkeros.wordpress.com/",
+   "file": "rootring-df694d75755c.gif"
+  },
+  {
+   "name": "Sultan's Musings",
+   "url": "https://sultansmusings.bearblog.dev/",
+   "file": "rootring-7c4aeb7c6c2d.png"
+  },
+  {
+   "name": "Table 46",
+   "url": "https://table46.bearblog.dev/",
+   "file": "rootring-4bc6d8ac39c3.gif"
+  },
+  {
+   "name": "Technical Grimoire",
+   "url": "https://www.technicalgrimoire.com/blog",
+   "file": "rootring-16ae727305be.png"
+  },
+  {
+   "name": "The Black Citadel",
+   "url": "https://the-black-citadel.bearblog.dev/",
+   "file": "rootring-7eaf6a61bba2.png"
+  },
+  {
+   "name": "The Distillery",
+   "url": "https://blog.gobalsky.vodka/",
+   "file": "rootring-191434f86a9e.gif"
+  },
+  {
+   "name": "The Dolent Chronicle",
+   "url": "https://thedolentchronicle.com/",
+   "file": "rootring-b9ef9af51512.png"
+  },
+  {
+   "name": "The Lone Bard",
+   "url": "https://thelonebard.com/",
+   "file": "rootring-afad765d6707.png"
+  },
+  {
+   "name": "The Novel Game Master",
+   "url": "https://www.thenovelgamemaster.com/",
+   "file": "rootring-a6892f94f506.png"
+  },
+  {
+   "name": "The Old Dog Blog",
+   "url": "https://blog.olddog.games/",
+   "file": "rootring-db86cac86610.png"
+  },
+  {
+   "name": "The Web of Malice",
+   "url": "https://mmalice.bearblog.dev/",
+   "file": "rootring-bd9cbf68ca7c.gif"
+  },
+  {
+   "name": "Toasted Blogel",
+   "url": "https://toastedblogel.jofrank.com/",
+   "file": "rootring-354871b2ffd6.gif"
+  },
+  {
+   "name": "To Be Resolved",
+   "url": "https://tbr.bearblog.dev/",
+   "file": "rootring-3ef92d14c417.png"
+  },
+  {
+   "name": "toyo's doghouse",
+   "url": "https://toyosoda.bearblog.dev/",
+   "file": "rootring-1b341ae48b59.png"
+  },
+  {
+   "name": "TRAIPSE",
+   "url": "https://traipse.hexarcana.com/",
+   "file": "rootring-1c3da40dc6e5.gif"
+  },
+  {
+   "name": "Tree Climber",
+   "url": "https://tree-climber.blogspot.com/",
+   "file": "rootring-ae797d8e9e38.gif"
+  },
+  {
+   "name": "Trick's Tales",
+   "url": "https://tricks-tales.blogspot.com/",
+   "file": "rootring-3895681f461b.png"
+  },
+  {
+   "name": "Two Smoking Boots",
+   "url": "https://twosmokingboots.blogspot.com/",
+   "file": "rootring-eb3438a237b4.gif"
+  },
+  {
+   "name": "Uncanny Ramblings",
+   "url": "https://uncannyramblings.blot.im/",
+   "file": "rootring-ac5c238fb630.png"
+  },
+  {
+   "name": "Unending Tinkering",
+   "url": "https://zzarchov.bearblog.dev/",
+   "file": "rootring-6b6717b85e8c.gif"
+  },
+  {
+   "name": "Unturned Hovel",
+   "url": "https://unturnedhovel.bearblog.dev/",
+   "file": "rootring-b43e55d6152a.png"
+  },
+  {
+   "name": "Valeria Loves",
+   "url": "https://www.valerialoves.com/",
+   "file": "rootring-57a146312b76.gif"
+  },
+  {
+   "name": "Wandering Diejack",
+   "url": "https://wanderingdiejack.blogspot.com/",
+   "file": "rootring-a3cc507270c6.gif"
+  },
+  {
+   "name": "watching the smoke tree turn red",
+   "url": "https://smoketree.bearblog.dev/",
+   "file": "rootring-a84ec382c568.png"
+  },
+  {
+   "name": "Weird Wonder - Amanda P.'s Blog",
+   "url": "https://www.weirdwonder.net/",
+   "file": "rootring-f3ec6a4ef3d5.png"
+  },
+  {
+   "name": "Wolfsbane (1 bunch)",
+   "url": "https://wolfsbane.bearblog.dev/",
+   "file": "rootring-b135dab3a87a.png"
+  },
+  {
+   "name": "Writing my Odd Game",
+   "url": "https://writeodd.bearblog.dev/",
+   "file": "rootring-dedcbe28f4f9.png"
+  },
+  {
+   "name": "Ye Olde Revivalist",
+   "url": "https://yeoldrevivalist.blogspot.com/",
+   "file": "rootring-50a096f63ac8.gif"
+  },
+  {
+   "name": "Yore",
+   "url": "https://www.martinralya.com/",
+   "file": "rootring-292fddd11971.png"
+  },
+  {
+   "name": "Your Loyal Advisor",
+   "url": "https://yourloyaladvisor.com/",
+   "file": "rootring-ed66bc18f3e1.gif"
+  }
+ ],
+ "xxiivv": [
+  {
+   "name": "xxiivv",
+   "url": "https://wiki.xxiivv.com/",
+   "file": "xxiivv-ac2e7af0b2f7.gif"
+  },
+  {
+   "name": "avanier",
+   "url": "https://avanier.dev/",
+   "file": "xxiivv-828ebe4e916f.gif"
+  },
+  {
+   "name": "lectronice",
+   "url": "https://now.lectronice.com/",
+   "file": "xxiivv-d1eb78c5f304.gif"
+  },
+  {
+   "name": "cblgh",
+   "url": "https://cblgh.org/",
+   "file": "xxiivv-42ed660440da.gif"
+  },
+  {
+   "name": "ellugar",
+   "url": "https://ellugar.co/",
+   "file": "xxiivv-981e7edbed92.gif"
+  },
+  {
+   "name": "palomakop.tv",
+   "url": "https://palomakop.tv/",
+   "file": "xxiivv-97a0785e139f.gif"
+  },
+  {
+   "name": "kokorobot.ca",
+   "url": "http://kokorobot.ca/",
+   "file": "xxiivv-68d1a379369b.gif"
+  },
+  {
+   "name": "wake.st",
+   "url": "https://wake.st/",
+   "file": "xxiivv-f86f854e84ce.gif"
+  },
+  {
+   "name": "nonmateria",
+   "url": "http://nonmateria.com/",
+   "file": "xxiivv-66fc6d1d5f64.gif"
+  },
+  {
+   "name": "drisc",
+   "url": "https://drisc.io/",
+   "file": "xxiivv-3dda74777ebf.gif"
+  },
+  {
+   "name": "ritual dust",
+   "url": "https://ritualdust.com/",
+   "file": "xxiivv-4c5ad9db0779.gif"
+  },
+  {
+   "name": "rosano.ca",
+   "url": "https://rosano.ca/",
+   "file": "xxiivv-a85257dc69ce.gif"
+  },
+  {
+   "name": "eli.li",
+   "url": "https://eli.li/",
+   "file": "xxiivv-7fa5ab21309f.png"
+  },
+  {
+   "name": "OpGuides",
+   "url": "https://opguides.info/",
+   "file": "xxiivv-c8213a94ecc8.gif"
+  },
+  {
+   "name": "Fundor333",
+   "url": "https://fundor333.com/",
+   "file": "xxiivv-d6d73640268f.gif"
+  },
+  {
+   "name": "sixey.es",
+   "url": "https://sixey.es/",
+   "file": "xxiivv-9a2234439815.gif"
+  },
+  {
+   "name": "James Chip",
+   "url": "https://jameschip.io/",
+   "file": "xxiivv-de33f23e3508.gif"
+  },
+  {
+   "name": "Esi",
+   "url": "https://esi.is/",
+   "file": "xxiivv-9cbfb65c1574.gif"
+  },
+  {
+   "name": "rezmason",
+   "url": "https://rezmason.net/",
+   "file": "xxiivv-14755bbcbd65.gif"
+  },
+  {
+   "name": "dreamspace",
+   "url": "https://sunshinegardens.org/~xj9/",
+   "file": "xxiivv-ed43ce9e83a2.gif"
+  },
+  {
+   "name": "zvava",
+   "url": "https://zvava.org/",
+   "file": "xxiivv-c51a2793964e.png"
+  },
+  {
+   "name": "deianeira.co",
+   "url": "https://deianeira.co/",
+   "file": "xxiivv-73ce4a2b662d.gif"
+  },
+  {
+   "name": "metasyn",
+   "url": "https://metasyn.pw/",
+   "file": "xxiivv-8429452f9be3.gif"
+  },
+  {
+   "name": "wolfm",
+   "url": "https://wol.fm/",
+   "file": "xxiivv-eafa1d57b571.gif"
+  },
+  {
+   "name": "he can jog",
+   "url": "https://hecanjog.com/",
+   "file": "xxiivv-603569023e53.gif"
+  },
+  {
+   "name": "corvid cafe",
+   "url": "https://corvid.cafe/",
+   "file": "xxiivv-f5e88b8f9559.gif"
+  },
+  {
+   "name": "Ten Digits",
+   "url": "https://tendigits.space/",
+   "file": "xxiivv-d3992c5d24f7.gif"
+  },
+  {
+   "name": "caffeine",
+   "url": "https://caffeine.wiki/",
+   "file": "xxiivv-ad2b036f1ad5.png"
+  },
+  {
+   "name": "badd10de",
+   "url": "https://badd10de.dev/",
+   "file": "xxiivv-c62b3de88dd9.gif"
+  },
+  {
+   "name": "wyrm.online",
+   "url": "https://wyrm.online/",
+   "file": "xxiivv-1f180763a0d8.gif"
+  },
+  {
+   "name": "pixouls",
+   "url": "https://pixouls.xyz/",
+   "file": "xxiivv-bd18a6997bdd.png"
+  },
+  {
+   "name": "compudanzas",
+   "url": "https://compudanzas.net/",
+   "file": "xxiivv-cba9787c797c.gif"
+  },
+  {
+   "name": "yhancik",
+   "url": "https://yhnck.xyz/",
+   "file": "xxiivv-200faac7e6f9.gif"
+  },
+  {
+   "name": "noelle.dev",
+   "url": "https://noelle.dev/",
+   "file": "xxiivv-d8114c11628c.gif"
+  },
+  {
+   "name": "paritybit.ca",
+   "url": "https://www.paritybit.ca/",
+   "file": "xxiivv-ef0a52b1a542.png"
+  },
+  {
+   "name": "vlad.website",
+   "url": "https://vlad.website/",
+   "file": "xxiivv-8cdcdf60e9c3.gif"
+  },
+  {
+   "name": "DetonDev",
+   "url": "https://detondev.com/",
+   "file": "xxiivv-90cfc6ef6fb6.gif"
+  },
+  {
+   "name": "Helvetica Blanc",
+   "url": "https://helveticablanc.com/",
+   "file": "xxiivv-f945be8688f4.gif"
+  },
+  {
+   "name": "nuel",
+   "url": "https://nuel.pw/",
+   "file": "xxiivv-6500cda6630e.gif"
+  },
+  {
+   "name": "aphrodite.dev",
+   "url": "https://www.aphrodite.dev/",
+   "file": "xxiivv-154e70197b09.gif"
+  },
+  {
+   "name": "kxvin",
+   "url": "https://kxvin.com/",
+   "file": "xxiivv-ecacd41a13f9.gif"
+  },
+  {
+   "name": "tosatur",
+   "url": "https://tosatur.com/",
+   "file": "xxiivv-98692f5bea01.png"
+  },
+  {
+   "name": "benji",
+   "url": "https://benji.dog/",
+   "file": "xxiivv-daf3f6224cda.gif"
+  },
+  {
+   "name": "manifoldslug",
+   "url": "http://wreckage.link/",
+   "file": "xxiivv-80be6ee59832.png"
+  },
+  {
+   "name": "h3rald",
+   "url": "https://h3rald.com/",
+   "file": "xxiivv-35f56b289762.png"
+  },
+  {
+   "name": "hideout",
+   "url": "https://hideout.ink/",
+   "file": "xxiivv-367222766018.gif"
+  },
+  {
+   "name": "Luka Prinčič",
+   "url": "https://prin.lu/",
+   "file": "xxiivv-a36caa81292a.png"
+  },
+  {
+   "name": "beespace",
+   "url": "https://lunabee.space/extraspace/port.html",
+   "file": "xxiivv-ee35b3d09d1c.gif"
+  },
+  {
+   "name": "slewis.wiki",
+   "url": "https://slewis.wiki/",
+   "file": "xxiivv-78bc1799ed55.png"
+  },
+  {
+   "name": "ribo.zone",
+   "url": "https://ribo.zone/neighborhood",
+   "file": "xxiivv-404ccdda5aac.gif"
+  },
+  {
+   "name": "visualculture",
+   "url": "https://visualculture.vc/",
+   "file": "xxiivv-f578cf977feb.png"
+  },
+  {
+   "name": "leetusman",
+   "url": "https://leetusman.com/",
+   "file": "xxiivv-792295c63972.gif"
+  },
+  {
+   "name": "arne.xyz",
+   "url": "https://arne.xyz/",
+   "file": "xxiivv-146aa2c99a69.gif"
+  },
+  {
+   "name": "triapul.cz",
+   "url": "https://triapul.cz/",
+   "file": "xxiivv-0c96ee185d6a.png"
+  },
+  {
+   "name": "sebastian.graphics",
+   "url": "https://sebastian.graphics/",
+   "file": "xxiivv-ac1a91d39bff.gif"
+  },
+  {
+   "name": "adamledoux",
+   "url": "https://adamledoux.net/",
+   "file": "xxiivv-e82b94cd1f64.png"
+  },
+  {
+   "name": "danielbarleben",
+   "url": "https://danielbarleben.com/",
+   "file": "xxiivv-f53d7c8b2abd.gif"
+  },
+  {
+   "name": "klaxzy[dot]net",
+   "url": "https://klaxzy.net/",
+   "file": "xxiivv-494b351a4e54.gif"
+  },
+  {
+   "name": "romi grtsk",
+   "url": "https://grtsk.com/",
+   "file": "xxiivv-877072ced61c.gif"
+  },
+  {
+   "name": "falai.se",
+   "url": "https://falai.se/",
+   "file": "xxiivv-d077cd1285d3.png"
+  },
+  {
+   "name": "aleteoryx.me",
+   "url": "https://aleteoryx.me/",
+   "file": "xxiivv-c2af8f20095e.gif"
+  },
+  {
+   "name": "drkhsh",
+   "url": "https://drkhsh.at/",
+   "file": "xxiivv-9e0348e62f80.gif"
+  },
+  {
+   "name": "ivndbt",
+   "url": "https://ivndbt.com/",
+   "file": "xxiivv-ae9f76cb5168.gif"
+  },
+  {
+   "name": "eevie.dev",
+   "url": "https://eevie.dev/",
+   "file": "xxiivv-0daffb88874d.png"
+  },
+  {
+   "name": "Andie Keller",
+   "url": "https://bugwhisperer.dev/",
+   "file": "xxiivv-5b55ce1057b6.gif"
+  },
+  {
+   "name": "stage7",
+   "url": "https://stage7.net/",
+   "file": "xxiivv-8bc5df34bcbd.png"
+  },
+  {
+   "name": "thedaemon's space",
+   "url": "https://thedaemons.space/",
+   "file": "xxiivv-18e442c46403.png"
+  },
+  {
+   "name": "tanner█",
+   "url": "https://tanner.vc/",
+   "file": "xxiivv-fcc6eb5a2d4f.gif"
+  },
+  {
+   "name": "lichendust",
+   "url": "https://lichendust.com/",
+   "file": "xxiivv-839a33ae50c0.png"
+  },
+  {
+   "name": "angelwood",
+   "url": "https://angelwood.xyz/",
+   "file": "xxiivv-2303a4adbae6.png"
+  },
+  {
+   "name": "zhcet",
+   "url": "https://zhcet.net/",
+   "file": "xxiivv-e522ed52f130.gif"
+  },
+  {
+   "name": "Chris' Place",
+   "url": "https://chris-besch.com/",
+   "file": "xxiivv-a4f8568cd0b9.png"
+  },
+  {
+   "name": "juliannes.website",
+   "url": "https://juliannes.website/",
+   "file": "xxiivv-7900dc4219fa.png"
+  },
+  {
+   "name": "Brennan.Day",
+   "url": "https://brennan.day/",
+   "file": "xxiivv-99323cf67090.gif"
+  },
+  {
+   "name": "L1Zb3th",
+   "url": "https://l1zb3th.online/",
+   "file": "xxiivv-c3319d838911.gif"
+  },
+  {
+   "name": "HisVirusness",
+   "url": "https://hisvirusness.com/",
+   "file": "xxiivv-3a4cb979e07f.png"
+  },
+  {
+   "name": "tx0.sh",
+   "url": "https://tx0.sh/",
+   "file": "xxiivv-838ceb7e1527.gif"
+  },
+  {
+   "name": "sporeball",
+   "url": "https://sporeball.dev/",
+   "file": "xxiivv-ac8f390e30b8.png"
+  },
+  {
+   "name": "moji",
+   "url": "https://www.moji.ch/",
+   "file": "xxiivv-18385dbed22b.png"
+  },
+  {
+   "name": "Nicholas Boni",
+   "url": "https://nicholasboni.com/",
+   "file": "xxiivv-b297608c0fa2.png"
+  },
+  {
+   "name": "durian",
+   "url": "https://durian.acab.fans/",
+   "file": "xxiivv-e3b12e5a0bf4.png"
+  },
+  {
+   "name": "marvin",
+   "url": "https://marvinborner.de/",
+   "file": "xxiivv-21258a8b545e.png"
+  },
+  {
+   "name": "quasivoid",
+   "url": "https://quasivoid.net/",
+   "file": "xxiivv-987a146e4fdc.gif"
+  },
+  {
+   "name": "xo",
+   "url": "https://xo.codes/",
+   "file": "xxiivv-3663dd08adec.gif"
+  },
+  {
+   "name": "Aaron Massicotte",
+   "url": "https://aaronmassicotte.com/",
+   "file": "xxiivv-78348933f2d1.png"
+  },
+  {
+   "name": "ohnoitsnoah",
+   "url": "https://ohnoitsnoah.com/",
+   "file": "xxiivv-b7798038b661.png"
+  },
+  {
+   "name": "acdw",
+   "url": "https://www.acdw.net/",
+   "file": "xxiivv-590cbcc12fa9.gif"
+  },
+  {
+   "name": "pita",
+   "url": "https://pita.im/",
+   "file": "xxiivv-b36fbda7ad9e.png"
+  },
+  {
+   "name": "dogthoughts",
+   "url": "https://dogthoughts.link/",
+   "file": "xxiivv-fe8afe64b9ba.gif"
+  },
+  {
+   "name": "Jacramé",
+   "url": "https://jacra.me/",
+   "file": "xxiivv-889828a5e2ee.png"
+  },
+  {
+   "name": "muratgunes",
+   "url": "https://gunesmurat.com/",
+   "file": "xxiivv-b44a9bed49ea.png"
+  },
+  {
+   "name": "Harmless Monster",
+   "url": "https://harmless.monster/",
+   "file": "xxiivv-515299342aad.png"
+  },
+  {
+   "name": "Brit Butler",
+   "url": "https://kingcons.io/",
+   "file": "xxiivv-fb1c0be8a905.gif"
+  },
+  {
+   "name": "Forrest O.",
+   "url": "https://www.forresto.com/",
+   "file": "xxiivv-bb199671968d.gif"
+  },
+  {
+   "name": "aavviioo",
+   "url": "https://aavviioo.com/",
+   "file": "xxiivv-93cee4e5fba5.png"
+  },
+  {
+   "name": "highghlow",
+   "url": "https://highghlow.ru/",
+   "file": "xxiivv-85368569f078.png"
+  },
+  {
+   "name": "Sierra",
+   "url": "https://casuallyblue.dev/",
+   "file": "xxiivv-1e06f4b0f153.gif"
+  }
+ ],
+ "wired": [
+  {
+   "name": "Cyberpunk Corner",
+   "url": "https://psionicblades.neocities.org/",
+   "file": "wired-29bb4dc12187.gif"
+  },
+  {
+   "name": "tigo",
+   "url": "https://psychicnewborn.neocities.org/",
+   "file": "wired-f09fb50023fa.gif"
+  },
+  {
+   "name": "LOGIN DON'T LOGOUT",
+   "url": "https://locknchase.neocities.org/",
+   "file": "wired-d5ba5eefd472.gif"
+  },
+  {
+   "name": "yukki.dev",
+   "url": "https://yukki.dev/",
+   "file": "wired-a4c925fb7427.gif"
+  },
+  {
+   "name": "Mosh's hole in the web",
+   "url": "https://holeintheweb.neocities.org/",
+   "file": "wired-be9588a4c364.gif"
+  },
+  {
+   "name": "donna",
+   "url": "https://donnasaturno.neocities.org/",
+   "file": "wired-568607bef0e2.gif"
+  },
+  {
+   "name": "themikupretender",
+   "url": "https://themikupretenderv2.neocities.org/",
+   "file": "wired-89d2d08a072f.png"
+  },
+  {
+   "name": "ciosyam",
+   "url": "https://ciosyam.xyz/",
+   "file": "wired-9263eee76880.gif"
+  },
+  {
+   "name": "ophanim",
+   "url": "https://ophanim.neocities.org/",
+   "file": "wired-3dbccc28b4b7.gif"
+  },
+  {
+   "name": "kallistero",
+   "url": "https://kallistero.neocities.org/landing-page",
+   "file": "wired-b77e7e20a806.png"
+  },
+  {
+   "name": "bluefield",
+   "url": "https://bluefieldcreator.github.io/",
+   "file": "wired-adcc0edf5dc6.png"
+  },
+  {
+   "name": "tase",
+   "url": "https://tase.neocities.org/",
+   "file": "wired-eeb73db7853a.png"
+  },
+  {
+   "name": "hello_room",
+   "url": "https://hello-room.neocities.org/",
+   "file": "wired-38f0f808fb3a.gif"
+  },
+  {
+   "name": "tsxyz",
+   "url": "https://tsxyz.neocities.org/",
+   "file": "wired-03d4523d1976.png"
+  },
+  {
+   "name": "luagunsx",
+   "url": "https://personal.luagunsx.xyz/",
+   "file": "wired-134ddc67c5b3.png"
+  },
+  {
+   "name": "milky",
+   "url": "https://milkyway.moe/",
+   "file": "wired-387c82b72672.gif"
+  },
+  {
+   "name": "koilwood",
+   "url": "https://koilwood.neocities.org/",
+   "file": "wired-ef6a6ab7efd7.png"
+  },
+  {
+   "name": "schizopunk_media",
+   "url": "https://schizopunk-media.neocities.org/",
+   "file": "wired-706cafe12a20.png"
+  },
+  {
+   "name": "sitebonds",
+   "url": "https://pianobonds.neocities.org/landing",
+   "file": "wired-562f8fa68374.gif"
+  },
+  {
+   "name": "cyberdepth",
+   "url": "https://cyberdepth.neocities.org/",
+   "file": "wired-2488e7218507.gif"
+  },
+  {
+   "name": "lainwired",
+   "url": "https://lainwired.net/",
+   "file": "wired-c33bb92c51c6.gif"
+  },
+  {
+   "name": "charlie001",
+   "url": "https://charlie001.neocities.org/",
+   "file": "wired-77c8fe595c2d.png"
+  },
+  {
+   "name": "rakator",
+   "url": "https://ratakor.neocities.org/",
+   "file": "wired-b79ea1f23e8e.gif"
+  },
+  {
+   "name": "contemate",
+   "url": "https://contemate.neocities.org/",
+   "file": "wired-4671744a940e.gif"
+  },
+  {
+   "name": "ellies",
+   "url": "https://blopswebsite.neocities.org/",
+   "file": "wired-9429d2b39c2a.gif"
+  },
+  {
+   "name": "radio",
+   "url": "https://softmachine.dev/",
+   "file": "wired-757aaaccb00b.gif"
+  },
+  {
+   "name": "swagistan",
+   "url": "https://swagistan.neocities.org/",
+   "file": "wired-a9756a56bd30.gif"
+  },
+  {
+   "name": "Jokki",
+   "url": "https://jokki.neocities.org/",
+   "file": "wired-85e68898a31b.png"
+  },
+  {
+   "name": "vingo",
+   "url": "https://vingo.neocities.org/",
+   "file": "wired-f74a5a1d25b4.png"
+  },
+  {
+   "name": "mihaigolanul",
+   "url": "https://mihaigolanul.neocities.org/",
+   "file": "wired-bda18477d22b.png"
+  },
+  {
+   "name": "myo_rtv website",
+   "url": "https://myortv.org/",
+   "file": "wired-e20e2b45cfe3.gif"
+  },
+  {
+   "name": "https://ghostk.id button",
+   "url": "https://ghostk.id/?ref=button",
+   "file": "wired-2cc244f073d6.gif"
+  },
+  {
+   "name": "Serenedesolatefairtytales",
+   "url": "https://serenedesolatefairytales.net/",
+   "file": "wired-ff23c1be2749.png"
+  },
+  {
+   "name": "venusterritory",
+   "url": "https://venus-territory.neocities.org/",
+   "file": "wired-56dc79ae15b4.png"
+  },
+  {
+   "name": "the website of ATAERIA",
+   "url": "https://ataeria.neocities.org/",
+   "file": "wired-6766d9fbd35f.gif"
+  },
+  {
+   "name": "16811",
+   "url": "https://16811.neocities.org/",
+   "file": "wired-111182f1d443.png"
+  },
+  {
+   "name": "N-Channel MOSFET (electronics and programming blog)",
+   "url": "https://chan.nmos.top/",
+   "file": "wired-0b94b235a117.gif"
+  },
+  {
+   "name": "pxhc",
+   "url": "https://pxhc.neocities.org/",
+   "file": "wired-a229cbe08288.gif"
+  },
+  {
+   "name": "Infinity Weaver・イヰ",
+   "url": "https://infinityweavers.link/",
+   "file": "wired-5e99e1f4b34c.png"
+  },
+  {
+   "name": "Yuentp",
+   "url": "https://yuentp.neocities.org/",
+   "file": "wired-261c0b0a3d91.gif"
+  },
+  {
+   "name": "Leda Heavy Industry",
+   "url": "https://www.ledaheavyindustry.com/",
+   "file": "wired-7c5736105758.gif"
+  },
+  {
+   "name": "Cultist",
+   "url": "https://cult.ist/",
+   "file": "wired-a04fcf521134.gif"
+  },
+  {
+   "name": "4hz",
+   "url": "https://4hz.io/",
+   "file": "wired-7f415edce0b0.gif"
+  },
+  {
+   "name": "Tilde OS",
+   "url": "https://tilde-os.neocities.org/",
+   "file": "wired-60f5054ec839.gif"
+  },
+  {
+   "name": "Claran Guyen",
+   "url": "https://claranguyen.me/",
+   "file": "wired-399569d2cef0.gif"
+  },
+  {
+   "name": "s0vie",
+   "url": "https://www.s0vie.online/",
+   "file": "wired-c1e772cf8e5a.gif"
+  },
+  {
+   "name": "cormechanica",
+   "url": "https://cor-mechanica.neocities.org/",
+   "file": "wired-35cb436532b7.gif"
+  },
+  {
+   "name": "tapehiss",
+   "url": "https://tapehiss.neocities.org/",
+   "file": "wired-a4d9f7e5e980.png"
+  },
+  {
+   "name": "Atrium City",
+   "url": "https://atrium.city/",
+   "file": "wired-7a86aa3f5957.gif"
+  },
+  {
+   "name": "Akai Nishin",
+   "url": "https://akainishin027.neocities.org/",
+   "file": "wired-b4482c7a53bd.gif"
+  },
+  {
+   "name": "Home of the rat",
+   "url": "https://horizontallyspinningrats.neocities.org/",
+   "file": "wired-33242dfb29c5.png"
+  },
+  {
+   "name": "0b3b1",
+   "url": "https://site-0x3b1.neocities.org/",
+   "file": "wired-db077ada4a8f.gif"
+  },
+  {
+   "name": "Nikilite",
+   "url": "https://nikilite.xyz/",
+   "file": "wired-c68034de0e11.gif"
+  },
+  {
+   "name": "Sleeplesstv",
+   "url": "https://sleeplessonline.neocities.org/",
+   "file": "wired-766da2d61406.gif"
+  },
+  {
+   "name": "mm4rk3t",
+   "url": "https://mm4rk3t.dev/",
+   "file": "wired-34530372a7ca.gif"
+  },
+  {
+   "name": "tendyteaparty",
+   "url": "https://tendyteaparty.com/",
+   "file": "wired-132a92a45f98.gif"
+  },
+  {
+   "name": "pummelator",
+   "url": "https://pummelator.com/",
+   "file": "wired-fb93782e7f41.gif"
+  }
+ ]
+}

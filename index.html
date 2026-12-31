@@ -514,6 +514,7 @@ body.glitching::after {
   .button-lane:hover .button-track { animation-play-state: paused; }
 }
 .button-track a { display: block; margin-right: 1em; padding: 0; background: transparent; }
+.button-track a[hidden] { display: none; }
 .button-track img { display: block; image-rendering: pixelated; }
 /* reached by keyboard: park them all in view, a moving one can't be followed */
 .button-track:has(a:focus-visible) {
@@ -845,12 +846,16 @@ body.glitching::after {
           </a>
         </div>
 
-        <!-- web buttons: other people's sites, 88x31, kept in images/buttons/ -->
+        <!-- web buttons: other people's sites, 88x31, kept in images/buttons/.
+             the empty ones are filled from webrings, see the script below -->
         <div class="buttons">
           <div class="button-lane">
             <div class="button-track">
-              <a href="https://drosteffect.net/" target="_blank" rel="noopener" data-blurb="DANSC's personal site. There's a lot of drawings, some photos, and a blog in Spanish."><img src="images/buttons/drosteffect.gif" width="88" height="31" alt="drosteffect.net"></a>
+              <a href="https://drosteffect.net/" target="_blank" rel="noopener" data-blurb="DANSC draws, paints, writes, and made this whole place from scratch. Go look around."><img src="images/buttons/drosteffect.gif" width="88" height="31" alt="drosteffect.net"></a>
+              <a class="brick" data-ring="rootring" target="_blank" rel="noopener" hidden><img width="88" height="31" alt=""></a>
               <a href="https://tilde.town/" target="_blank" rel="noopener" data-blurb="A Linux server that a bunch of people share. They make art and hang out on there."><img src="images/buttons/tildetown.gif" width="88" height="31" alt="tilde.town"></a>
+              <a class="brick" data-ring="xxiivv" target="_blank" rel="noopener" hidden><img width="88" height="31" alt=""></a>
+              <a class="brick" data-ring="wired" target="_blank" rel="noopener" hidden><img width="88" height="31" alt=""></a>
               <!-- my own, for others to take: the second tap copies its code -->
               <a href="images/buttons/zntznt.gif" target="_blank" data-take data-blurb="This one is mine. Tap again to take it to your site."><img src="images/buttons/zntznt.gif" width="88" height="30" alt="Z N T"></a>
             </div>
@@ -920,42 +925,42 @@ body.glitching::after {
             }
             track.querySelectorAll('a').forEach(wire);
 
-            // one place in every set is for a random blog from rootring's button wall
-            // (copied by tools/bricks.mjs), just ahead of my own
-            var deck = [], next = 0;
+            // the brick slots each show a random button from one webring's wall, copied
+            // by tools/bricks.mjs. every lap brings a new one
+            var decks = {}, says = {
+              rootring: '. Random tabletop RPG blog from rootr.ing.',
+              xxiivv: '. Random site from the XXIIVV webring.',
+              wired: '. Random site from the Wired Collective.'
+            };
             function deal(link) {
-              if (!link || !deck.length) return;
-              var brick = deck[next++ % deck.length], img = link.firstChild;
+              var deck = decks[link.dataset.ring], brick = deck.shift(), img = link.firstChild;
+              deck.push(brick);
               link.href = brick.url;
-              link.dataset.blurb = brick.name + '. A tabletop RPG blog, picked at random from rootr.ing.';
+              link.dataset.blurb = brick.name + says[link.dataset.ring];
               link.setAttribute('aria-description', link.dataset.blurb);
               img.alt = brick.name;
               img.src = 'images/bricks/' + brick.file;
+              link.hidden = false;
             }
-            fetch('images/bricks/bricks.json').then(function (r) { return r.json(); }).then(function (bricks) {
-              for (var i = bricks.length; i > 1;) {   // shuffle: none comes back until all have been
-                var j = Math.floor(Math.random() * i--), b = bricks[i];
-                bricks[i] = bricks[j]; bricks[j] = b;
-              }
-              deck = bricks;
-              var link = document.createElement('a');
-              link.className = 'brick';
-              link.target = '_blank';
-              link.rel = 'noopener';
-              link.append(new Image(88, 31));
-              deal(link);
-              wire(link);
-              track.insertBefore(link, track.querySelector('a[data-take]'));
+            fetch('images/bricks/bricks.json').then(function (r) { return r.json(); }).then(function (all) {
+              Object.keys(all).forEach(function (ring) {
+                var deck = decks[ring] = all[ring];
+                for (var i = deck.length; i > 1;) {   // shuffle: none comes back until all have been
+                  var j = Math.floor(Math.random() * i--), b = deck[i];
+                  deck[i] = deck[j]; deck[j] = b;
+                }
+              });
+              track.querySelectorAll('.brick').forEach(deal);
             }).catch(function () {}).then(function () {
               // repeat the set until it covers the widest this screen can get, plus
               // one to roll into. the repeats are for the eye only, not for keyboards
-              var links = Array.from(track.children), set = track.offsetWidth;
+              var links = Array.from(track.querySelectorAll('a:not([hidden])')), set = track.offsetWidth;
               var sets = Math.ceil(Math.max(screen.width, innerWidth) / set) + 1;
               for (var i = 1; i < sets; i++) links.forEach(function (link) {
                 var copy = link.cloneNode(true);
                 copy.setAttribute('aria-hidden', 'true');
                 copy.tabIndex = -1;
-                if (copy.className === 'brick') deal(copy);
+                if (copy.dataset.ring) deal(copy);
                 wire(copy);
                 track.append(copy);
               });
@@ -966,9 +971,9 @@ body.glitching::after {
               // sight, and gets a new blog there; the rest stay where the eye has them
               track.addEventListener('animationiteration', function (e) {
                 if (e.target !== track) return;   // the links' hover shimmer sends these too
-                var gone = Array.from(track.children).slice(0, links.length);
+                var gone = Array.from(track.querySelectorAll('a:not([hidden])')).slice(0, links.length);
                 track.append.apply(track, gone);
-                deal(gone.find(function (link) { return link.className === 'brick'; }));
+                gone.forEach(function (link) { if (link.dataset.ring) deal(link); });
               });
             });
 
