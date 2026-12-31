@@ -975,21 +975,30 @@ vec3 stuff(int fin, int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float d
       for (float i = 0.; i < 5.; i++, j++) { vec2 w = vec2(g.x / Q - mod(j, 2.), g.y / Q - j * .5); w.x -= 2. * floor(w.x * .5 + .5); float r = length(w); near = min(near, abs(r - 1.) * Q);
         if (r < 1.) { float t = r * 5., z = fract(t); ang = floor(t) * .5236 + .3; near = min(near, min(z, 1. - z) * Q * .2); break; } }
     } else {                                             // one wheel, the size of the card
-      vec2 w = g - (vec2(h1(vec2(floor(sd * 97.), 5.)), h1(vec2(floor(sd * 97.), 9.))) - .5) * half_ * vec2(1.1, .5) - vec2(0., .12); float r = length(w), t = fract(4. * atan(w.y, w.x) / 6.2832 + .95 * log(r + .05)) * 4., z = fract(t);
+      vec2 w = shown_[sheet] > .5 ? g - sits_[sheet].xy - vec2(16., -16.) * sits_[sheet].z : g - (vec2(h1(vec2(floor(sd * 97.), 5.)), h1(vec2(floor(sd * 97.), 9.))) - .5) * half_ * vec2(1.1, .5) - vec2(0., .12); float r = length(w), t = fract(4. * atan(w.y, w.x) / 6.2832 + .95 * log(r + .05)) * 4., z = fract(t);
       ang = floor(t) * .7854 + .2; near = min(z, 1. - z) * .218 * r;
     }
     float flat_ = smoothstep(.016 + px, .016, h) * (1. - k), seam = mix(.45, 1., smoothstep(0., 1.3 * px + .001, near)) * (1. - flat_);      // it's left plain for a hair around the letters
+    float on_ = 0.; vec3 ink_ = vec3(0.);
+    if (shown_[sheet] > .5) {                            // printed first and pressed after, so the lines go through the ink. each patch of colour's cut its own way
+      on_ = there_(sheet, g) * (1. - k) * (1. - flat_); vec4 d_ = dye_(sheet, g); ink_ = ink_at(sheet, g, px).rgb; if (d_.a > .5 && on_ > .0) { ang = 3.1416 * fract(floor((1. - d_.a) * 36.43 + .5) * .382 + .13); seam = 1.; }
+    }
     if (k > .5) { ang = .7854; seam = 1.; freq = 190.; }
     to = vec2(cos(ang), sin(ang)); float run = dot(g, to);
     float wide = freq * 2. * zoom / res.y, sharp = smoothstep(.45, .22, wide), wave = 6.2832 * run * freq; vec2 n = to * cos(wave) * .46, along = vec2(-to.y, to.x), hb = normalize(v + b).xy;
     float la = 1.45 * exp(-pow(dot(ha.xy - n, to), 2.) * 15. - pow(dot(ha.xy, along), 2.) * 30.), lb = exp(-dot(hb - n, hb - n) * 34.);                                    // each line shines from one side of itself
     float ma = .62 * exp(-pow(dot(ha.xy, along), 2.) * 30.), mb = .40 * exp(-pow(dot(hb, along), 2.) * 34.);                  // too small to see? then all of them at once
     float cut = mix(1., .7 + .6 * h1(vec2(floor(run * freq), floor(dot(g, along) * 26.))), sharp);                           // no cut's quite like the next
-    la = mix(ma, la, sharp) * seam * cut; lb = mix(mb, lb, sharp) * seam * cut; la *= 1. - .62 * k * light; lb *= 1. - .62 * k * light;      // dark ink's no mirror
+    la = mix(ma, la, sharp) * seam * cut; lb = mix(mb, lb, sharp) * seam * cut; la *= 1. - .78 * k * light; lb *= 1. - .78 * k * light;      // dark ink's no mirror
     float turn = atan(to.y, to.x); vec3 hueA = spectrum(560. + 105. * sin(turn * .5 + 5. * ha.x + 4. * ha.y + g.x * .8 + id)), hueB = spectrum(540. + 100. * sin(turn * .5 - 5. * hb.x + 2. + g.y + id));
     vec3 base = mix(G * mix(.95, .50, light) * (.80 + .35 * a.z), K * mix(.60, .85, light) * (.82 + .2 * a.z), k) * (1. - .30 * sharp * (.5 + .5 * sin(wave))) * (1. - .55 * d * (1. - k)), metal_ = mix(G, K, k); metal_ = metal_ / (.25 + max(metal_.r, max(metal_.g, metal_.b)));
     hueA /= .22 + max(hueA.r, max(hueA.g, hueA.b)); hueB /= .22 + max(hueB.r, max(hueB.g, hueB.b)); hueA = mix(hueA, vec3(dot(hueA, vec3(.4))), .22); hueB = mix(hueB, vec3(dot(hueB, vec3(.4))), .22);
-    return base + la * (metal_ * .55 + hueA * .95 + .34) + lb * (metal_ * .42 + hueB * .42) + .015 * BY1 * sheen(ha, 7.);
+    vec3 c = base + la * (metal_ * .55 + hueA * .95 + .34) + lb * (metal_ * .42 + hueB * .42);
+    if (on_ > 0.) {                                      // clear inks let the foil flash through in their own colour. white and black don't, they only gleam
+      float w = hides_(5, ink_) * mix(.62, 1., smoothstep(.10, .03, max(ink_.r, max(ink_.g, ink_.b)))), hi = max(ink_.r, max(ink_.g, ink_.b)); vec3 t = ink_ / (.12 + hi), body = ink_ * (.50 + .52 * a.z) * (1. - .20 * sharp * (.5 + .5 * sin(wave)));
+      c = mix(c, body * mix(.44, .54, w) + la * mix(t * (.85 + .75 * hueA) + .16, ink_ * (.62 + .45 * hueA) + .05 + .20 * hi, w) + lb * mix(t * (.30 + .35 * hueB), ink_ * (.18 + .22 * hueB) + .02, w), on_);
+    }
+    return c + .015 * BY1 * sheen(ha, 7.);
   }
 #endif
 #if defined ALL || defined M28
@@ -2536,7 +2545,7 @@ let fine = 0;                                 // how many since one came out wro
 /* what you'd stick something on: flat, smooth, and nothing you'd want to touch, see through or keep nice. not many get one even then */
 const TAKES = [0, 1, 2, 3, 5, 7, 8, 10, 11, 12, 14, SIGN, GLOW, 28, 30, 40, 41], STAMPED = .15, LITTLE = .12;
 /* pictures. these had something of their own on them first, so they only get one some of the time */
-const SHEER = 17, SIGNED = 22, RIDGED = 18, INKED = 30, BEHIND = [0, 1, 2, 5, 6, 7, 11, 12, 41], CAST = -METAL, DIED = [METAL, PUFFY, FUZZY, BLIND], ALONE = [...BEHIND, ...DIED, CAST, SHEER, SIGNED, RIDGED], SOME = { [SIGNED]: .5, [RIDGED]: .5, [SHEER]: .75, ...Object.fromEntries(DIED.map(f => [f, .5])), 3: .75, [THREAD]: .75, [FLIP]: .75, [SHAKER]: .75, [INKED]: .75, [GLOW]: .75, ...Object.fromEntries(BEHIND.map(f => [f, f === 41 ? .75 : .5])) };
+const SHEER = 17, SIGNED = 22, RIDGED = 18, INKED = 30, PRESSED = 27, BEHIND = [0, 1, 2, 5, 6, 7, 11, 12, 41], CAST = -METAL, DIED = [METAL, PUFFY, FUZZY, BLIND], ALONE = [...BEHIND, ...DIED, CAST, SHEER, SIGNED, RIDGED, PRESSED], SOME = { [PRESSED]: .75, [SIGNED]: .5, [RIDGED]: .5, [SHEER]: .75, ...Object.fromEntries(DIED.map(f => [f, .5])), 3: .75, [THREAD]: .75, [FLIP]: .75, [SHAKER]: .75, [INKED]: .75, [GLOW]: .75, ...Object.fromEntries(BEHIND.map(f => [f, f === 41 ? .75 : .5])) };
 function sheet_(f = newFoil()) {
   const a = draw(), lens = f === LENS;
   const two = [f, f];
@@ -2730,7 +2739,7 @@ function strips({ says, seed }) {               // the tape's in green and what'
   strip('I LIKE', m + small * .3, m, Math.max(8, Math.round(small * .8 / 8) * 8)); pen.fillStyle = '#f00'; pen.textAlign = 'right'; pen.font = FACE(Math.max(8, Math.floor(small * .55 / 8) * 8)); pen.fillText(String(alternatives.indexOf(says[0]) + 1).padStart(3, '0') + '/' + alternatives.length, w - m, m); pen.textAlign = 'left';
   lines.forEach((l, j) => strip(l, m + size * .3 + (z * 7 % 1) * size * .25, h - m - size * 1.3 - (lines.length - 1 - j) * size * 2.15, size));
 }
-const CLOTH = 43, GRAINED = 42, painted = s => (s.pic ??= s.foil[0] in ON && !s.slip ? picture_(s.says[0], s.foil[0] === METAL && s.seed[0] < .45 ? CAST : s.foil[0]) || 0 : 0) > 0, ON = { [CLOTH]: 17, [GRAINED]: 2, [DECODER]: 4, [SCRATCH]: 8, 3: 256, [INKED]: 512, [GLOW]: 2048, [THREAD]: 4096, [SHAKER]: 8224, [FLIP]: 16384, [SHEER]: 32, [SIGNED]: 65536, [RIDGED]: 1024, [CAST]: 32768, [BLIND]: 32768, [METAL]: 1024, [PUFFY]: 4096, [FUZZY]: 4096, ...Object.fromEntries(BEHIND.map(f => [f, 1024])) }, TWINS = { 1: 279, 279: 1, 1798: 2165, 2165: 1798 }, scene = s => s.foil[0] === RIDGED && TWINS[s.pic] || s.foil[0] === 3 || s.foil[0] === FLIP || [INKED, GLOW].includes(s.foil[0]) && weigh(s.pic).sliced || ![CLOTH, GRAINED, DECODER].includes(s.foil[0]) && !pictures[s.pic][4], flush = s => { const k = pictures[s.pic][4]; return !k || k.length > 9 && [...atob(k)].some((c, i, m) => i < 4 && c !== '\0' || i % 4 === 3 && c.charCodeAt() > 127 && m.filter((x, j) => j % 4 === 3 && x.charCodeAt() > 127).length > 3); };      // does it go off the top or the side
+const CLOTH = 43, GRAINED = 42, painted = s => (s.pic ??= s.foil[0] in ON && !s.slip ? picture_(s.says[0], s.foil[0] === METAL && s.seed[0] < .45 ? CAST : s.foil[0]) || 0 : 0) > 0, ON = { [CLOTH]: 17, [GRAINED]: 2, [DECODER]: 4, [SCRATCH]: 8, 3: 256, [INKED]: 512, [GLOW]: 2048, [THREAD]: 4096, [SHAKER]: 8224, [FLIP]: 16384, [SHEER]: 32, [SIGNED]: 65536, [RIDGED]: 1024, [PRESSED]: 1024, [CAST]: 32768, [BLIND]: 32768, [METAL]: 1024, [PUFFY]: 4096, [FUZZY]: 4096, ...Object.fromEntries(BEHIND.map(f => [f, 1024])) }, TWINS = { 1: 279, 279: 1, 1798: 2165, 2165: 1798 }, scene = s => s.foil[0] === RIDGED && TWINS[s.pic] || s.foil[0] === 3 || s.foil[0] === FLIP || [INKED, GLOW].includes(s.foil[0]) && weigh(s.pic).sliced || ![CLOTH, GRAINED, DECODER].includes(s.foil[0]) && !pictures[s.pic][4], flush = s => { const k = pictures[s.pic][4]; return !k || k.length > 9 && [...atob(k)].some((c, i, m) => i < 4 && c !== '\0' || i % 4 === 3 && c.charCodeAt() > 127 && m.filter((x, j) => j % 4 === 3 && x.charCodeAt() > 127).length > 3); };      // does it go off the top or the side
 let artwork, cuts;
 /* what goes with it. some things have a picture of their own. somebody's name never gets somebody else's face */
 const weighed = {}, weigh = n => weighed[n] ??= (() => {      // how many squares they are, where, and whether the edge of the picture goes through them
@@ -2795,6 +2804,7 @@ function plates() {
     if (exact) d.forEach((_, i) => { if (!(exact.charCodeAt(i >> 3) >> i % 8 & 1)) bare.add(i); }); while (!all && !exact && (cut || d[0] === ground) && todo.length) { const i = todo.pop(); if (bare.has(i) || d[i] !== ground) continue; bare.add(i); if (i % 32) todo.push(i - 1); if (i % 32 < 31) todo.push(i + 1); if (i > 31) todo.push(i - 32); if (i < 992) todo.push(i + 32); }
     const n_ = c.map((_, k) => d.filter((x, i) => x === k && !bare.has(i)).length), low_ = [0, 1, 2, 3].filter(k => n_[k]).sort((p, q) => dim_[p] - dim_[q])[0], black_ = n_[low_] > .45 * n_.reduce((p, q) => p + q);      // the lines stay down. unless it's a black cat, and then that's the cat
     shift_(s, d).forEach((k, i) => { const by = cut && bare.has(i) ? [i % 32 ? i - 1 : -1, i % 32 < 31 ? i + 1 : -1, i - 32, i + 32].find(j => j >= 0 && j < 1024 && !bare.has(j)) : undefined, [r, g, b] = cloth && cut && bare.has(i) ? [255, 255, 255] : c[by === undefined ? k : d[by]], hi = Math.max(r, g, b), l = r * .3 + g * .59 + b * .11; [r, g, b].forEach((x, j) => out[(n * 1024 + i) * 4 + j] = lum ? 255 * (s.foil[0] === GLOW ? ((dim_[by === undefined ? k : d[by]] - lo_) / (hi_ - lo_)) ** 1.6 : 1 - ((dim_[by === undefined ? k : d[by]] - lo_) / (hi_ - lo_)) ** 1.3) : s.foil[0] === DECODER ? 255 * tones[by === undefined ? k : d[by]] : 255 * (x / 255) ** 2.2); out[(n * 1024 + i) * 4 + 3] = all ? 255 : bare.has(i) ? edge_ : s.foil[0] === METAL && s.seed[0] < .45 ? 255 * (black_ ? .82 - .52 * (dim_[k] / 255) ** 1.1 : .20 + .62 * (dim_[k] / 255) ** 1.1) : s.foil[0] in SOME ? 255 : s.foil[0] === SCRATCH ? 250 : hi < 40 || l > 195 ? 255 : cut && !cloth ? 128 : 0; });
+    if (s.foil[0] === PRESSED) { const seen_ = new Set(bare); let part = 0; const near_ = j => [j % 32 ? j - 1 : -1, j % 32 < 31 ? j + 1 : -1, j - 32, j + 32]; d.forEach((k, i) => { if (seen_.has(i)) return; const l = [i], mine = new Set(); while (l.length) { const j = l.pop(); if (j < 0 || j > 1023 || seen_.has(j) || d[j] !== k) continue; seen_.add(j); mine.add(j); l.push(...near_(j)); } for (let deep = 0, band = 0; mine.size; deep++) { if (deep % 3 === 0 && (!deep || mine.size > 15)) band = deep / 3; const rim = [...mine].filter(j => near_(j).some(q => !mine.has(q))); rim.forEach(j => { mine.delete(j); out[(n * 1024 + j) * 4 + 3] = 255 - 7 * ((part + band) % 8); }); } part++; }); }      // every ear and foot gets a number, so the die can cut each its own way. a big one's cut in bands, following its edge
   });
   gl.activeTexture(gl.TEXTURE11); gl.bindTexture(gl.TEXTURE_2D, artwork); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 32, 64, gl.RGBA, gl.UNSIGNED_BYTE, out); gl.activeTexture(gl.TEXTURE0);
 }
