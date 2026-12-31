@@ -959,24 +959,37 @@ vec3 stuff(int fin, int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float d
   }
 #endif
 #if defined ALL || defined M27
-  while (fin == 27) {                                    // textured: thousands of fine lines pressed into the foil, and only the ones facing you light up
-    vec2 q = g + .075 * sin(g.yx * vec2(4.1, 4.7) + sd * 40.) + .022 * sin(g.yx * vec2(13., 11.) + sd * 70.), to = vec2(1., 0.); float near = 9., next = 9., id = 0., run = 0.;
-    for (float i = 0.; i < 5.; i++) {                    // whorls, like a thumbprint. where two meet, the lines just stop
-      vec2 w = q - (h2(vec2(i, floor(sd * 97.))) * 2. - 1.) * half_ * vec2(1.05, .95); float l = length(w * vec2(1., 1.25)) - .16 * h1(vec2(i, 5.));
-      if (l < near) { next = near; near = l; id = i; to = normalize(w * vec2(1., 1.56) + 1e-4); run = length(w * vec2(1., 1.25)); } else next = min(next, l);
+  while (fin == 27) {                                    // textured: a brass die cut with lines a fifth of a millimetre apart. each shape has them running its own way, so shapes light up and go dark, not lines
+    float px = 2. * zoom / res.y, die = floor(h1(vec2(floor(sd * 97.), 3.)) * 4.), ang = 0., near = 1., freq = 170., h = depth_(sheet, pic, g), id = 0.; vec2 to;
+    if (die < 1.) {                                      // catherine wheels, round ones and leaning ones by turns
+      const float S = .37; vec2 c = floor(g / S + .5), w = g / S - c; float lean_ = mod(c.x + c.y, 2.), side = mod(c.y, 2.) * 2. - 1.;
+      if (lean_ > .5) w = vec2((w.x + side * w.y) / .62, (w.y - side * w.x) / .34) * .3536;
+      float r = length(w), t = fract(2. * side * atan(w.y, w.x) / 6.2832 + .85 * log(r + .03)) * 4., z = fract(t);
+      if (r < .49) { ang = floor(t) * .7854 + .2; near = min((.49 - r) * S, min(z, 1. - z) * .27 * r * S); } else { ang = 1.2; near = (r - .49) * S; }
+    } else if (die < 2.) {                               // six-petalled flowers, each half petal cut the other way
+      const float H = .36; vec3 f = fract(vec3(g.y, dot(g, vec2(.866, -.5)), dot(g, vec2(-.866, -.5))) / H + vec3(.5, .25, .25)); float up = 1.; if (f.x + f.y + f.z > 1.5) { f = 1. - f; up = -1.; }
+      float m = min(f.x, min(f.y, f.z)), i = m == f.x ? 0. : m == f.y ? 1. : 2., s_ = i < 1. ? f.y - f.z : i < 2. ? f.z - f.x : f.x - f.y, petal = .26 * (1. - s_ * s_) - m;
+      ang = petal > 0. ? 1.5708 - i * 2.0944 + up * .5 : .5; near = min(abs(petal), petal > 0. ? m : 1.) * H;
+    } else if (die < 3.) {                               // waves, the nearest row in front
+      const float Q = .29; float j = floor((g.y - Q) / (Q * .5)) + 1.;
+      for (float i = 0.; i < 5.; i++, j++) { vec2 w = vec2(g.x / Q - mod(j, 2.), g.y / Q - j * .5); w.x -= 2. * floor(w.x * .5 + .5); float r = length(w); near = min(near, abs(r - 1.) * Q);
+        if (r < 1.) { float t = r * 5., z = fract(t); ang = floor(t) * .5236 + .3; near = min(near, min(z, 1. - z) * Q * .2); break; } }
+    } else {                                             // one wheel, the size of the card
+      vec2 w = g - (vec2(h1(vec2(floor(sd * 97.), 5.)), h1(vec2(floor(sd * 97.), 9.))) - .5) * half_ * vec2(1.1, .5) - vec2(0., .12); float r = length(w), t = fract(4. * atan(w.y, w.x) / 6.2832 + .95 * log(r + .05)) * 4., z = fract(t);
+      ang = floor(t) * .7854 + .2; near = min(z, 1. - z) * .218 * r;
     }
-    float freq = clamp(.085 * res.y / zoom, 24., 58.), h = depth_(sheet, pic, g), hug = step(h, .07) * (1. - k), seam = smoothstep(.0, .012, next - near);
-    vec2 gr = vec2(depth_(sheet, pic, g + e * .6) - depth_(sheet, pic, g - e * .6), depth_(sheet, pic, g + e.yx * .6) - depth_(sheet, pic, g - e.yx * .6));
-    if (hug > .5) { to = normalize(gr + 1e-5); run = h; seam = smoothstep(.0, .006, .07 - h); }
-    if (k > .5) { to = vec2(.7071); run = dot(g, to); seam = 1.; freq *= 1.25; }
+    float flat_ = smoothstep(.016 + px, .016, h) * (1. - k), seam = mix(.45, 1., smoothstep(0., 1.3 * px + .001, near)) * (1. - flat_);      // it's left plain for a hair around the letters
+    if (k > .5) { ang = .7854; seam = 1.; freq = 190.; }
+    to = vec2(cos(ang), sin(ang)); float run = dot(g, to);
     float wide = freq * 2. * zoom / res.y, sharp = smoothstep(.45, .22, wide), wave = 6.2832 * run * freq; vec2 n = to * cos(wave) * .46, along = vec2(-to.y, to.x), hb = normalize(v + b).xy;
-    float la = exp(-dot(ha.xy - n, ha.xy - n) * 34.), lb = exp(-dot(hb - n, hb - n) * 34.);                                    // each line shines from one side of itself
-    float ma = .30 * exp(-pow(dot(ha.xy, along), 2.) * 34.), mb = .30 * exp(-pow(dot(hb, along), 2.) * 34.);                  // too small to see? then all of them at once
-    la = mix(ma, la, sharp) * seam; lb = mix(mb, lb, sharp) * seam;
-    float turn = atan(to.y, to.x); vec3 hueA = spectrum(560. + 120. * sin(turn * 2. + 5. * ha.x + 4. * ha.y + id)), hueB = spectrum(540. + 110. * sin(turn * 2. - 5. * hb.x + 2. + id));
+    float la = 1.45 * exp(-pow(dot(ha.xy - n, to), 2.) * 15. - pow(dot(ha.xy, along), 2.) * 30.), lb = exp(-dot(hb - n, hb - n) * 34.);                                    // each line shines from one side of itself
+    float ma = .62 * exp(-pow(dot(ha.xy, along), 2.) * 30.), mb = .40 * exp(-pow(dot(hb, along), 2.) * 34.);                  // too small to see? then all of them at once
+    float cut = mix(1., .7 + .6 * h1(vec2(floor(run * freq), floor(dot(g, along) * 26.))), sharp);                           // no cut's quite like the next
+    la = mix(ma, la, sharp) * seam * cut; lb = mix(mb, lb, sharp) * seam * cut; la *= 1. - .62 * k * light; lb *= 1. - .62 * k * light;      // dark ink's no mirror
+    float turn = atan(to.y, to.x); vec3 hueA = spectrum(560. + 105. * sin(turn * .5 + 5. * ha.x + 4. * ha.y + g.x * .8 + id)), hueB = spectrum(540. + 100. * sin(turn * .5 - 5. * hb.x + 2. + g.y + id));
     vec3 base = mix(G * mix(.95, .50, light) * (.80 + .35 * a.z), K * mix(.60, .85, light) * (.82 + .2 * a.z), k) * (1. - .30 * sharp * (.5 + .5 * sin(wave))) * (1. - .55 * d * (1. - k)), metal_ = mix(G, K, k); metal_ = metal_ / (.25 + max(metal_.r, max(metal_.g, metal_.b)));
-    hueA = mix(hueA, vec3(dot(hueA, vec3(.4))), .30); hueB = mix(hueB, vec3(dot(hueB, vec3(.4))), .30);
-    return base + la * (metal_ * .85 + hueA * .55 + .14) + lb * (metal_ * .42 + hueB * .42) + .015 * BY1 * sheen(ha, 7.);
+    hueA /= .22 + max(hueA.r, max(hueA.g, hueA.b)); hueB /= .22 + max(hueB.r, max(hueB.g, hueB.b)); hueA = mix(hueA, vec3(dot(hueA, vec3(.4))), .22); hueB = mix(hueB, vec3(dot(hueB, vec3(.4))), .22);
+    return base + la * (metal_ * .55 + hueA * .95 + .34) + lb * (metal_ * .42 + hueB * .42) + .015 * BY1 * sheen(ha, 7.);
   }
 #endif
 #if defined ALL || defined M28
@@ -1701,10 +1714,11 @@ vec3 pressed_(int sheet, int pic, vec2 g, vec2 deep, vec2 look, vec3 v, vec3 a, 
 #endif
   bool on_ = shown_[sheet] > .5; both_ = on_ && (fin == 20 || fin == 39); big_ = on_ && both_ ? smoothstep(.10, .045, pic_(sheet, g)) : 0.; slim_ = on_ && (fin == 16 || fin == 39) ? 1. : 0.;
   float light = smoothstep(.02, .10, dot(G, vec3(.21, .72, .07)));
-  vec2 uv = (g + look * .012) / half_ * .5 + .5, sh = (g - look * .03 + vec2(.012, -.016)) / half_ * .5 + .5;
+  vec2 uv = (g + look * .012) / half_ * .5 + .5, sh = (g + look * .012 + (a.xy / max(a.z, .3) - look) * .0026) / half_ * .5 + .5;      // the ink's on clear film and the film's on a mirror, a twentieth of a millimetre down. so there's no shadow, only the edge of the ink again, in the mirror
+ 
   bool loose = kind[sheet].y > 1.5; vec2 off = loose ? vec2(sd > .5 ? .036 : -.036, .024) : vec2(0.), hole = uv;
   uv -= off / half_ * .5; sh -= off / half_ * .5;
-  float k = inks(sheet, uv, .2)[pic], d = inks(sheet, sh, 1.7)[pic];
+  float k = inks(sheet, uv, .2)[pic], d = inks(sheet, sh, .2)[pic];
   float e = inks(sheet, uv + vec2(-.0022, .003), .2)[pic] - inks(sheet, uv - vec2(-.0022, .003), .2)[pic];   // stamped edges
   if (back_ && fin != 35) k = d = e = 0.;                // none of the ink's on this side
 
@@ -2263,10 +2277,10 @@ vec4 face(int sheet, vec2 p, vec3 v, vec3 a, vec3 b, float aa) {
     float ga = pow(max(dot(lens, normalize(v + a)), 0.), 260.), gb = pow(max(dot(lens, normalize(v + b)), 0.), 180.);
     c *= .86 + .18 * lens.z; c += .42 * ga + .21 * gb * vec3(.7, .85, 1.) + .049 * room(-v.xy * 1.2 + vec2(s * .6, 0.));      // plastic gives back a twentieth. every ridge has a slope for every lamp, so it comes out as a band
   } else if (!dull && fin != 16) c += .10 * BY1 * sheen(normalize(v + a), 60.);        // the rest are just glossy
-  float solid = foil[sheet * 2] != 17 || sheet == 1 ? 1. : mix(1., max(max(rim, inks(0, (g + look * .012) / half_ * .5 + .5, .2).r), max(clamp(.05 + max(c.r, c.b) * .75, 0., 1.), .50 * inks(0, (g - look * .07 + vec2(.024, -.034)) / half_ * .5 + .5, 2.4).r)), bare_);
+  float solid = foil[sheet * 2] != 17 || sheet == 1 ? 1. : mix(1., max(max(rim, inks(0, (g + look * .012) / half_ * .5 + .5, .2).r), max(clamp(.05 + max(c.r, c.b) * .75, 0., 1.), .50 * inks(0, (g + look * .012 + (a.xy / max(a.z, .3) - look) * .0026) / half_ * .5 + .5, .6).r)), bare_);
 #if defined ALL || defined M17
   if (fin == 17 && sheet == 0) {
-    if (shown_.x > .5) solid = max(solid, mix(1., max(max(there_(0, g), smoothstep(.004, -.004, depth_(0, 0, g) - .018)), .45 * there_(0, g - look * .07 + vec2(.024, -.034))), bare_));
+    if (shown_.x > .5) solid = max(solid, mix(1., max(max(there_(0, g), smoothstep(.004, -.004, depth_(0, 0, g) - .018)), .45 * there_(0, g + (a.xy / max(a.z, .3) - look) * .0026)), bare_));
 #if defined ALL || defined LAID
     /* some of it's a hologram as well. grooves, and a skin of zinc sulphide so thin you can see through it, 60 nanometres. it only sends back a sixth of the light, so you only catch it at the right angle.
        over somebody's face it's the same light, it's only that there's more behind it */
