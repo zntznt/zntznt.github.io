@@ -463,6 +463,10 @@ body.glitching::after {
   scroll-snap-align: start;
   gap: 0.375em;        /* even rhythm between canvas, label, desc */
 }
+/* a row's name, sat on the seam above it. takes no room of its own */
+.rail-name { height: 0; margin: calc(-1 * var(--line)) 0 0 1em; font-size: 1em; line-height: 1.2; position: relative; z-index: 2; pointer-events: none; }
+.rail-name span { position: absolute; bottom: calc(var(--line) / -2); transform: translateY(50%); background: #33FF33; color: #001100; text-transform: uppercase; padding: 0 0.4em; white-space: nowrap; }
+.rail-name:has(+ .buttons.open) { visibility: hidden; }   /* the bubble needs the spot */
 .sigil-track { display: flex; gap: var(--line); }
 .sigils.rolling { overflow: clip; touch-action: pan-y; }
 .sigils.rolling .sigil-track { animation: sigil-roll linear infinite; }
@@ -523,15 +527,18 @@ body.glitching::after {
 .project-text { grid-column: 1 / -1; }
 .project-text, .games-text { padding: 0.6em 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: currentColor transparent; }
 
-/* the games page, behind the two figures: red, on a wall of small faces. its words
-   come from PLAY.html, which stays the one place to edit them. */
+/* the games page, behind the two figures: red, on a wall of small faces. */
 .games { color: #FF1E36; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
 .games .header-box { border-color: currentColor; }
 .games a { background: #FF1E36; }
 .games ul { columns: 2; margin: 0 1em; padding: 0.4em 0 0.4em 1.6em; border: solid; border-width: 1px 0; font-size: 1em; line-height: 1.1; }
 .games-text { display: flex; flex-direction: column; justify-content: space-between; }
 .games-text p { margin: 0.4em 0; }
-.games-text br + br { display: none; }
+.games li a { background: none; color: inherit; text-transform: none; padding: 0; text-decoration: underline dotted; text-underline-offset: 0.15em; }
+.games li a:hover, .games li a:focus-visible { background: #FF1E36; color: #001100; }
+.games .header-box { position: relative; }
+.games-back { position: absolute; left: 0.6em; top: 50%; translate: 0 -50%; font-size: 1.3em; line-height: 1.3; }
+.outer:has(.games:not([hidden])) { cursor: pointer; }   /* a click anywhere closes it */
 .inner { transition: border-color 0.28s steps(4, end); }
 .inner:has(.games:not([hidden])) { border-color: #FF1E36; }
 #faces { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; display: grid; grid-auto-rows: 64px; }
@@ -541,7 +548,8 @@ body.glitching::after {
 .inner:has(.panel:not([hidden])) .button-track { animation-play-state: paused; }
 @media (max-width: 649px) {
   .project-side p:first-child { font-size: 1em; }
-  .games h1 { font-size: 1.3em; }
+  .inner .games h1 { font-size: 1.25em; line-height: 1.5; }
+  .games-back { left: 0.3em; font-size: 1em; }
   .games ul { font-size: 0.92em; line-height: 1.25; padding-left: 1.2em; margin: 0 0.5em; column-gap: 1.6em; }
   .content-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
   .sidebar { flex-direction: row; }
@@ -842,7 +850,7 @@ body.glitching::after {
               </p>
             </div>
             <div class="mado-box">
-              <a class="mado" href="PLAY.html"><img class="mado" src="images/mado.gif" width="171" height="159" decoding="async" alt="Mado character - link to games page"></a>
+              <a class="mado" href="#games"><img class="mado" src="images/mado.gif" width="171" height="159" decoding="async" alt="Mado character - opens my games"></a>
             </div>
           </div>
         </div>
@@ -956,6 +964,7 @@ body.glitching::after {
           }
         </script>
 
+        <h2 class="rail-name"><span>Stuff I've made</span></h2>
         <div class="sigils">
           <div class="sigil-track">
             <a class="sigil" data-sketch="sim" href="https://zntznt.com/simulations/">
@@ -1091,12 +1100,68 @@ body.glitching::after {
         </section>
 
         <section class="panel games" aria-labelledby="games-title" hidden>
-          <div class="header-box"><h1 id="games-title" tabindex="-1" aria-label="games"></h1></div>
-          <div class="games-text"></div>
+          <div class="header-box"><h1 id="games-title" tabindex="-1" aria-label="games"> ※ Ｇ ※ Ａ ※ Ｍ ※ Ｅ ※ Ｓ ※ </h1><a class="games-back" href="#" aria-label="back">&lt;&lt;</a></div>
+          <div class="games-text">
+            <p>I really like playing games. I've been doing so for as long as I can remember. Here are 50 of my favorite ones in alphabetical order:</p>
+            <ul>
+              <li><a href="https://www.battletech.com/" target="_blank" rel="noopener">Battletech</a></li>
+              <li><a href="https://cataclysmdda.org/" target="_blank" rel="noopener">Cataclysm: Dark Days Ahead</a></li>
+              <li><a href="https://www.cavesofqud.com/" target="_blank" rel="noopener">Caves of Qud</a></li>
+              <li><a href="https://store.steampowered.com/app/255710/" target="_blank" rel="noopener">Cities: Skylines</a></li>
+              <li><a href="https://www.gridsagegames.com/cogmind/" target="_blank" rel="noopener">Cogmind</a></li>
+              <li><a href="https://en.wikipedia.org/wiki/Diablo_II" target="_blank" rel="noopener">Diablo 2</a></li>
+              <li><a href="https://en.wikipedia.org/wiki/Digimon_World" target="_blank" rel="noopener">Digimon World</a></li>
+              <li><a href="https://divinity.game/" target="_blank" rel="noopener">Divinity: Original Sin 2</a></li>
+              <li><a href="https://necroticgnome.com/collections/dolmenwood" target="_blank" rel="noopener">Dolmenwood</a></li>
+              <li><a href="https://www.dota2.com/" target="_blank" rel="noopener">DOTA 2</a></li>
+              <li><a href="https://en.wikipedia.org/wiki/Dragon_Quest_V" target="_blank" rel="noopener">Dragon Quest V</a></li>
+              <li><a href="https://crawl.develz.org/" target="_blank" rel="noopener">Dungeon Crawl Stone Soup</a></li>
+              <li><a href="https://en.wikipedia.org/wiki/Dungeon_Keeper_2" target="_blank" rel="noopener">Dungeon Keeper 2</a></li>
+              <li><a href="https://www.bay12games.com/dwarves/" target="_blank" rel="noopener">Dwarf Fortress</a></li>
+              <li><a href="https://www.eveonline.com/" target="_blank" rel="noopener">EVE Online</a></li>
+              <li><a href="https://vndb.org/v16640" target="_blank" rel="noopener">Evenicle</a></li>
+              <li><a href="https://www.factorio.com/" target="_blank" rel="noopener">Factorio</a></li>
+              <li><a href="https://en.wikipedia.org/wiki/Final_Fantasy_IX" target="_blank" rel="noopener">Final Fantasy IX</a></li>
+              <li><a href="https://modiphius.net/collections/five-parsecs-from-home" target="_blank" rel="noopener">Five Parsecs from Home</a></li>
+              <li><a href="https://tomkinpress.com/pages/ironsworn-starforged" target="_blank" rel="noopener">Ironsworn: Starforged</a></li>
+              <li><a href="https://en.wikipedia.org/wiki/Kirby_Super_Star_Ultra" target="_blank" rel="noopener">Kirby Super Star Ultra</a></li>
+              <li><a href="https://en.wikipedia.org/wiki/Legend_of_Mana" target="_blank" rel="noopener">Legend of Mana</a></li>
+              <li><a href="https://czechgames.com/en/lost-ruins-of-arnak/" target="_blank" rel="noopener">Lost Ruins of Arnak</a></li>
+              <li><a href="https://maimai.sega.com/" target="_blank" rel="noopener">maimai</a></li>
+              <li><a href="https://en.wikipedia.org/wiki/Mega_Man_X_(video_game)" target="_blank" rel="noopener">Megaman X</a></li>
+              <li><a href="https://en.wikipedia.org/wiki/Metal_Gear_Solid_3:_Snake_Eater" target="_blank" rel="noopener">Metal Gear Solid 3</a></li>
+              <li><a href="https://www.yachtclubgames.com/games/mina-the-hollower/" target="_blank" rel="noopener">Mina the Hollower</a></li>
+              <li><a href="https://www.minecraft.net/" target="_blank" rel="noopener">Minecraft</a></li>
+              <li><a href="https://elderscrolls.bethesda.net/en/morrowind" target="_blank" rel="noopener">Morrowind</a></li>
+              <li><a href="https://en.wikipedia.org/wiki/Mother_3" target="_blank" rel="noopener">Mother 3</a></li>
+              <li><a href="https://2e.aonprd.com/" target="_blank" rel="noopener">Pathfinder 2e</a></li>
+              <li><a href="https://en.wikipedia.org/wiki/Pok%C3%A9mon_HeartGold_and_SoulSilver" target="_blank" rel="noopener">Pokemon Soul Silver</a></li>
+              <li><a href="https://rimworldgame.com/" target="_blank" rel="noopener">Rimworld</a></li>
+              <li><a href="https://en.wikipedia.org/wiki/Riviera:_The_Promised_Land" target="_blank" rel="noopener">Riviera: The Promised Land</a></li>
+              <li><a href="https://en.wikipedia.org/wiki/RollerCoaster_Tycoon_2" target="_blank" rel="noopener">RollerCoaster Tycoon 2</a></li>
+              <li><a href="https://en.wikipedia.org/wiki/Sengoku_Rance" target="_blank" rel="noopener">Sengoku Rance</a></li>
+              <li><a href="https://en.wikipedia.org/wiki/Sentinels_of_the_Multiverse" target="_blank" rel="noopener">Sentinels of the Multiverse</a></li>
+              <li><a href="https://en.wikipedia.org/wiki/Shin_Megami_Tensei_IV" target="_blank" rel="noopener">Shin Megami Tensei IV</a></li>
+              <li><a href="https://playstarbound.com/" target="_blank" rel="noopener">Starbound</a></li>
+              <li><a href="https://www.stardewvalley.net/" target="_blank" rel="noopener">Stardew Valley</a></li>
+              <li><a href="https://www.teamfortress.com/" target="_blank" rel="noopener">Team Fortress 2</a></li>
+              <li><a href="https://en.wikipedia.org/wiki/Subterranean_Animism" target="_blank" rel="noopener">Touhou: Subterranean Animism</a></li>
+              <li><a href="https://store.steampowered.com/app/250520/" target="_blank" rel="noopener">Underrail</a></li>
+              <li><a href="https://undertale.com/" target="_blank" rel="noopener">Undertale</a></li>
+              <li><a href="https://www.vintagestory.at/" target="_blank" rel="noopener">Vintage Story</a></li>
+              <li><a href="https://worldofwarcraft.blizzard.com/" target="_blank" rel="noopener">World of Warcraft</a></li>
+              <li><a href="https://en.wikipedia.org/wiki/Xenosaga_Episode_III" target="_blank" rel="noopener">Xenosaga Episode III</a></li>
+              <li><a href="https://en.wikipedia.org/wiki/Yoshi%27s_Island" target="_blank" rel="noopener">Yoshi's Island</a></li>
+              <li><a href="https://en.wikipedia.org/wiki/Yume_Nikki" target="_blank" rel="noopener">Yume Nikki</a></li>
+              <li><a href="https://en.wikipedia.org/wiki/The_Legend_of_Zelda:_A_Link_to_the_Past" target="_blank" rel="noopener">Zelda: A Link to the Past</a></li>
+            </ul>
+            <p>I appreciate games most of all for their mechanics and their ability to directly or indirectly tell a good story.</p>
+          </div>
         </section>
 
         <!-- web buttons: other people's sites, 88x31, kept in images/buttons/.
              the empty ones are filled from webrings, see the script below -->
+        <h2 class="rail-name"><span>Cool humans</span></h2>
         <div class="buttons">
           <div class="button-lane">
             <div class="button-track">
@@ -2362,7 +2427,7 @@ body.glitching::after {
       // closes it and it can be linked to.
       var mado = document.querySelector("a.mado"), doors = Array.from(els).concat(mado);
       var project = document.querySelector(".project"), games = document.querySelector(".games");
-      var shown = null, finish = null, ours = false, big = null, play = null, wall = 0;
+      var shown = null, finish = null, ours = false, big = null, wall = 0;
       function part(name) { return project.querySelector(name); }
       function panelOf(door) { return door === mado ? games : project; }
       function nameOf(door) { return door === mado ? "games" : new URL(door.href).pathname.split("/")[1]; }
@@ -2390,16 +2455,7 @@ body.glitching::after {
         var holder = part(".project-canvas > div");
         big = new Pen(function (pp) { SK[card.dataset.sketch](pp, holder, { hover: true, k: 0 }); }, holder);
       }
-      function fillGames() {
-        var text = games.querySelector(".games-text"), list = document.createElement("ul");
-        games.querySelector("h1").textContent = play.querySelector("h1").textContent;
-        list.append.apply(list, play.cloneNode(true).querySelectorAll("li"));
-        text.replaceChildren.apply(text, play.cloneNode(true).querySelectorAll("p"));
-        text.firstElementChild.after(list);
-        text.querySelector("a").addEventListener("click", function (e) { e.preventDefault(); back(); });
-        text.querySelector("a").setAttribute("aria-label", "back");
-
-        // the wall: 32 of the faces, all over, a few changing at any time
+      function putUpFaces() {   // 32 of them, all over, a few changing at any time
         var faces = Array.from({ length: 32 }, function () {
           return "url(images/bg/" + Math.ceil(Math.random() * 2304) + ".png)";
         });
@@ -2419,7 +2475,7 @@ body.glitching::after {
       function show(door) {
         if (finish) finish();
         shown = door;
-        if (door === mado) fillGames(); else fillProject(door);
+        if (door === mado) putUpFaces(); else fillProject(door);
         var panel = panelOf(door);
         panel.hidden = false;
         Array.from(panel.parentElement.children).forEach(function (el) { if (el !== panel) el.inert = true; });
@@ -2444,7 +2500,6 @@ body.glitching::after {
       }
       function follow() {   // whatever the address says
         var door = doors.find(function (el) { return "#" + nameOf(el) === location.hash; });
-        if (door === mado && !play) door = null;   // not here yet: it follows again when it is
         if (shown && door !== shown) hide(!!door);
         if (door && !shown) show(door);
       }
@@ -2456,7 +2511,6 @@ body.glitching::after {
       doors.forEach(function (door) {
         door.addEventListener("click", function (e) {
           if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;   // straight to the app
-          if (door === mado && !play) return;                             // or to the page itself
           e.preventDefault();
           door.dataset.keys = e.detail ? "" : "1";
           ours = true;
@@ -2464,13 +2518,13 @@ body.glitching::after {
         });
       });
       part(".project-back").addEventListener("click", function (e) { e.preventDefault(); back(); });
+      games.querySelector(".games-back").addEventListener("click", function (e) { e.preventDefault(); back(); });
+      document.addEventListener("click", function (e) {   // anywhere but a link, unless some text was being selected
+        if (shown === mado && !e.target.closest("a") && !String(getSelection())) back();
+      });
       document.addEventListener("keydown", function (e) { if (e.key === "Escape" && shown) back(); });
       window.addEventListener("hashchange", follow);
       follow();
-      fetch(mado.href).then(function (r) { if (!r.ok) throw r; return r.text(); }).then(function (html) {
-        play = new DOMParser().parseFromString(html, "text/html").querySelector(".inner");
-        follow();
-      }).catch(function () { if (location.hash === "#games") location.replace(mado.href); });
 
       if (reduce) return;
       function syncLoop(pr) {
