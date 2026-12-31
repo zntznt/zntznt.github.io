@@ -1738,7 +1738,16 @@ vec3 pressed_(int sheet, int pic, vec2 g, vec2 deep, vec2 look, vec3 v, vec3 a, 
     vec2 q_ = (g - vec2(half_.x - in_, -half_.y + in_)) * vec2(1., -1.) / C_ + 32., i_ = floor(q_ + .5), at_ = clamp(i_ + clamp((q_ - i_) * C_ / px_, -.5, .5), vec2(.5), vec2(31.5));
     vec4 t_ = textureLod(art, (at_ + vec2(0., 32. * float(sheet))) / vec2(32., 1024.), 0.); float gap_ = smoothstep(.012, .012 + px_, depth_(sheet, pic, g)), there = smoothstep(.2, .4, t_.a) * step(0., q_.x) * step(0., q_.y) * gap_;
     float wave = (g.y + .022 * sin(g.x * 9. + 1.6 * sin(g.y * 5. + 2.)) + .010 * sin(g.x * 23. + g.y * 11.)) / .030, wire = abs(fract(wave) - .5) * .030, fades = smoothstep(.012, .005, px_);
-    vec3 under = mix(vec3(.76, .67, .44), vec3(.22, .46, .44), .55 * fades * smoothstep(px_ * .7, -px_ * .7, wire - .0026)); under = mix(under, t_.rgb, there); under = mix(under, vec3(.018, .017, .020), k); c = mix(c, under * (.52 + .52 * a.z), on);
+    vec3 under = mix(vec3(.76, .67, .44), vec3(.22, .46, .44), .55 * fades * smoothstep(px_ * .7, -px_ * .7, wire - .0026)); 
+    // four inks on white board: how much of each is how big its dots are, and every ink's dots go their own way. the black's last, and a tenth of a millimetre out
+    vec2 o_ = vec2(cos(sd * 40.), sin(sd * 40.)) * .0026 / C_, j_ = q_ + o_, l_ = floor(j_ + .5); vec4 z_ = textureLod(art, (clamp(l_ + clamp((j_ - l_) * C_ / px_, -.5, .5), vec2(.5), vec2(31.5)) + vec2(0., 32. * float(sheet))) / vec2(32., 1024.), 0.);
+    float most = max(t_.r, max(t_.g, t_.b)), key = max(z_.r, max(z_.g, z_.b)); vec3 cmy = most < .03 ? vec3(0.) : 1. - t_.rgb / most; key = 1. - min(1., (key < .03 ? key : key / .86) );
+    vec4 much = vec4(cmy, key), dots; const float LPI = 1140.;      // 120 to the inch
+    dots.x = dot(cos(rot(.262) * g * LPI), vec2(.25)); dots.y = dot(cos(rot(1.309) * g * LPI), vec2(.25)); dots.z = dot(cos(g * LPI), vec2(.25)); dots.w = dot(cos(rot(.785) * g * LPI), vec2(.25)); dots += .5;
+    float soft = LPI * px_ * .16; vec4 ink_ = mix(clamp((dots - 1. + much) / max(soft, .02) + .5, 0., 1.), much, smoothstep(.12, .45, soft)); ink_ = mix(ink_, much, step(.985, much) + step(much, vec4(.015)));
+    float laid = smoothstep(.2, .4, z_.a) * step(0., j_.x) * step(0., j_.y) * gap_; vec3 board = vec3(.86, .855, .83) * (.97 + .06 * fbm(g * vec2(60., 90.)));
+    under = mix(under, board * (1. - ink_.xyz), there) * (1. - ink_.w * laid * .985); under = mix(under, vec3(.018, .017, .020), k); c = mix(c, under * (.52 + .52 * a.z), on);
+    float win_ = room(-v.xy * 1.2 + .03 * vec2(sin(g.y * 5. + sd * 9.), cos(g.x * 4. + sd * 5.))); c += on * off_ * .038 * smoothstep(.15, .95, win_);      // one coat of clear varnish over the lot, or the latex would never come off
     c = mix(c * (1. - .40 * on * smoothstep(.80, .50, worn)) + on * off_ * (.45 * BY1 * sheen(ha, 500.) + .30 * BY2 * sheen(normalize(v + b), 500.)) * (.75 + .5 * h1(floor(g * 260.))), latex + .22 * smoothstep(.36, .47, worn), left);      // what it was sitting on is clear varnish, so there's glare on it
   }
 #endif
