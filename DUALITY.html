@@ -196,8 +196,7 @@ vec4 pattern(int k, vec2 p, float s) {
   if (k == 0) return vec4(0., 1500., 1., 0.);
 #endif
 #if defined ALL || defined M2
-  if (k == 2) { p -= s * 31.; p -= vec2(.25, -.2) * half_; float t = atan(p.y, p.x); if (s > .5) t = floor(t / .3927 + .5) * .3927;    // the cheap ones went round in sixteen steps
-    return vec4(t, 1650., .95 + .15 * sin(length(p) * 90.), 0.); }  // disc
+  if (k == 2) return vec4(0., 1500., 1., 0.);      // disc
 #endif
 #if defined ALL || defined M4 || defined M23
   if (k == 4) {                                          // ※ over and over, like a seal
@@ -309,12 +308,53 @@ vec3 crowd(int sheet, int pic, vec2 g, float s, vec3 v, vec3 a, vec3 b) {
 }
 #endif
 vec3 square_(int sheet, vec2 g); float there_(int sheet, vec2 g);
-#if defined ALL || defined M0
+#if defined ALL || defined M0 || defined M2
 /* what one little patch of grating sends you. t is which way its grooves run */
 vec3 split_(vec3 v, vec3 a, vec3 b, float t, float gap, float tight) {
   vec2 d = vec2(cos(t), sin(t)), n = vec2(-d.y, d.x), p = (v + a).xy, q = (v + b).xy; float u = abs(dot(p, d)) * gap, w = abs(dot(q, d)) * gap, x = dot(p, n), y = dot(q, n);
   return BY1 * (spectrum(u) + .7 * spectrum(u * .5)) * exp(-x * x * tight) + .7 * BY2 * (spectrum(w) + .7 * spectrum(w * .5)) * exp(-y * y * tight);
 }
+#endif
+#if defined ALL || defined M2
+/* rings, and the grooves go round with them, so each one's a little flat lens: wide apart in the middle, close together at the rim. face on you only get the middle, tip it and the light runs out to the edge */
+vec3 rings_(vec2 g, float s, vec3 v, vec3 a, vec3 b, out float keep) {
+  float px = 2. * zoom / res.y, q = floor(s * 97.), die = mod(q, 3.), lit = 0., in2 = 0., room_ = 1., gap = 1320., pale = .24, glow = .16, more = 0.; vec3 c; keep = .72;      // the colour's only worked out once, at the end, for whatever's on top
+  vec2 lean_ = normalize((v + a).xy + 1e-4); float to = atan(lean_.y, lean_.x);
+  if (die > .5 && die < 1.5) {
+    /* eyeballs. they're on a honeycomb, rows level, about 2 mm apart, i checked that on three stickers. two in three are a ring with its own middle, the rest are just a small dot.
+       every piece has its grooves turned its own way so only one in six or so is awake, and where it is on the card says what colour that is */
+    float Z = 17., u = px * Z * .6; vec2 w = g * Z + q * 1.3, H = vec2(1., 1.7321), A = mod(w, H) - H * .5, B = mod(w + H * .5, H) - H * .5, e = dot(A, A) < dot(B, B) ? A : B, n = floor((w - e) * vec2(2., 1.1547) + .5);
+    bool eye = h1(n + 11.) > .34; float l = length(e + .05 * (h2(n + 3.) - .5)), R_ = eye ? .47 : .27, mid = eye ? smoothstep(u, -u, l - .20) : 0., own = h1(n.yx * 1.37 + 5.3), t0 = h1(n + 17.), t1 = own > .06 ? t0 + mix(.22, .78, own) : t0;      // the middle's hardly ever turned the same way as its ring
+    t0 = sin(to - t0 * 3.1416); t1 = sin(to - t1 * 3.1416); lit = mix(exp(-24. * t0 * t0), exp(-24. * t1 * t1), mid) * 20.; in2 = smoothstep(u, -u, l - R_); room_ = mix(1., mix(.70, .52, mid), in2); gap += 90. * (h1(n + 19.) - .5);
+  } else {
+    /* the other two are both discs thrown down on each other. they're about evenly far apart, 13% give or take, but there's no rows in it, so the rows get bent. i measured that off the lit middles of a real one.
+       rain on a street: big calm circles, wide grooves in the middle and close ones at the rim, so the light runs from the middle out to the edge.
+       moss balls: little ones, 36 spokes, big or small it's always 36, and a spoke's a string of dots. the middle's a hole and you see the one underneath through it. each ring of dots is turned a hair different from the next */
+    bool rain = die < .5; float Z = rain ? 5. : 9.6, top = -99., hole = 0., R_ = 1.; vec2 w = rot(.25) * g * Z + q * 1.7, o = floor(w - .27 * vec2(sin(w.y * .9 + q) + .6 * sin(w.x * .7 + q * 2.), sin(w.x * .8 + q * 1.3) + .6 * sin(w.y * .6 - q))), e = vec2(0.), id = o;
+    for (int i = 0 + int(min(time, 0.)); i < 9; i++) {
+      vec2 n = o + vec2(i % 3, i / 3) - 1., j = h2(n + 1.), d = w - n - .5 - vec2(.5 * mod(n.y, 2.) - .25, 0.) - (rain ? .20 : .32) * (j - .5) - .27 * vec2(sin(n.y * .9 + q) + .6 * sin(n.x * .7 + q * 2.), sin(n.x * .8 + q * 1.3) + .6 * sin(n.y * .6 - q));
+      float k = h1(n.yx * 1.31 + 6.7), r_ = mix(.60, rain ? .76 : .84, fract(j.x * 7. + j.y)), h_ = rain ? 0. : r_ * mix(.20, .50, fract(j.y * 9. + k)), l = length(d), z = rain ? k : 1. - l / r_ + .40 * k; if (l > r_ || l < h_ || z + (rain ? 0. : .15) < top) continue;
+      if (!rain) z += .30 * (h1(vec2(floor(atan(d.y, d.x) * 5.7296 + k), n.x + n.y * 7.)) - .5); if (z < top) continue;      // some spokes are longer than others, so two discs lock together and there's no line between them
+      top = z; e = d; R_ = r_; hole = h_; id = n;
+    }
+    float l = length(e), k = h1(id + 9.);
+    if (rain) {
+      l /= R_; float u = px * Z / R_, far = smoothstep(.62, .80, l), x = smoothstep(1. - max(.07, u * 2.5), 1. - u * .5, l), y = dot(e, lean_) / R_ / max(l, .01); y = exp(-2.2 * (1. - y * y)) * (y > 0. ? 1. : .40);      // the rim's all one spacing, and on the real one an arc's all one colour, so ask along the light and not along the groove
+      gap = mix(860. / max(l, .13), 1240., far); pale = .62 * (1. - far) + .30 * x; glow = 0.; in2 = step(-98., top);
+      lit = mix(.15 + 1.6 * smoothstep(.18, .10, l), .14 + .55 * smoothstep(.72, .97, l) + 2.1 * smoothstep(.86, .97, l), far) * mix(mix(1., .30, smoothstep(.12, .3, l)), 1.25, y) * 1.35; keep = mix(.70, mix(.80, 1.06, l), in2); room_ = 1.; more = .30 * x * y * in2;
+    } else if (top > -98.) {
+      float an = atan(e.y, e.x) * 5.7296 + h1(id.yx * 1.31 + 6.7), wide = .27 - .05 * k, aa = clamp(px * Z / (l * .1745), .03, .5), rho = (l - hole) / .078, j = floor(rho), fine = smoothstep(.55, .20, px * Z / .078), far = smoothstep(.5, .3, aa), a1 = max(aa, .10);
+      float sp = smoothstep(wide + a1, wide - a1, abs(fract(an) - .5)) * mix(1., .72 + .42 * h1(vec2(floor(an), k)), far);
+      in2 = mix(wide * 1.7, sp, far) * mix(1., (.56 + .44 * cos(6.2832 * (rho - .5))) * (.70 + .75 * h1(vec2(floor(an) + j * 40., k))), fine * mix(.60, 1., k)) * smoothstep(0., .16, R_ - l) * smoothstep(-.02, .09, l - hole);
+      float t = sin(to - .6 - .5 * (fract(k * 7.) - .5) - .55 * sin(rho * .9 + k * 40.)); lit = exp(-1.7 * t * t) * 14.; gap += 45. * sin(rho * .7 + k * 60.); room_ = 2.3;
+    }
+    if (!rain) keep = .80 * (1. + .45 * (h1(floor(rot(.6) * w * 30.)) - .5) * smoothstep(.06, .02, px * Z));
+  }
+  c = split_(v, a, b, to, gap, .8); float grey = dot(c, vec3(.34)); c = (mix(c, vec3(grey), pale) + glow * grey * in2) * lit * in2;
+  float hot = min(1., max(c.r, max(c.g, c.b))); keep *= die < .5 ? 1. - .72 * hot : mix(1., mix(room_, .16, min(1., 1.3 * hot)), in2); keep += more; return c;
+}
+#endif
+#if defined ALL || defined M0
 /* two real ones. cosmos is clouds, each all one dull colour, and flat dots in drifts. galaxy star is short level streaks and a few pointed stars. most of it's asleep till you tip it */
 /* how much cyan, magenta and yellow goes down. mostly dark ones, that's what's on the real cards */
 vec3 plate_(float h) { return h < .24 ? vec3(1., .72, .0) : h < .40 ? vec3(.80, .92, .0) : h < .54 ? vec3(1., .30, .40) : h < .66 ? vec3(.90, .25, .95) : h < .78 ? vec3(.30, 1., .55) : h < .88 ? vec3(.22, .55, 1.) : vec3(1., .95, .80); }
@@ -452,7 +492,7 @@ vec3 foiled(int k, vec2 p, float s, vec3 v, vec3 a, vec3 b, int sheet, int pic, 
 #endif
   mirror_ = .035 + .20 * mirror_ + .42 * mirror_ * mirror_ * mirror_ + .60 * BYS1 * sheen(ha - vec3(lean, 0.), 16.).x + .22 * BYS2 * sheen(hb - vec3(lean, 0.), 16.).x; mirror_ *= (1. - .80 * gap_) * (1. - .16 * min(f.z, 1.));      // what the grooves bend away, the mirror doesn't get back
   vec3 c = vec3(0.);
-#if defined ALL || defined M2 || defined M4 || defined M5 || defined M6 || defined M23
+#if defined ALL || defined M4 || defined M5 || defined M6 || defined M23
   c = BY1 * grating(v + a - vec3(press_ * 1.5, 0.), f.x, f.y) * 1.15 + BY2 * grating(v + b - vec3(press_ * 1.5, 0.), f.x, f.y) * .7;
 #endif
 #if defined ALL || defined M3
@@ -470,6 +510,9 @@ vec3 foiled(int k, vec2 p, float s, vec3 v, vec3 a, vec3 b, int sheet, int pic, 
     if (k == 11) { whole_ = ALU * (bare_ * left_() + 8.5 * c * f.z + 5.5 * dusk_ * (1. - f.z) * (BY1 * LIT1_(sa, 0., 830.) + .8 * BY2 * LIT2_(sb, 0., 830.))); }      // the ground's all one grating, so when it goes it all goes
     tube_ = 0.; c *= 5.; if (k == 7) plain_ = whole_ + ALU * .48 * (.4 + .6 * a.z);      // surge runs under everything, letters too
   }
+#endif
+#if defined ALL || defined M2
+  if (k == 2) { float keep; c = rings_(g, s, v, a, b, keep); mirror_ = mix(mirror_, .20, .45) * keep * .74; }
 #endif
 #if defined ALL || defined M0
   if (k == 0) { float keep; c = sky_(g, s, v, a, b, keep); mirror_ = mix(mirror_, .20, .45) * keep * .72; }
@@ -1859,7 +1902,7 @@ vec3 pressed_(int sheet, int pic, vec2 g, vec2 deep, vec2 look, vec3 v, vec3 a, 
     c = mix(c, vec3(.86, .02, .30), .92 * inks(sheet, hole + off * vec2(-.1, -1.5) / half_ * .5, .2)[pic]);
   }
 #endif
-  if ((fin == 0 || fin == 6 || fin == 9) && !back_) { float px = 2. * zoom / res.y; c = mix(c, K.r + K.g > .25 ? vec3(.008, .008, .016) : vec3(.80, .77, .68) * (.42 + .58 * a.z), smoothstep(px, -px, depth_(sheet, pic, g) - mix(.011, .0065, fine(g)))); }      // a line round the words where it's busy, same as over a picture
+  if ((fin == 0 || fin == 2 || fin == 6 || fin == 9) && !back_) { float px = 2. * zoom / res.y; c = mix(c, K.r + K.g > .25 ? vec3(.008, .008, .016) : vec3(.80, .77, .68) * (.42 + .58 * a.z), smoothstep(px, -px, depth_(sheet, pic, g) - mix(.011, .0065, fine(g)))); }      // a line round the words where it's busy, same as over a picture
   c = mix(c, fin == 6 && fine(g) < .5 ? K * (.34 + 1.5 * mirror_) + mirror_ * mirror_ * .5 * (.3 + K) + max(f - .5, 0.) * .16 : lettering(fin, K, g, v, a, b, wall_), k);
 #if defined ALL || defined M3
   if (fin == 3 && k > 0. && fine(g) < .5) { vec2 n; vec4 q = dotted(g, n); float j = h1(n + sd * 53.) - .5; vec2 at_ = (n + .5) * DOT; c = mix(c, K * (.50 + .7 * mirror_) + lit(v, a, b, .9 + at_.x * 1.1 + at_.y * .7 + j * .34, 1450. + 160. * j, q.xy, 9.) * q.z * 1.5 * mix(vec3(1.), K / max(K.r, max(K.g, K.b)), .55), k); }
