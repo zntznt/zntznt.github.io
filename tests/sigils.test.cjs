@@ -28,7 +28,7 @@ test('canvas setup caps coarse-pointer density without changing the rhythm', () 
 
 test('visible canvases resume only while the document is visible', () => {
   const start = html.indexOf('      function syncLoop(pr) {');
-  const end = html.indexOf('      // drag-to-pan', start);
+  const end = html.indexOf('      if (strip) {', start);
   assert.ok(start !== -1 && end !== -1);
   const handlers = {};
   const instances = [0, 1].map(() => ({ running: false, loop() { this.running = true; }, noLoop() { this.running = false; } }));

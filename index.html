@@ -426,11 +426,11 @@ body.glitching::after {
 
 /* ---- the opus strip: p5.js sigils, one points-and-lines engine, many masks.
    each is a live generative glyph of a project, and a door to its live app.
-   a horizontal scroll-snap rail — the strip overflows and you drag/scroll
-   through it, so any number of projects fits without squeezing the glyphs. ---- */
+   an endless rail that rolls to the right, against the button strip below it.
+   grab it, swipe it or point at it and it waits. with reduced motion (or before
+   the script runs) it is a plain scroll-snap rail you drag/scroll through. ---- */
 .sigils {
-  display: flex;
-  gap: var(--line);
+  --tile: 22%;         /* fixed-ish width so items overflow into the rail rather than squishing */
   /* no padding: the cards carry their own borders and meet the rail edge
      flush, exactly as every other box meets the .inner frame. */
   padding: 0;
@@ -459,10 +459,18 @@ body.glitching::after {
   flex-direction: column;
   border: var(--line) double #33FF33;
   transition: box-shadow 0.25s ease;
-  /* fixed-ish width so items overflow into the rail rather than squishing */
-  flex: 0 0 22%;
+  flex: 0 0 var(--tile);
   scroll-snap-align: start;
   gap: 0.375em;        /* even rhythm between canvas, label, desc */
+}
+.sigil-track { display: flex; gap: var(--line); }
+.sigils.rolling { overflow: clip; touch-action: pan-y; }
+.sigils.rolling .sigil-track { animation: sigil-roll linear infinite; }
+@keyframes sigil-roll { to { transform: translateX(calc(var(--steps) * (var(--tile) + var(--line)))); } }
+.sigils.rolling .sigil { transform: translateX(calc(var(--lap, 0) * var(--units) * (100% + var(--line)))); }
+.sigils.held .sigil-track, .sigils:has(a:focus-visible) .sigil-track { animation-play-state: paused; }
+@media (hover: hover) {
+  .sigils:hover .sigil-track { animation-play-state: paused; }
 }
 /* stylelint-disable-next-line no-duplicate-selectors -- also styled in the aberration section above; concerns kept separate */
 .sigil:hover, .sigil:focus-visible {
@@ -492,24 +500,25 @@ body.glitching::after {
   .content-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
   .sidebar { flex-direction: row; }
   .links-box, .mado-box { flex: 1; min-width: 0; display: grid; place-items: center; }
-  .sigil { flex-basis: 36%; }
+  .sigils { --tile: 36%; }
 }
 
 /* ---- the button strip: a marquee of 88x31 web buttons to other sites, at true
    pixel size. first tap stops it and opens a bubble over the button, the second
-   goes to the site, a tap anywhere else lets it roll on. ---- */
+   goes to the site, a tap anywhere else lets it roll on. drags like the cards. ---- */
 .buttons {
   position: relative;
   border: var(--line) double #33FF33;
   padding: 0.5em 0;
 }
-.button-lane { overflow: clip; }
-.button-track { display: flex; align-items: center; width: max-content; }
-/* JS repeats the whole set until it more than fills the strip. moving by exactly
-   one set lands on an identical picture, so the loop has no gap and no jump. */
-.button-track.rolling { animation: button-roll 8s linear infinite; }
-@keyframes button-roll { to { transform: translateX(calc(-100% / var(--sets))); } }
-.buttons.open .button-track { animation-play-state: paused; }
+.button-lane { overflow: clip; touch-action: pan-y; }
+.button-track, .button-set { display: flex; align-items: center; width: max-content; }
+/* JS repeats the whole set until it more than fills the strip, then conveyor() (see
+   the script by the cards) keeps moving whichever set has left to the far end. */
+.button-track.rolling { animation: button-roll linear infinite; }
+@keyframes button-roll { to { transform: translateX(calc(-100% / var(--units) * var(--steps))); } }
+.button-track.rolling .button-set { transform: translateX(calc(var(--lap, 0) * var(--units) * 100%)); }
+.buttons.open .button-track, .button-lane.held .button-track { animation-play-state: paused; }
 @media (hover: hover) {
   .button-lane:hover .button-track { animation-play-state: paused; }
 }
@@ -523,7 +532,8 @@ body.glitching::after {
   width: auto;
   padding: 0 0.75em;
 }
-.button-track:has(a:focus-visible) a[aria-hidden] { display: none; }
+.button-track:has(a:focus-visible) .button-set { transform: none; }
+.button-track:has(a:focus-visible) .button-set[aria-hidden] { display: none; }
 .bubble {
   --tail: 50%;
   position: absolute;
@@ -561,7 +571,8 @@ body.glitching::after {
 .bubble .unsaid { color: transparent; }
 @media (prefers-reduced-motion: reduce) {
   .button-track.rolling { animation: none; flex-wrap: wrap; width: auto; padding: 0 0.75em; }
-  .button-track a[aria-hidden] { display: none; }
+  .button-track .button-set { transform: none; }
+  .button-track .button-set[aria-hidden] { display: none; }
   .bubble { transition: none; }
 }
 
@@ -788,62 +799,173 @@ body.glitching::after {
           </div>
         </div>
 
+        <script>
+          // an endless belt, for the cards and for the button strip. css rolls the
+          // track in one very long straight line; the units on it (equal in width) are
+          // sent a full lap ahead or back while nobody can see them. nothing ever has
+          // to happen on an exact frame, so a busy page can't make it blink.
+          //   dir: 1 rolls right, -1 left   secs: time to move by one unit
+          //   lo: how many units wait past the left edge
+          //   turned: told of each unit sent, and its place in the endless row
+          function conveyor(track, dir, secs, lo, turned) {
+            if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            var rail = track.parentElement;
+            var units = Array.from(track.children), n = units.length, spots = [], steps = n * 200;
+            var last = steps / 2, trips = 0, rolling;   // from the middle: room to drag both ways
+            track.style.setProperty('--units', n);
+            track.style.setProperty('--steps', steps);
+            track.style.animationDuration = steps * secs + 's';
+            function place() {
+              var a = track.getAnimations()[0];
+              if (!a) return;                           // parked for the keyboard
+              if (a !== rolling) { rolling = a; a.currentTime = last * 1000 * secs; }
+              var now = a.currentTime / 1000 / secs % steps;
+              if (now < last - steps / 2) trips++;      // the long line starts over
+              if (now > last + steps / 2) trips--;
+              last = now;
+              units.forEach(function (unit, i) {
+                var lap = Math.ceil((lo - i - dir * now) / n), spot = i + (lap - dir * trips * 200) * n;
+                unit.style.setProperty('--lap', lap);
+                if (spot === spots[i]) return;
+                spots[i] = spot;
+                if (turned) turned(unit, spot);
+              });
+            }
+            place();
+            setInterval(place, 200);
+            document.addEventListener('visibilitychange', place);
+            track.addEventListener('focusout', function () { requestAnimationFrame(place); });
+            track.addEventListener('animationiteration', function (e) { if (e.target === track) place(); });
+
+            // drag-to-pan: grab the rail like a finger. a swipe keeps some of its speed and
+            // settles back into the roll. start on the rail, then track move/up on WINDOW —
+            // the p5 canvases sit on top of it, so tracking globally keeps the drag alive.
+            // the catch: everything on it is an <a>, so a drag that ends on one must NOT
+            // fire its link. we track distance and, past a small threshold, swallow the
+            // next click in the capture phase — a true click (no movement) passes clean.
+            var lastX = 0, lastT = 0, moved = 0, speed = 0, glide = 0;
+            function step() { return units[1].offsetLeft - units[0].offsetLeft; }
+            function pan(px) {
+              place();
+              if (!track.getAnimations()[0]) return;
+              rolling.currentTime = ((last + dir * px / step() + steps) % steps) * 1000 * secs;
+              place();
+            }
+            function onMove(e) {
+              var dx = e.clientX - lastX, dt = Math.max(1, e.timeStamp - lastT);
+              if (!dx) return;                          // browsers send moves of nothing, too
+              moved += Math.abs(dx);
+              speed = speed * 0.6 + dx / dt * 0.4;      // px per ms, smoothed
+              lastX = e.clientX; lastT = e.timeStamp;
+              pan(dx);
+              if (moved > 6) {
+                e.preventDefault();                     // suppress text-selection while dragging
+                rail.dispatchEvent(new Event('pan'));
+              }
+            }
+            function onUp(e) {
+              rail.style.cursor = 'grab';
+              window.removeEventListener('pointermove', onMove);
+              window.removeEventListener('pointerup', onUp);
+              window.removeEventListener('pointercancel', onUp);
+              if (moved <= 6) { rail.classList.remove('held'); return; }   // a plain tap
+              var swallow = function (ev) { ev.stopPropagation(); ev.preventDefault(); };
+              window.addEventListener('click', swallow, true);
+              setTimeout(function () { window.removeEventListener('click', swallow, true); }, 50);
+              if (e.timeStamp - lastT > 80) speed = 0;  // held still before letting go
+              var before = performance.now(), roll = dir * step() / secs / 1000;
+              glide = requestAnimationFrame(function slow(now) {
+                var dt = Math.min(50, Math.max(0, now - before)); before = now;
+                speed = roll + (speed - roll) * Math.exp(-dt / 350);
+                if (Math.abs(speed - roll) < 0.01) { rail.classList.remove('held'); return; }
+                pan(speed * dt);
+                glide = requestAnimationFrame(slow);
+              });
+            }
+            rail.addEventListener('pointerdown', function (e) {
+              if (e.button !== 0 || !e.isPrimary) return;
+              cancelAnimationFrame(glide);
+              moved = 0; speed = 0;
+              lastX = e.clientX; lastT = e.timeStamp;
+              rail.classList.add('held');
+              rail.style.cursor = 'grabbing';
+              window.addEventListener('pointermove', onMove, { passive: false });
+              window.addEventListener('pointerup', onUp);
+              window.addEventListener('pointercancel', onUp);
+            });
+            // on window: grabbed between two links, the browser would drag the whole card
+            window.addEventListener('dragstart', function (e) {
+              if (rail.classList.contains('held')) { e.preventDefault(); e.stopPropagation(); }
+            }, true);
+            rail.addEventListener('wheel', function (e) {   // sideways on a trackpad
+              if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+              e.preventDefault();
+              pan(-e.deltaX);
+              rail.dispatchEvent(new Event('pan'));
+            }, { passive: false });
+            rail.style.cursor = 'grab';   // signal the affordance
+            return { pan: pan, step: step };
+          }
+        </script>
+
         <div class="sigils">
-          <a class="sigil" data-sketch="sim" href="https://zntznt.com/simulations/">
-            <span class="sigil-canvas" aria-hidden="true"></span>
-            <span class="sigil-label">simulations</span>
-            <span class="sigil-desc">economy &amp; feedback sim</span>
-          </a>
-          <a class="sigil" data-sketch="hinter" href="https://zntznt.com/hinterland/">
-            <span class="sigil-canvas" aria-hidden="true"></span>
-            <span class="sigil-label">hinterland</span>
-            <span class="sigil-desc">region-map generator</span>
-          </a>
-          <a class="sigil" data-sketch="outline" href="https://zntznt.com/pointliner/">
-            <span class="sigil-canvas" aria-hidden="true"></span>
-            <span class="sigil-label">pointliner</span>
-            <span class="sigil-desc">an outliner</span>
-          </a>
-          <a class="sigil" data-sketch="laser" href="https://zntznt.com/laserstorm-force-builder/">
-            <span class="sigil-canvas" aria-hidden="true"></span>
-            <span class="sigil-label">laserstorm</span>
-            <span class="sigil-desc">wargame army builder</span>
-          </a>
-          <a class="sigil" data-sketch="deck" href="https://zntznt.com/termdecks/">
-            <span class="sigil-canvas" aria-hidden="true"></span>
-            <span class="sigil-label">termdecks</span>
-            <span class="sigil-desc">terminal deckbuilder</span>
-          </a>
-          <a class="sigil" data-sketch="icon" href="https://zntznt.com/iconizer/">
-            <span class="sigil-canvas" aria-hidden="true"></span>
-            <span class="sigil-label">iconizer</span>
-            <span class="sigil-desc">glyph &amp; icon forge</span>
-          </a>
-          <a class="sigil" data-sketch="steelman" href="https://zntznt.com/steelman/">
-            <span class="sigil-canvas" aria-hidden="true"></span>
-            <span class="sigil-label">steelman</span>
-            <span class="sigil-desc">read it at its strongest</span>
-          </a>
-          <a class="sigil" data-sketch="timecards" href="https://zntznt.com/timecards/">
-            <span class="sigil-canvas" aria-hidden="true"></span>
-            <span class="sigil-label">timecards</span>
-            <span class="sigil-desc">study timers, in card form</span>
-          </a>
-          <a class="sigil" data-sketch="gameknight" href="https://zntznt.com/gameknight/">
-            <span class="sigil-canvas" aria-hidden="true"></span>
-            <span class="sigil-label">gameknight</span>
-            <span class="sigil-desc">find a game for tonight</span>
-          </a>
-          <a class="sigil" data-sketch="ghostwriter" href="https://zntznt.com/ghostwriter/">
-            <span class="sigil-canvas" aria-hidden="true"></span>
-            <span class="sigil-label">ghostwriter</span>
-            <span class="sigil-desc">tested factorio blueprints</span>
-          </a>
-          <a class="sigil" data-sketch="vaultcrawl" href="https://zntznt.com/vaultcrawl/">
-            <span class="sigil-canvas" aria-hidden="true"></span>
-            <span class="sigil-label">vaultcrawl</span>
-            <span class="sigil-desc">your notes as a roguelike</span>
-          </a>
+          <div class="sigil-track">
+            <a class="sigil" data-sketch="sim" href="https://zntznt.com/simulations/">
+              <span class="sigil-canvas" aria-hidden="true"></span>
+              <span class="sigil-label">simulations</span>
+              <span class="sigil-desc">economy &amp; feedback sim</span>
+            </a>
+            <a class="sigil" data-sketch="hinter" href="https://zntznt.com/hinterland/">
+              <span class="sigil-canvas" aria-hidden="true"></span>
+              <span class="sigil-label">hinterland</span>
+              <span class="sigil-desc">region-map generator</span>
+            </a>
+            <a class="sigil" data-sketch="outline" href="https://zntznt.com/pointliner/">
+              <span class="sigil-canvas" aria-hidden="true"></span>
+              <span class="sigil-label">pointliner</span>
+              <span class="sigil-desc">an outliner</span>
+            </a>
+            <a class="sigil" data-sketch="laser" href="https://zntznt.com/laserstorm-force-builder/">
+              <span class="sigil-canvas" aria-hidden="true"></span>
+              <span class="sigil-label">laserstorm</span>
+              <span class="sigil-desc">wargame army builder</span>
+            </a>
+            <a class="sigil" data-sketch="deck" href="https://zntznt.com/termdecks/">
+              <span class="sigil-canvas" aria-hidden="true"></span>
+              <span class="sigil-label">termdecks</span>
+              <span class="sigil-desc">terminal deckbuilder</span>
+            </a>
+            <a class="sigil" data-sketch="icon" href="https://zntznt.com/iconizer/">
+              <span class="sigil-canvas" aria-hidden="true"></span>
+              <span class="sigil-label">iconizer</span>
+              <span class="sigil-desc">glyph &amp; icon forge</span>
+            </a>
+            <a class="sigil" data-sketch="steelman" href="https://zntznt.com/steelman/">
+              <span class="sigil-canvas" aria-hidden="true"></span>
+              <span class="sigil-label">steelman</span>
+              <span class="sigil-desc">read it at its strongest</span>
+            </a>
+            <a class="sigil" data-sketch="timecards" href="https://zntznt.com/timecards/">
+              <span class="sigil-canvas" aria-hidden="true"></span>
+              <span class="sigil-label">timecards</span>
+              <span class="sigil-desc">study timers, in card form</span>
+            </a>
+            <a class="sigil" data-sketch="gameknight" href="https://zntznt.com/gameknight/">
+              <span class="sigil-canvas" aria-hidden="true"></span>
+              <span class="sigil-label">gameknight</span>
+              <span class="sigil-desc">find a game for tonight</span>
+            </a>
+            <a class="sigil" data-sketch="ghostwriter" href="https://zntznt.com/ghostwriter/">
+              <span class="sigil-canvas" aria-hidden="true"></span>
+              <span class="sigil-label">ghostwriter</span>
+              <span class="sigil-desc">tested factorio blueprints</span>
+            </a>
+            <a class="sigil" data-sketch="vaultcrawl" href="https://zntznt.com/vaultcrawl/">
+              <span class="sigil-canvas" aria-hidden="true"></span>
+              <span class="sigil-label">vaultcrawl</span>
+              <span class="sigil-desc">your notes as a roguelike</span>
+            </a>
+          </div>
         </div>
 
         <!-- web buttons: other people's sites, 88x31, kept in images/buttons/.
@@ -851,13 +973,15 @@ body.glitching::after {
         <div class="buttons">
           <div class="button-lane">
             <div class="button-track">
-              <a href="https://drosteffect.net/" target="_blank" rel="noopener" data-blurb="DANSC draws, paints, writes, and made this whole place from scratch. Go look around."><img src="images/buttons/drosteffect.gif" width="88" height="31" alt="drosteffect.net"></a>
-              <a class="brick" data-ring="rootring" target="_blank" rel="noopener" hidden><img width="88" height="31" alt=""></a>
-              <a href="https://tilde.town/" target="_blank" rel="noopener" data-blurb="A Linux server that a bunch of people share. They make art and hang out on there."><img src="images/buttons/tildetown.gif" width="88" height="31" alt="tilde.town"></a>
-              <a class="brick" data-ring="xxiivv" target="_blank" rel="noopener" hidden><img width="88" height="31" alt=""></a>
-              <a class="brick" data-ring="wired" target="_blank" rel="noopener" hidden><img width="88" height="31" alt=""></a>
-              <!-- my own, for others to take: the second tap copies its code -->
-              <a href="images/buttons/zntznt.gif" target="_blank" data-take data-blurb="This one is mine. Tap again to take it to your site."><img src="images/buttons/zntznt.gif" width="88" height="30" alt="Z N T"></a>
+              <div class="button-set">
+                <a href="https://drosteffect.net/" target="_blank" rel="noopener" data-blurb="DANSC draws, paints, writes, and made this whole place from scratch. Go look around."><img src="images/buttons/drosteffect.gif" width="88" height="31" alt="drosteffect.net"></a>
+                <a class="brick" data-ring="rootring" target="_blank" rel="noopener" hidden><img width="88" height="31" alt=""></a>
+                <a href="https://tilde.town/" target="_blank" rel="noopener" data-blurb="A Linux server that a bunch of people share. They make art and hang out on there."><img src="images/buttons/tildetown.gif" width="88" height="31" alt="tilde.town"></a>
+                <a class="brick" data-ring="xxiivv" target="_blank" rel="noopener" hidden><img width="88" height="31" alt=""></a>
+                <a class="brick" data-ring="wired" target="_blank" rel="noopener" hidden><img width="88" height="31" alt=""></a>
+                <!-- my own, for others to take: the second tap copies its code -->
+                <a href="images/buttons/zntznt.gif" target="_blank" data-take data-blurb="This one is mine. Tap again to take it to your site."><img src="images/buttons/zntznt.gif" width="88" height="30" alt="Z N T"></a>
+              </div>
             </div>
           </div>
           <div class="bubble" aria-hidden="true"><div class="bubble-text"><span class="said"></span><span class="unsaid"></span></div></div>
@@ -926,15 +1050,16 @@ body.glitching::after {
             track.querySelectorAll('a').forEach(wire);
 
             // the brick slots each show a random button from one webring's wall, copied
-            // by tools/bricks.mjs. every lap brings a new one
+            // by tools/bricks.mjs. every place in the endless row has its own, so each lap
+            // brings a new one and dragging back finds the one that just went by
             var decks = {}, says = {
               rootring: '. Random tabletop RPG blog from rootr.ing.',
               xxiivv: '. Random site from the XXIIVV webring.',
               wired: '. Random site from the Wired Collective.'
             };
-            function deal(link) {
-              var deck = decks[link.dataset.ring], brick = deck.shift(), img = link.firstChild;
-              deck.push(brick);
+            function deal(link, spot) {
+              var deck = decks[link.dataset.ring], img = link.firstChild;
+              var brick = deck[(spot % deck.length + deck.length) % deck.length];
               link.href = brick.url;
               link.dataset.blurb = brick.name + says[link.dataset.ring];
               link.setAttribute('aria-description', link.dataset.blurb);
@@ -950,32 +1075,24 @@ body.glitching::after {
                   deck[i] = deck[j]; deck[j] = b;
                 }
               });
-              track.querySelectorAll('.brick').forEach(deal);
+              track.querySelectorAll('.brick').forEach(function (link) { deal(link, 0); });
             }).catch(function () {}).then(function () {
-              // repeat the set until it covers the widest this screen can get, plus
-              // one to roll into. the repeats are for the eye only, not for keyboards
-              var links = Array.from(track.querySelectorAll('a:not([hidden])')), set = track.offsetWidth;
-              var sets = Math.ceil(Math.max(screen.width, innerWidth) / set) + 1;
-              for (var i = 1; i < sets; i++) links.forEach(function (link) {
-                var copy = link.cloneNode(true);
+              // repeat the set until it covers the widest this screen can get, plus one
+              // waiting its turn at each end. the repeats are for the eye only, not for keyboards
+              var set = track.firstElementChild, width = set.offsetWidth;
+              for (var i = Math.ceil(Math.max(screen.width, innerWidth) / width) + 1; i > 0; i--) {
+                var copy = set.cloneNode(true);
                 copy.setAttribute('aria-hidden', 'true');
-                copy.tabIndex = -1;
-                if (copy.dataset.ring) deal(copy);
-                wire(copy);
+                copy.querySelectorAll('a').forEach(function (link) { link.tabIndex = -1; wire(link); });
                 track.append(copy);
-              });
-              track.style.setProperty('--sets', sets);
-              track.style.animationDuration = set / 50 + 's';   // 50 pixels a second
+              }
               track.classList.add('rolling');
-              // each lap the set that just left goes to the back of the line, out of
-              // sight, and gets a new blog there; the rest stay where the eye has them
-              track.addEventListener('animationiteration', function (e) {
-                if (e.target !== track) return;   // the links' hover shimmer sends these too
-                var gone = Array.from(track.querySelectorAll('a:not([hidden])')).slice(0, links.length);
-                track.append.apply(track, gone);
-                gone.forEach(function (link) { if (link.dataset.ring) deal(link); });
+              conveyor(track, -1, width / 50, -2, function (set, spot) {   // 50 pixels a second
+                set.querySelectorAll('a[data-ring]:not([hidden])').forEach(function (link) { deal(link, spot); });
               });
             });
+
+            track.parentElement.addEventListener('pan', close);   // dragged off from under its bubble
 
             // pointerdown, not click: iPhones send no click for taps on plain page
             document.addEventListener('pointerdown', function (e) {
@@ -1999,14 +2116,14 @@ body.glitching::after {
     function boot() {
       // shuffle the sigil tiles in place each load (Fisher–Yates), reappending
       // moves the live nodes — no rebuild, listeners and labels ride along.
-      var strip = document.querySelector(".sigils");
+      var strip = document.querySelector(".sigils"), track = strip && strip.firstElementChild;
       if (strip) {
-        var tiles = Array.prototype.slice.call(strip.children);
+        var tiles = Array.prototype.slice.call(track.children);
         for (var s = tiles.length - 1; s > 0; s--) {
           var j2 = Math.floor(Math.random() * (s + 1)), t = tiles[s];
           tiles[s] = tiles[j2]; tiles[j2] = t;
         }
-        for (var k = 0; k < tiles.length; k++) strip.appendChild(tiles[k]);
+        for (var k = 0; k < tiles.length; k++) track.appendChild(tiles[k]);
         strip.scrollLeft = 0;   // the browser follows whichever card was first; don't
       }
       var els = document.querySelectorAll(".sigil"), pairs = [];
@@ -2075,46 +2192,14 @@ body.glitching::after {
         }
       }
 
-      // drag-to-pan for mouse/pen: touch already scrolls the rail natively, but a
-      // mouse user had only the scrollbar. grab-and-drag the strip like a finger.
-      // start on the strip, then track move/up on WINDOW — the p5 canvases sit on
-      // top of the strip, so tracking globally keeps the drag alive over them.
-      // the catch: every card is an <a>, so a drag that ends on a card must NOT
-      // fire its link. we track distance and, past a small threshold, swallow the
-      // next click in the capture phase — a true click (no movement) passes clean.
       if (strip) {
-        var dragging = false, startX = 0, startScroll = 0, moved = 0;
-        function onMove(e) {
-          if (!dragging) return;
-          var dx = e.clientX - startX;
-          moved = Math.max(moved, Math.abs(dx));
-          strip.scrollLeft = startScroll - dx;
-          if (moved > 6) e.preventDefault();     // suppress text-selection while dragging
-        }
-        function onUp() {
-          if (!dragging) return;
-          dragging = false;
-          strip.style.cursor = "grab";
-          strip.style.scrollSnapType = "";       // let CSS snap-to-card settle it
-          window.removeEventListener("pointermove", onMove);
-          window.removeEventListener("pointerup", onUp);
-          if (moved > 6) {   // it was a drag, not a click — eat the link activation once
-            window.addEventListener("click", function swallow(ev) {
-              ev.stopPropagation(); ev.preventDefault();
-              window.removeEventListener("click", swallow, true);
-            }, true);
-          }
-        }
-        strip.addEventListener("pointerdown", function (e) {
-          if (e.pointerType === "touch" || e.button !== 0) return;   // let touch/native handle fingers
-          dragging = true; moved = 0;
-          startX = e.clientX; startScroll = strip.scrollLeft;
-          strip.style.cursor = "grabbing";
-          strip.style.scrollSnapType = "none";   // mandatory snap fights a free drag; restore on release
-          window.addEventListener("pointermove", onMove, { passive: false });
-          window.addEventListener("pointerup", onUp);
+        strip.classList.add("rolling");
+        var belt = conveyor(track, 1, 6, -3);       // 6 seconds for one card to pass
+        strip.addEventListener("focusin", function (e) {   // by keyboard: bring it into view
+          var card = e.target.closest(".sigil");
+          if (!card || !card.matches(":focus-visible")) return;
+          belt.pan(strip.getBoundingClientRect().left + belt.step() * 0.5 - card.getBoundingClientRect().left);
         });
-        strip.style.cursor = "grab";   // signal the affordance
       }
     }
     function start() { whenP5(boot); }   // need both DOM ready and p5 loaded

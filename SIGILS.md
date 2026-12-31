@@ -55,7 +55,7 @@ element each frame (the packet, the flip seam, the verdict).
 After writing the sketch function:
 
 1. Register it in the `SK` map: `var SK = { ..., name: name };`
-2. Add one tile to the `.sigils` strip in the HTML:
+2. Add one tile to `.sigil-track` (inside `.sigils`) in the HTML:
 
 ```html
 <a class="sigil" data-sketch="name" href="https://zntznt.com/<repo>/">
