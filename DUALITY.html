@@ -839,9 +839,15 @@ vec3 stuff(int fin, int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float d
       float e = bare * (1. - smoothstep(.30, .62, 185. * length(m - t * clamp(dot(m, t) / dot(t, t), 0., 1.)))); up += e * m; bare -= e;
     }
     k = smoothstep(.30, .70, inks(sheet, (g - up) / half_ * .5 + .5, mix(2., .6, fine(g)))[pic]);
-    if (big_ > .5) { vec4 t = dye_(sheet, g - up); K = mix(K, max(t.rgb, vec3(.010)) * 1.15, step(.3, t.a)); }
+    float seam = 0.;
+    if (big_ > .5) {                                     // one colour at a time, through a stencil each. glue's runny, so no patch keeps a square corner, and the next one never stands quite up against it
+      vec2 z = g - up + (h2(cell + 71.) - .5) * (h1(cell + 43.) > .955 ? .034 : .0050); vec4 q_[5]; float win = -1., any_ = 0.; vec4 t = vec4(0.);      // and a few land in the wrong glue
+      for (int i = 0 + int(min(time, 0.)); i < 5; i++) { vec2 o = i == 0 ? vec2(0.) : vec2(i < 3 ? 1. : -1., i % 2 == 0 ? 1. : -1.) * .0100; q_[i] = dye_(sheet, z + o); q_[i] = q_[i].a > .3 ? vec4(q_[i].rgb, 1.) : vec4(0.); any_ = max(any_, q_[i].a); }
+      for (int i = 0 + int(min(time, 0.)); i < 5; i++) { float n = i == 0 ? .5 : 0.; for (int j = 0; j < 5; j++) n += step(dot(abs(q_[i] - q_[j]), vec4(1.)), .03); if (n > win) { win = n; t = q_[i]; } }
+      seam = clamp((5.5 - win) / 2.5, 0., 1.); if (any_ > .5) k = t.a; else if (big_ > .98) k = 0.; K = mix(K, max(t.rgb, vec3(.010)) * 1.15, t.a);
+    }
     float side = .30 + .70 * sqrt(max(0., 1. - tv * tv)), lum = .13 + 1.02 * side * sqrt(max(0., 1. - ta * ta)) + .26 * side * sqrt(max(0., 1. - tb * tb));      // light catches the side of a fibre, not the end. look down into them and it's dark
-    return mix((G * 1.25 + vec3(.012, .015, .028)) * (1. - .5 * d), K * .80, k) * clamp(lum, .12, 1.6) * (.58 + .72 * hair);      // short of full, or a stroke in the light has no fibres in it
+    return mix((G * 1.25 + vec3(.012, .015, .028)) * (1. - .5 * d), K * .80, k) * clamp(lum, .12, 1.6) * (.58 + .72 * hair) * (1. - .42 * seam);      // short of full, or a stroke in the light has no fibres in it
   }
 #endif
 #if defined ALL || defined M15
