@@ -438,7 +438,8 @@ vec3 gutter(vec2 g, float w, float aa) {
 // where you are in the picture, in squares, and how big one is. it's as tall as the card and over on the right, or as wide and at the bottom
 vec3 square_(int sheet, vec2 g) { vec3 s = sits_[sheet]; return vec3((g.x - s.x) / s.z, (s.y - g.y) / s.z, s.z); }
 vec4 dye_(int sheet, vec2 g) { ivec2 i = ivec2(floor(square_(sheet, g).xy)); return min(i.x, i.y) < 0 || max(i.x, i.y) > 31 ? vec4(0.) : texelFetch(art, i + ivec2(0, 32 * sheet), 0); }
-float there_(int sheet, vec2 g);
+float there_(int sheet, vec2 g); vec4 ink_at(int sheet, vec2 g, float px);
+float lamp_(int sheet, vec2 g, float px) { vec3 q = square_(sheet, g); vec2 i_ = floor(q.xy + .5), at_ = clamp(i_ + clamp((q.xy - i_) * q.z / px, -.5, .5), vec2(.5), vec2(31.5)); vec4 t = textureLod(art, (at_ + vec2(0., 32. * float(sheet))) / vec2(32., 1024.), 0.); return pow(t.r, .625) * step(.5, t.a) * step(0., min(min(q.x, q.y), 32. - max(q.x, q.y))); }
 /* printing ink's see-through. straight on foil it goes metallic, and wherever it has to stay solid somebody puts white down first: the pale colours, mostly.
    on plastic there's nothing shiny under it, so it's white all over, and the ink's screened on thick */
 bool thin_ink(int fin) { return fin < 13; }
@@ -449,6 +450,11 @@ float hides_(int fin, vec3 t) { return max(max(white_(t), smoothstep(.060, .020,
 float fine(vec2 g) { return (1. - big_) * max(slim_, smoothstep(.40, .34, half_.y - g.y)); }
 float number(vec2 g) { return fine(g) * smoothstep(.11, .17, g.x); }
 
+/* the number on its own. a third of a millimetre thick, and no die presses anything that thin, so on some of them it can only be printed */
+float digits_(int sheet, vec2 g) {
+  float y = half_.y - g.y, s_ = .17 * half_.y, m = .17 * half_.x; if (shown_[sheet] < .5 || half_.x < half_.y) return smoothstep(.40, .34, y) * smoothstep(.11, .17, g.x);
+  return smoothstep(m + s_ * 1.15, m + s_ * 1.35, y) * smoothstep(m + s_ * 2.6, m + s_ * 2.3, y) * smoothstep(.10, .0, g.x);
+}
 float bone(vec2 p, vec2 a, vec2 b) { p -= a; b -= a; return length(p - b * clamp(dot(p, b) / dot(b, b), 0., 1.)); }
 /* ※ again, the seal's but fatter, blurred by e and grown by o. two bars and four dots, and each one smears on its own */
 float slab_(float x, float w, float e) { return smoothstep(-w - e, -w + e, x) - smoothstep(w - e, w + e, x); }
@@ -576,6 +582,14 @@ vec3 cast_(int sheet, vec2 g, vec3 K, float sd, vec3 v, vec3 a, vec3 b) {
   vec3 c = metal_ * (.07 + .26 * max(dot(N, a), 0.) + .50 * sky + .66 * exp(-dot(o, o) * 9.) + .30 * exp(-dot(o2, o2) * 8.));
   return c * mix(vec3(1.), vec3(.085, .070, .085), dirt) + (metal_ * .6 + .25) * .55 * exp(-dot(o, o) * 38.) * (1. - dirt) * (1. - dirt);
 }
+/* four see-through inks straight on the metal, in dots, 133 to the inch. the black's last and a tenth of a millimetre out. there's no white, so white's wherever there isn't any */
+vec4 four_(int sheet, vec2 g, float sd, float px) {
+  vec3 t = ink_at(sheet, g, px).rgb, z = ink_at(sheet, g + vec2(cos(sd * 40.), sin(sd * 40.)) * .0026, px).rgb; if (there_(sheet, g + vec2(cos(sd * 40.), sin(sd * 40.)) * .0026) < .5) z = t; t = pow(t, vec3(.82)); z = pow(z, vec3(.82));
+  float hi = max(t.r, max(t.g, t.b)), key = max(z.r, max(z.g, z.b)); vec4 much = vec4(hi < .04 ? vec3(0.) : 1. - t / hi, 1. - min(1., key < .04 ? key : key / .86)), d; const float LPI = 1277.;
+  d.x = dot(cos(rot(.262) * g * LPI), vec2(.25)); d.y = dot(cos(rot(1.309) * g * LPI), vec2(.25)); d.z = dot(cos(g * LPI), vec2(.25)); d.w = dot(cos(rot(.785) * g * LPI), vec2(.25)); d += .5;
+  float soft = LPI * px * .16; vec4 ink = mix(clamp((d - 1. + much) / max(soft, .02) + .5, 0., 1.), much, smoothstep(.12, .45, soft)); ink = mix(ink, much, step(.985, much) + step(much, vec4(.015)));
+  return vec4((1. - ink.xyz) * (1. - ink.w * .985), 1.);
+}
 vec3 plate(int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float sd, float light, vec3 v, vec3 a, vec3 b) {
   float small = fine(g), w = mix(.019, .0065, small), px = 2. * zoom / res.y; vec2 e = vec2(mix(.007, .0025, small), 0.);
   float d = depth_(sheet, pic, g); vec2 up = vec2(depth_(sheet, pic, g + e) - depth_(sheet, pic, g - e), depth_(sheet, pic, g + e.yx) - depth_(sheet, pic, g - e.yx)) / (2. * e.x);
@@ -586,7 +600,8 @@ vec3 plate(int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float sd, float 
   if (how == 6) { cast_ = smoothstep(-w * .05, w * .22, d) * smoothstep(.010, -.002, box(g, half_ - .062, .03)); vec2 E = vec2(.22, 0.), z = g * 44.; n += cast_ * smoothstep(w * .6, w * 1.3, d) * vec2(abs(fbm(z + E) - .47) - abs(fbm(z - E) - .47), abs(fbm(z + E.yx) - .47) - abs(fbm(z - E.yx) - .47)) * 1.05; float bd = (box(g, half_ - .056, .036)) / w; n -= normalize(g / half_ / half_ * abs(g / half_) + 1e-5) * exp(-bd * bd * 2.2) * .6; }
   vec2 q = g + sd * 7.; float l1 = drag_(q, 260., 2.6), l2 = drag_(q + 3., 610., 5.), l3 = drag_(q + 9., 95., 1.1), grain = l1 * .55 + l2 * .45, grease = clamp(felt(sheet, g).a, 0., 1.); grease *= .55 + .9 * (fbm(g * 9.) - .1);
   vec3 tint = light > .5 ? G / max(G.r, max(G.g, G.b)) * .92 + .03 : mix(vec3(.44, .47, .55), G / max(G.r, max(G.g, max(G.b, 1e-4))) * .55, .42), face = dot(K, vec3(.21, .72, .07)) > .02 ? K * 1.08 + .02 : K * 1.5 + vec3(.035, .045, .075);
-  if (shown_[sheet] > .5) { vec3 t = dye_(sheet, g).rgb; tint = mix(tint, vec3(.84, .85, .87) * pow(t, vec3(.82)) + .008, there_(sheet, g)); }
+  float flat_ = how == 0 || how > 1 && how < 6 && small > .5 ? digits_(sheet, g) : 0.; n *= 1. - flat_; side *= 1. - flat_;
+  if (shown_[sheet] > .5) { vec4 t = four_(sheet, g, sd, px); tint = mix(tint, vec3(.84, .85, .87) * t.rgb + .008, there_(sheet, g)); }
   vec2 shine = -v.xy + vec2(0., .04); vec3 plate_ = vec3(0.), pol = vec3(0.);
 #if defined EYE
   vec3 room_ = 5. * rooms(shine + 2. * n + vec2(l3 * .10, grain * .34));      // it's blurred already, once'll do
@@ -612,7 +627,7 @@ vec3 plate(int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float sd, float 
   }
   if (how == 6) tint = dot(K, vec3(.21, .72, .07)) > .02 ? (K.b < .3 ? vec3(.74, .44, .235) : vec3(.70, .69, .66)) : vec3(.62, .60, .56); if (how == 6) plate_ = mix(plate_, vec3(.40 + .35 * a.z), .45);      // all one metal, painted black in the low bits
   vec3 c = tint * plate_; c = mix(c, tint * (.06 + .85 * rooms(shine + 2.2 * n) + .7 * BYS1 * sheen(normalize(v + a) - vec3(n, 0.), 60.).x), side * (1. - top) * .75);      // stretched smooth where it bends
-  if (how != 1 && how != 5) c *= 1. - .50 * exp(-pow((d - w * 1.75) / (w * .55), 2.));      // and it's dark in the corner
+  if (how != 1 && how != 5) c *= 1. - .50 * (1. - flat_) * exp(-pow((d - w * 1.75) / (w * .55), 2.));      // and it's dark in the corner
   vec3 L = face * mix(pol, plate_ * 1.15, .30) * (1. + .30 * grain) + .05 * pol * pol; if (how == 4) L *= 1. - .30 * exp(-pow((d + w * 1.0) / (w * .5), 2.));
   if (how == 1) {                                        // enamel, sitting a bit low, and it's sucked up at the sides
     float in_ = mix(smoothstep(-w * .30, -w * .50, d), k, small); vec2 m = -up * .10 * smoothstep(-w * 1.4, -w * .5, d); vec3 h = normalize(v + a) - vec3(m, 0.);
@@ -620,6 +635,7 @@ vec3 plate(int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float sd, float 
   } else if (how == 5) c = mix(c, vec3(.86, .87, .90) * (.10 + .85 * rooms(shine + 2.4 * n) + .8 * BYS1 * sheen(normalize(v + a) - vec3(n, 0.), 30.).x), dot_);      // it goes through the colour to the bare metal
   else if (how == 6) { vec3 o = normalize(v + a) - vec3(n, 0.); c = mix(c, min(G, vec3(.05)) * .15 + .005 + .050 * sheen(o, 14.) + .16 * sheen(o, 120.) + .012 * room(shine + 2. * n), cast_); }
   else c = mix(c, L, max(top, k * .999) * smoothstep(w * .5, w * .1, d));
+  if (flat_ > 0.) c = mix(c, mix(tint, vec3(.84, .85, .87) * pow(max(K, vec3(.004)), vec3(.82)) + .008, k) * plate_, flat_);
   float rim = box(g, half_, .075); c *= 1. - .35 * smoothstep(-.030, -.012, rim) * smoothstep(-.002, -.010, rim); return c;
 }
 #endif
@@ -763,9 +779,11 @@ vec3 hem(vec2 p, vec3 col, float px, vec3 v, vec3 a, vec3 b) {
 /* one sequin, hanging off its thread by a hole near the edge. down is one side, up's the other, and brushed halfway it just stands there */
 const float DISC = .041, HOLE = .029;
 vec3 disc(vec2 at, vec2 q, float turn, float tall, int sheet, int pic, vec3 G, vec3 K, vec2 g, vec3 v, vec3 a, vec3 b) {
-  bool back = tall > 0.; vec2 e = vec2(q.x, q.y - HOLE), home = at + vec2(q.x, back ? q.y : -q.y), j = h2(at * 41. + 3.) - .5; float k = inks(sheet, home / half_ * .5 + .5, .2)[pic], r = length(e) / DISC, small = fine(home);
-  vec3 col = back ? mix(K, G, k) : mix(G, K, k);
-  if (shown_[sheet] > .5) { vec3 z = square_(sheet, home); vec2 i_ = floor(z.xy + .5); vec3 dye = textureLod(art, (clamp(i_ + clamp((z.xy - i_) * z.z / max(2. * zoom / res.y, .004), -.5, .5), vec2(.5), vec2(31.5)) + vec2(0., 32. * float(sheet))) / vec2(32., 1024.), 0.).rgb; float d = depth_(sheet, pic, home); col = mix(mix(dye * .92 + .004, K.r + K.g > .25 ? vec3(.004, .004, .010) : vec3(.72), smoothstep(.026, .016, d)), K, k); if (back) col = pow(1. - pow(clamp(col, 0., 1.), vec3(.4545)), vec3(2.2)) * .92 + .004; }      // printed on both sides, right across all of them. the back's the opposite of the front, every colour of it
+  bool back = tall > 0.; vec2 e = vec2(q.x, q.y - HOLE), home = at + vec2(q.x, back ? q.y : -q.y), j = h2(at * 41. + 3.) - .5; float k = inks(sheet, home / half_ * .5 + .5, .2)[pic], r = length(e) / DISC; const float small = 0.;
+  // it's printed with them all lying down, so the ink only gets to the bit that isn't under a neighbour. you don't see the rest till you brush them
+  vec2 u_ = vec2(abs(q.x), back ? q.y : -q.y) * vec2(1., back ? 1. : -1.); float hid = min(length(u_ - vec2(.037, HOLE - .0315)), length(vec2(u_.x, u_.y - HOLE + .063))) - DISC; hid = smoothstep(-.002, -.006, hid);
+  k *= 1. - hid; vec3 col = back ? mix(K, G, k) : mix(G, K, k);
+  if (shown_[sheet] > .5) { vec3 z = square_(sheet, home); vec2 i_ = floor(z.xy + .5); vec3 dye = textureLod(art, (clamp(i_ + clamp((z.xy - i_) * z.z / max(2. * zoom / res.y, .004), -.5, .5), vec2(.5), vec2(31.5)) + vec2(0., 32. * float(sheet))) / vec2(32., 1024.), 0.).rgb; float d = depth_(sheet, pic, home); col = mix(mix(dye * .92 + .004, K.r + K.g > .25 ? vec3(.004, .004, .010) : vec3(.72), smoothstep(.026, .016, d)), K, k); if (back) col = pow(1. - pow(clamp(col, 0., 1.), vec3(.4545)), vec3(2.2)) * .92 + .004; col = mix(col, vec3(.84), hid); }      // printed on both sides, right across all of them. the back's the opposite of the front, every colour of it
   vec3 n = (vec3((back ? -1. : 1.) * e.x / DISC * .26 + j.x * .44, (back ? -1. : 1.) * (sin(turn) * .9 - .117) + e.y / DISC * .26 * (back ? -1. : 1.) + j.y * .40, 1.)); n.xy *= 1. - .6 * small;
   vec3 c = col * mix(.15, .40, small) + .001, tint = col + .022 * (col / max(max(col.r, max(col.g, col.b)), .01)) + .004;
   for (float i = 0.; i < 2.; i++) {                      // shiny plastic, so it's a little round mirror. mostly you see the dark room, and then the light goes across it in a slash
@@ -817,13 +835,13 @@ vec3 stuff(int fin, int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float d
     }
     vec2 n = vec2(depth_(sheet, pic, g + e) - depth_(sheet, pic, g - e), depth_(sheet, pic, g + e.yx) - depth_(sheet, pic, g - e.yx)) / .032;
     n = h < 0. ? n * (1. - smoothstep(.0, .04, -h)) * .95 : -n * exp(-h * 26.) * .5 * (1. - .6 * number(g));
-    n += sign(q) * pow(abs(q), vec2(7.)) * .7;
+    float flat_ = digits_(sheet, g); n *= 1. - flat_; n += sign(q) * pow(abs(q), vec2(7.)) * .7;
     n += vec2(felt(sheet, g + E).r - felt(sheet, g - E).r, felt(sheet, g + E.yx).r - felt(sheet, g - E.yx).r) / .06 * .13;
     n += fat; vec3 N = normalize(vec3(n, 1.)), c = mix(G * 1.1 + .014, K, k); if (on_) c = mix(c, dye_(sheet, g).rgb * .74 + .002, there_(sheet, g) * (1. - k));
     c *= .16 + 1.05 * max(dot(N, a), 0.) + .22 * max(dot(N, b), 0.);
     c += .55 * pow(max(dot(N, ha), 0.), 110.) + .16 * pow(max(dot(N, ha), 0.), 9.) + .05 * rooms(-v.xy + n * 1.3);
     if (on_) { float in_ = there_(sheet, g); c -= (.16 * pow(max(dot(N, ha), 0.), 9.) + .042 * rooms(-v.xy + n * 1.3)) * in_; float t = weld / .0075; c = mix(c, (G * .25 + .50) * (.24 + .72 * a.z), .80 * exp(-t * t)); vec3 w_ = rooms(-v.xy + n * 1.7); c += .55 * w_ * w_ * w_ * smoothstep(.20, .55, length(fat)) * smoothstep(.0, -.012, weld); }      // pressed flat, there's only vinyl left
-    return c * (1. - .45 * exp(-h * h / .00007));
+    return c * (1. - .45 * (1. - flat_) * exp(-h * h / .00007));
   }
 #endif
 #if defined ALL || defined M20
@@ -907,10 +925,17 @@ vec3 stuff(int fin, int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float d
   }
 #endif
 #if defined ALL || defined M25
+#define onto_(p) inks(sheet, (p) / half_ * .5 + .5, .2)[pic]
   while (fin == 25) {                                       // glow in the dark. it only gives back what you give it
-    float m = light > .5 ? 1. - k : k, h = max(depth_(sheet, pic, g), 0.); vec3 day = vec3(.60, .66, .47), tint = sd > .4 ? vec3(.16, 1., .34) : vec3(.10, .80, .85);
+    float m = light > .5 ? 1. - k : k, thin_ = light > .5 ? 0. : 1. - min(min(onto_(g + vec2(.0045, 0.)), onto_(g - vec2(.0045, 0.))), min(onto_(g + vec2(0., .0045)), onto_(g - vec2(0., .0045)))), h = max(depth_(sheet, pic, g), 0.); vec3 day = vec3(.60, .66, .47), tint = sd > .4 ? vec3(.16, 1., .34) : vec3(.10, .80, .85);
     float grain = .90 + .2 * h1(floor(g * 240.)), got = .20 + f.r; got *= got;
-    if (shown_[sheet] > .5) { vec3 q = square_(sheet, g); vec2 i_ = floor(q.xy + .5), at_ = clamp(i_ + clamp((q.xy - i_) * q.z / (2. * zoom / res.y), -.5, .5), vec2(.5), vec2(31.5)); vec4 t = textureLod(art, (at_ + vec2(0., 32. * float(sheet))) / vec2(32., 1024.), 0.); m = max(m, t.r * step(.5, t.a) * step(0., min(min(q.x, q.y), 32. - max(q.x, q.y))) * smoothstep(.010, .020, h)); }      // the light bits of the picture are the ink that glows. a thinner coat's a dimmer one
+    if (shown_[sheet] > .5) {                            // the light bits of the picture are the ink that glows. it's full of grit, so it goes through a mesh you could sift flour with, and that can't do grey: only dots, about a millimetre apart
+      float px = 2. * zoom / res.y, t = lamp_(sheet, g, px), t_ = lamp_(sheet, g, 1e-4), off_ = smoothstep(.019, .019 + px, h); vec2 o = vec2(.0055, 0.);
+      float all_ = min(min(lamp_(sheet, g + o, px), lamp_(sheet, g - o, px)), min(lamp_(sheet, g + o.yx, px), lamp_(sheet, g - o.yx, px)));
+      float dots = .5 + dot(cos(rot(.3927) * g * 262.), vec2(.25)), soft = max(262. * px * .30, .02), ink_ = (t_ > .93 ? smoothstep(.45, .95, t) : t_ < .05 ? 0. : clamp((dots - 1. + t_) / soft + .5, 0., 1.)) * off_;
+      if (ink_ > m) thin_ = 1. - smoothstep(.55, .95, all_); m = max(m, ink_);
+    }
+    m *= 1. - .42 * thin_ * (light > .5 ? 0. : 1.);      // there's white under it to throw the light back out, but it stops short of the edge, and there isn't room for any under a dot
     if (sheet == 0) glow_ = tint * (m * grain + (light > .5 ? 0. : .16 * exp(-h * 16.) * (1. - k))) * (.30 * got + .10 * sqrt(got)) + m * .16 * max(got - .7, 0.);
     vec3 c = mix(light > .5 ? K * .9 : G * 1.1 + .006, day * grain * (.55 + .5 * a.z), m);
     return c * (1. - .4 * d * (light > .5 ? 1. : 0.)) + .10 * BY1 * sheen(ha, 18.);
@@ -1124,7 +1149,7 @@ vec3 stuff(int fin, int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float d
     if (two >= 0) c = disc(hook[two], on[two], turn[two], tall[two], sheet, pic, G, K, g, v, a, b) * .55;
     if (one >= 0) {
       float dim = 1.; for (int i = 0; i < 14; i++) if (i != one && z[i] > best) dim = min(dim, .34 + .66 * smoothstep(-.002, .014, d_[i]));      // the one on top leaves a shadow
-      c = mix(c, disc(hook[one], on[one], turn[one], tall[one], sheet, pic, G, K, g, v, a, b) * mix(dim, 1., .5 * fine(g)), smoothstep(px * .7, -px * .7, d_[one]));
+      c = mix(c, disc(hook[one], on[one], turn[one], tall[one], sheet, pic, G, K, g, v, a, b) * dim, smoothstep(px * .7, -px * .7, d_[one]));
     }
     return c;
   }
