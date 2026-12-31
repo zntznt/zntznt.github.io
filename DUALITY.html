@@ -193,17 +193,7 @@ float seal_(vec2 p) {                                    // how far to the neare
 vec4 pattern(int k, vec2 p, float s) {
   vec2 g = p; p += s * 31.;
 #if defined ALL || defined M0
-  if (k == 0) {                                          // cosmos
-    vec4 r = vec4(.5 + .5 * sin(p.x * .9 + p.y * 1.3), 1500., .35, 0.);
-    for (float i = 0.; i < 3.; i++) {
-      float z = 3. + i * 4.; vec2 q = p * z + i * 9.1, n = floor(q), j = h2(n + i);
-      float R = .12 + .3 * h1(n + 3. + i), d = length(fract(q) - mix(vec2(R), vec2(1. - R), j));
-      if (d < R) r = vec4(j.x * 6.28 + d / R * 1.6, 1250. + 700. * j.y, .7 + .6 * smoothstep(R * .5, R, d), 0.);
-    }
-    vec2 q = p * .95 + 4.3, n = floor(q); q = fract(q) - .5 - (h2(n + 6.) - .5) * .3; float d = length(q), t = atan(q.y, q.x), arm = .5 + .5 * cos(2. * t + (h1(n) > .5 ? 7. : -7.) * log(d + .03));
-    if (h1(n + 2.) > .45 && d < .40) { float on = max(smoothstep(.40, .85, arm) * smoothstep(.40, .28, d), smoothstep(.08, .05, d)); if (on > .1 || d < .24) r = vec4(h1(n + 9.) * 6.28 + 2.2 * d, 1400. + 500. * d, 1.7 * on, 0.); }      // and a swirl now and then
-    return r;
-  }
+  if (k == 0) return vec4(0., 1500., 1., 0.);
 #endif
 #if defined ALL || defined M2
   if (k == 2) { p -= s * 31.; p -= vec2(.25, -.2) * half_; float t = atan(p.y, p.x); if (s > .5) t = floor(t / .3927 + .5) * .3927;    // the cheap ones went round in sixteen steps
@@ -319,6 +309,46 @@ vec3 crowd(int sheet, int pic, vec2 g, float s, vec3 v, vec3 a, vec3 b) {
 }
 #endif
 vec3 square_(int sheet, vec2 g); float there_(int sheet, vec2 g);
+#if defined ALL || defined M0
+/* what one little patch of grating sends you. t is which way its grooves run */
+vec3 split_(vec3 v, vec3 a, vec3 b, float t, float gap, float tight) {
+  vec2 d = vec2(cos(t), sin(t)), n = vec2(-d.y, d.x), p = (v + a).xy, q = (v + b).xy; float u = abs(dot(p, d)) * gap, w = abs(dot(q, d)) * gap, x = dot(p, n), y = dot(q, n);
+  return BY1 * (spectrum(u) + .7 * spectrum(u * .5)) * exp(-x * x * tight) + .7 * BY2 * (spectrum(w) + .7 * spectrum(w * .5)) * exp(-y * y * tight);
+}
+/* two real ones. cosmos is clouds, each all one dull colour, and flat dots in drifts. galaxy star is short level streaks and a few pointed stars. most of it's asleep till you tip it */
+vec3 sky_(vec2 g, float s, vec3 v, vec3 a, vec3 b, out float keep) {
+  float px = 2. * zoom / res.y, q = floor(s * 97.); vec3 c; keep = 1.;
+  if (mod(q, 3.) < 2.) {
+    vec2 w = (g + .050 * sin(g.yx * vec2(5.3, 6.1) + q) + .018 * sin(g.yx * vec2(17., 14.) + q * 2.)) * 2.7 + q, o = floor(w); c = vec3(0.);
+    for (int i = 0 + int(min(time, 0.)); i < 9; i++) {   // round ones with soft edges, lying over each other
+      vec2 n = o + vec2(i % 3, i / 3) - 1., e = w - n - .15 - .7 * h2(n + 1.); float in_ = smoothstep(1., .80, length(e) / mix(.46, .92, h1(n + 2.))); if (in_ <= 0.) continue;
+      vec3 l = h1(n + 9.) < .16 ? vec3(0.) : split_(v + vec3(e * .11, 0.), a + vec3(e * .06, 0.), b + vec3(e * .06, 0.), h1(n + 5.) * 3.1416, 1050. + 650. * h1(n + 7.), 2.0); l = l / (.40 + max(l.r, max(l.g, l.b))) * .56; c = mix(c, l, in_);      // nearly one colour each. you'd hold it further off than this
+    }
+    keep = 1. - .85 * max(c.r, max(c.g, c.b));
+    for (float i = 2.; i >= 0.; i--) {
+      float Z = i < 1. ? 4.1 : i < 2. ? 9. : 16.; vec2 m = rot(i * .7) * g * Z + q * (i + 1.), n = floor(m), j = h2(n + i * 5.); float R_ = mix(.065, i < 1. ? .150 : .135, pow(h1(n + 3.), 2.)); m = fract(m) - mix(vec2(R_ * 1.8), vec2(1. - R_ * 1.8), j);
+      vec2 o_ = rot(-i * .7) * (n - q * (i + 1.)) / Z; float drift = smoothstep(.40, .66, .5 + .25 * sin(o_.x * 4.7 + q) + .25 * sin(o_.y * 5.9 + o_.x * 2.1 + q * 2.));      // asked once for the whole dot, or you'd get half of one
+      if (h1(n + 11.) > (i < 1. ? .40 : i < 2. ? .10 + .50 * drift : .03 + .48 * drift)) continue;
+      float d = length(m) - R_; if (i < 1. && h1(n + 13.) > .84) { vec2 e = sqrt(abs(rot(-i * .7) * m)); d = (e.x + e.y) * (e.x + e.y) * .55 - R_ * .85; }      // a pointed one, now and then
+      float in_ = smoothstep(px * Z * .6, -px * Z * .6, d); if (in_ <= 0.) continue;
+      vec3 l = split_(v, a, b, h1(n + 17.) * 3.1416, 1150. + 500. * h1(n + 19.), 7.); c = mix(c, l * 2.6, in_); keep = mix(keep, mix(h1(n + 23.) > .5 ? 1.35 : .72, .12, min(1., 1.6 * max(l.r, max(l.g, l.b)))), in_);      // where it goes to colour it's no mirror
+    }
+  } else {
+    float x = g.x * 3.3 + .22 * sin(g.y * 4. + q) + q, n0 = floor(x), f0 = fract(x); vec2 n1 = vec2(n0, floor(g.y * 1.6 + h1(vec2(n0, q)) * 3.)); vec2 f1 = vec2(f0, fract(g.y * 1.6 + h1(vec2(n0, q)) * 3.));      // upright blocks behind, dull and soft
+    c = split_(v, a, b, h1(n1 + 5.) * 3.1416, 1050. + 650. * h1(n1 + 7.), 2.); c = c / (.40 + max(c.r, max(c.g, c.b))) * .36 * smoothstep(.0, .22, min(f1.x, 1. - f1.x)) * smoothstep(.0, .22, min(f1.y, 1. - f1.y)); keep = 1. - .85 * max(c.r, max(c.g, c.b));
+    for (float i = 0.; i < 2.; i++) {                    // the streaks
+      vec2 Z = vec2(3.9, 19.) * (1. + i * .45), e = g * Z + vec2(0., q + i * 7.); float row = floor(e.y); e.x += h1(vec2(row, i + q)) * 9.; vec2 n = floor(e), j = h2(n + i); if (h1(n + 11.) > .62) continue;
+      e = (fract(e) - .5 - vec2(.16, .12) * (j - .5)) / vec2(.15 + .20 * h1(n + 3.), .10 + .16 * h1(n + 4.)); float glow = exp(-dot(e, e) * 1.5) * smoothstep(1.4, .8, abs(e.x) * .5);
+      c += split_(v, a, b, h1(n + 17.) * 3.1416, 1100. + 550. * h1(n + 19.), 4.) * glow * 2.1; keep *= 1. - .35 * glow;
+    }
+    vec2 e = g * 2.5 + q * 3., n = floor(e), j = h2(n + 31.); if (h1(n + 33.) < .52) {
+      float R_ = .10 + .17 * h1(n + 35.); e = fract(e) - mix(vec2(R_), vec2(1. - R_), j); vec2 l = sqrt(abs(e)), k = sqrt(abs(rot(.7854) * e) * 1.55); float d = min(min((l.x + l.y) * (l.x + l.y), (k.x + k.y) * (k.x + k.y)), length(e) * 3.2) - R_, in_ = smoothstep(px * 2.5 + .004, -px * 2.5 - .004, d);
+      vec3 t = split_(v, a, b, h1(n + 37.) * 3.1416, 1150. + 450. * h1(n + 39.), 3.); c = mix(c, t * 2.8, in_) + t * .30 * exp(-dot(e, e) / (R_ * R_) * 9.); keep = mix(keep, mix(1.35, .12, min(1., 1.6 * max(t.r, max(t.g, t.b)))), in_);
+    }
+  }
+  return c;
+}
+#endif
 vec3 foiled(int k, vec2 p, float s, vec3 v, vec3 a, vec3 b, int sheet, int pic, vec2 g) {
   vec3 ha = normalize(v + a), hb = normalize(v + b); vec2 look = v.xy / max(v.z, .12), shine = 2. * vec2(0.) - v.xy;
 #if defined ALL || defined M9
@@ -394,7 +424,10 @@ vec3 foiled(int k, vec2 p, float s, vec3 v, vec3 a, vec3 b, int sheet, int pic, 
   mirror_ = room(m_);
 #endif
   mirror_ = .035 + .20 * mirror_ + .42 * mirror_ * mirror_ * mirror_ + .60 * BYS1 * sheen(ha - vec3(lean, 0.), 16.).x + .22 * BYS2 * sheen(hb - vec3(lean, 0.), 16.).x; mirror_ *= (1. - .80 * gap_) * (1. - .16 * min(f.z, 1.));      // what the grooves bend away, the mirror doesn't get back
-  vec3 c = BY1 * grating(v + a - vec3(press_ * 1.5, 0.), f.x, f.y) * 1.15 + BY2 * grating(v + b - vec3(press_ * 1.5, 0.), f.x, f.y) * .7;
+  vec3 c = vec3(0.);
+#if defined ALL || defined M2 || defined M4 || defined M5 || defined M6 || defined M23
+  c = BY1 * grating(v + a - vec3(press_ * 1.5, 0.), f.x, f.y) * 1.15 + BY2 * grating(v + b - vec3(press_ * 1.5, 0.), f.x, f.y) * .7;
+#endif
 #if defined ALL || defined M3
   if (k == 3 && shown_[sheet] > .5) { mirror_ *= .30; return crowd(sheet, pic, g, s, v, a, b) + .10 + .35 * BY1 * sheen(normalize(v + a), 9.); }
   if (k == 3) { mirror_ *= .62; return crowd(sheet, pic, g, s, v, a, b) + .10 + .35 * BY1 * sheen(normalize(v + a), 9.); }
@@ -411,15 +444,15 @@ vec3 foiled(int k, vec2 p, float s, vec3 v, vec3 a, vec3 b, int sheet, int pic, 
     tube_ = 0.; c *= 5.; if (k == 7) plain_ = whole_ + ALU * .48 * (.4 + .6 * a.z);      // surge runs under everything, letters too
   }
 #endif
+#if defined ALL || defined M0
+  if (k == 0) { float keep; c = sky_(g, s, v, a, b, keep); mirror_ = mix(mirror_, .20, .45) * keep * .72; }
+#endif
   c = c * f.z + .10 + .35 * BY1 * sheen(normalize(v + a), 9.);
 #if defined ALL || defined M6
   if (f.w > 0.) {                                        // flakes lie at all angles, a few always catch it
     vec2 t = vec2(cos(f.x), sin(f.x)) * (f.w - 1.) * .55;
     c += 3.2 * exp(-dot(t - ha.xy, t - ha.xy) * 260.) * (.5 + spectrum(430. + 230. * (f.w - 1.)));
   }
-#endif
-#if defined ALL || defined M0
-  if (k == 0) { vec3 z = shard(p * 15. + 40.); float t = h1(z.xy) * 6.28; c += (BY1 * grating(v + a, t, 1500.) + BY2 * grating(v + b, t, 1500.) * .7) * 1.6 * smoothstep(.25, .5, z.z) * step(.6, h1(z.xy + 3.)); }     // and stars between the bubbles
 #endif
   return c;
 #endif
