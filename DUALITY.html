@@ -1728,8 +1728,9 @@ vec3 pressed_(int sheet, int pic, vec2 g, vec2 deep, vec2 look, vec3 v, vec3 a, 
   bool loose = kind[sheet].y > 1.5; vec2 off = loose ? vec2(sd > .5 ? .036 : -.036, .024) : vec2(0.), hole = uv;
   uv -= off / half_ * .5; sh -= off / half_ * .5;
   float k = inks(sheet, uv, .2)[pic], d = inks(sheet, sh, .2)[pic];
-  float e = inks(sheet, uv + vec2(-.0022, .003), .2)[pic] - inks(sheet, uv - vec2(-.0022, .003), .2)[pic];   // stamped edges
-  if (back_ && fin != 35) k = d = e = 0.;                // none of the ink's on this side
+  /* the die pushes the words in a bit, so there's a wall all round them, a fifth of a millimetre wide and leaning into the letter */
+  vec2 o_ = (mix(.0030, .0018, fine(g)) + .5 * zoom / res.y) / half_ * .5, wall_ = vec2(inks(sheet, uv + vec2(o_.x, 0.), .2)[pic] - inks(sheet, uv - vec2(o_.x, 0.), .2)[pic], inks(sheet, uv + vec2(0., o_.y), .2)[pic] - inks(sheet, uv - vec2(0., o_.y), .2)[pic]); float e = -dot(wall_, a.xy) * 1.7;
+  if (back_ && fin != 35) { k = d = e = 0.; wall_ = vec2(0.); }               // none of the ink's on this side
 
 #if defined ALL || defined M41
   if (fin == 41) return acrylic_(sheet, pic, g, G, K, k, sd, v, a, b);
@@ -1774,7 +1775,8 @@ vec3 pressed_(int sheet, int pic, vec2 g, vec2 deep, vec2 look, vec3 v, vec3 a, 
     c = mix(c, vec3(.86, .02, .30), .92 * inks(sheet, hole + off * vec2(-.1, -1.5) / half_ * .5, .2)[pic]);
   }
 #endif
-  c = mix(c, fin == 6 && fine(g) < .5 ? K * (.34 + 1.5 * mirror_) + mirror_ * mirror_ * .5 * (.3 + K) + max(f - .5, 0.) * .16 : lettering(fin, K, g, v, a, b, vec2(e)), k);
+  if ((fin == 0 || fin == 6 || fin == 9) && !back_) { float px = 2. * zoom / res.y; c = mix(c, K.r + K.g > .25 ? vec3(.008, .008, .016) : vec3(.80, .77, .68) * (.42 + .58 * a.z), smoothstep(px, -px, depth_(sheet, pic, g) - mix(.011, .0065, fine(g)))); }      // a line round the words where it's busy, same as over a picture
+  c = mix(c, fin == 6 && fine(g) < .5 ? K * (.34 + 1.5 * mirror_) + mirror_ * mirror_ * .5 * (.3 + K) + max(f - .5, 0.) * .16 : lettering(fin, K, g, v, a, b, wall_), k);
 #if defined ALL || defined M3
   if (fin == 3 && k > 0. && fine(g) < .5) { vec2 n; vec4 q = dotted(g, n); float j = h1(n + sd * 53.) - .5; vec2 at_ = (n + .5) * DOT; c = mix(c, K * (.50 + .7 * mirror_) + lit(v, a, b, .9 + at_.x * 1.1 + at_.y * .7 + j * .34, 1450. + 160. * j, q.xy, 9.) * q.z * 1.5 * mix(vec3(1.), K / max(K.r, max(K.g, K.b)), .55), k); }
 #endif
@@ -1784,7 +1786,8 @@ vec3 pressed_(int sheet, int pic, vec2 g, vec2 deep, vec2 look, vec3 v, vec3 a, 
 #if defined ALL || defined M7
   if (fin == 7) c += foiled(7, g, sd, v, a, b, sheet, pic, g) * .14;
 #endif
-  c -= e * mix(vec3(.55, .42, .22), vec3(.30, .24, .16), light) * .8;
+  { vec2 h1_ = normalize(v + a).xy - wall_ * .36, h2_ = normalize(v + b).xy - wall_ * .36; float w_ = min(length(wall_), 1.);      // away from the lamp it's dark. where it leans halfway to you it glints, and that runs round the letter as you tip it
+    c = c * (1. - w_ * clamp(.42 + .80 * e, .0, .88)) + w_ * (1.05 * BY1 * exp(-dot(h1_, h1_) * 17.) + .40 * BY2 * exp(-dot(h2_, h2_) * 17.)) * mix(vec3(.75), mix(G, K, .5) / (.2 + max(mix(G, K, .5).r, max(mix(G, K, .5).g, mix(G, K, .5).b))), .55); }
 #if defined ALL || defined M23
   if (fin == 23) {                                       // silver latex over the good part
     float kept = sheet == 0 ? textureLod(scraped, (g + 1.28) / 2.56, 0.).r : 1., off_ = smoothstep(.56, .44, kept), lip = sheet == 0 ? kept - textureLod(scraped, (g + a.xy * .007 + 1.28) / 2.56, 0.).r : 0.;
