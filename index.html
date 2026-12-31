@@ -500,30 +500,49 @@ body.glitching::after {
 /* ---- a card opened up: it takes over the whole window, title and all. the same
    boxes and seams as the home page under it. filled by the script by the cards. ---- */
 .inner { position: relative; }
-.project {
+.panel {
   position: absolute;
   inset: 0;
   z-index: 3;
   padding: inherit;
   background: #001100;
   display: grid;
-  grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--line);
   text-align: left;
 }
-.project[hidden] { display: none; }
-.project > * { border: var(--line) double #33FF33; min-width: 0; }
-.project .header-box { grid-column: 1 / -1; text-align: center; }
-.project h1:focus { outline: none; }
+.panel[hidden] { display: none; }
+.panel > * { border: var(--line) double; min-width: 0; }
+.panel h1 { text-align: center; }
+.panel h1:focus { outline: none; }
+.project { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); }
+.project .header-box { grid-column: 1 / -1; }
 .project-canvas { padding: 0.6em; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; }
 .project-canvas canvas { display: block; }
 .project-side { display: flex; flex-direction: column; justify-content: space-between; padding: 0.6em 0; }
 .project-side p:first-child { font-size: 1.15em; line-height: 1.35; }
-.project-text { grid-column: 1 / -1; padding: 0.6em 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(51, 255, 51, 0.5) transparent; }
-.inner:has(.project:not([hidden])) .sigil-track,
-.inner:has(.project:not([hidden])) .button-track { animation-play-state: paused; }
+.project-text { grid-column: 1 / -1; }
+.project-text, .games-text { padding: 0.6em 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: currentColor transparent; }
+
+/* the games page, behind the two figures: red, on a wall of small faces. its words
+   come from PLAY.html, which stays the one place to edit them. */
+.games { color: #FF1E36; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
+.games .header-box { border-color: currentColor; }
+.games a { background: #FF1E36; }
+.games ul { columns: 2; margin: 0 1em; padding: 0.4em 0 0.4em 1.6em; border: solid; border-width: 1px 0; font-size: 1em; line-height: 1.1; }
+.games-text { display: flex; flex-direction: column; justify-content: space-between; }
+.games-text p { margin: 0.4em 0; }
+.games-text br + br { display: none; }
+.inner { transition: border-color 0.28s steps(4, end); }
+.inner:has(.games:not([hidden])) { border-color: #FF1E36; }
+#faces { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; display: grid; grid-auto-rows: 64px; }
+#faces i { background-size: 64px; image-rendering: pixelated; animation: face-in 0.01s backwards; }
+@keyframes face-in { from { visibility: hidden; } }
+.inner:has(.panel:not([hidden])) .sigil-track,
+.inner:has(.panel:not([hidden])) .button-track { animation-play-state: paused; }
 @media (max-width: 649px) {
   .project-side p:first-child { font-size: 1em; }
+  .games h1 { font-size: 1.3em; }
+  .games ul { font-size: 0.92em; line-height: 1.25; padding-left: 1.2em; margin: 0 0.5em; column-gap: 1.6em; }
   .content-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
   .sidebar { flex-direction: row; }
   .links-box, .mado-box { flex: 1; min-width: 0; display: grid; place-items: center; }
@@ -667,6 +686,7 @@ body.glitching::after {
   ];
 
   function glitchTransition() {
+    if (document.getElementById('faces')) return;   // the games page has its own wall
     // Add the (now gentle) glitch edge. Content no longer flashes.
     document.body.classList.add('glitching');
 
@@ -1054,7 +1074,7 @@ body.glitching::after {
         </div>
 
         <!-- where an opened card goes -->
-        <section class="project" aria-labelledby="project-title" hidden>
+        <section class="panel project" aria-labelledby="project-title" hidden>
           <div class="header-box"><h1 id="project-title" tabindex="-1"></h1></div>
           <div class="project-canvas"><div aria-hidden="true"></div></div>
           <div class="project-side">
@@ -1068,6 +1088,11 @@ body.glitching::after {
             </p>
           </div>
           <div class="project-text"></div>
+        </section>
+
+        <section class="panel games" aria-labelledby="games-title" hidden>
+          <div class="header-box"><h1 id="games-title" tabindex="-1" aria-label="games"></h1></div>
+          <div class="games-text"></div>
         </section>
 
         <!-- web buttons: other people's sites, 88x31, kept in images/buttons/.
@@ -2332,13 +2357,17 @@ body.glitching::after {
       }
       requestAnimationFrame(syncSizes);   // settle once after first layout
 
-      // a click on a card opens it over the whole window. the address gets its name
-      // (#hinterland), so the browser's back button closes it and it can be linked to.
-      var panel = document.querySelector(".project"), shown = null, big = null, ours = false;
-      function part(name) { return panel.querySelector(name); }
-      function nameOf(card) { return new URL(card.href).pathname.split("/")[1]; }
-      function unfold(card, back) {   // from the card's own place to the whole window, and back
-        var o = panel.getBoundingClientRect(), c = card.getBoundingClientRect();
+      // a click on a card, or on the two figures, opens it over the whole window. the
+      // address gets its name (#hinterland, #games), so the browser's back button
+      // closes it and it can be linked to.
+      var mado = document.querySelector("a.mado"), doors = Array.from(els).concat(mado);
+      var project = document.querySelector(".project"), games = document.querySelector(".games");
+      var shown = null, finish = null, ours = false, big = null, play = null, wall = 0;
+      function part(name) { return project.querySelector(name); }
+      function panelOf(door) { return door === mado ? games : project; }
+      function nameOf(door) { return door === mado ? "games" : new URL(door.href).pathname.split("/")[1]; }
+      function unfold(door, back) {   // from the door's own place to the whole window, and back
+        var panel = panelOf(door), o = panel.getBoundingClientRect(), c = door.getBoundingClientRect();
         var seen = c.left < o.right && c.right > o.left;
         var from = seen ? [c.top - o.top, o.right - c.right, o.bottom - c.bottom, c.left - o.left]
           : [o.height / 2, o.width / 2, o.height / 2, o.width / 2];
@@ -2346,10 +2375,9 @@ body.glitching::after {
         return panel.animate({ clipPath: back ? ["inset(0px)", small] : [small, "inset(0px)"] },
           { duration: reduce ? 0 : 280, easing: "steps(9, end)", fill: "backwards" });
       }
-      function show(card) {
+      function fillProject(card) {
         var name = card.querySelector(".sigil-label").textContent.trim();
         var text = Array.from(card.querySelector("template").content.cloneNode(true).children);
-        shown = card;
         // the same wide letters as the title they replace
         part("h1").textContent = "※ " + name.toUpperCase().replace(/[A-Z]/g, function (l) {
           return String.fromCharCode(l.charCodeAt(0) + 0xFEE0);
@@ -2359,49 +2387,90 @@ body.glitching::after {
         part(".project-text").replaceChildren.apply(part(".project-text"), text);
         part(".project-open").href = card.href;
         part(".project-source").href = "https://github.com/zntznt/" + nameOf(card);
+        var holder = part(".project-canvas > div");
+        big = new Pen(function (pp) { SK[card.dataset.sketch](pp, holder, { hover: true, k: 0 }); }, holder);
+      }
+      function fillGames() {
+        var text = games.querySelector(".games-text"), list = document.createElement("ul");
+        games.querySelector("h1").textContent = play.querySelector("h1").textContent;
+        list.append.apply(list, play.cloneNode(true).querySelectorAll("li"));
+        text.replaceChildren.apply(text, play.cloneNode(true).querySelectorAll("p"));
+        text.firstElementChild.after(list);
+        text.querySelector("a").addEventListener("click", function (e) { e.preventDefault(); back(); });
+        text.querySelector("a").setAttribute("aria-label", "back");
+
+        // the wall: 32 of the faces, all over, a few changing at any time
+        var faces = Array.from({ length: 32 }, function () {
+          return "url(images/bg/" + Math.ceil(Math.random() * 2304) + ".png)";
+        });
+        function put(tile) { tile.style.backgroundImage = faces[Math.floor(Math.random() * 32)]; }
+        var box = document.createElement("div"), across = Math.ceil(Math.max(innerWidth, screen.width) / 64);
+        box.id = "faces";
+        box.style.gridTemplateColumns = "repeat(" + across + ", 64px)";
+        for (var i = across * Math.ceil(Math.max(innerHeight, screen.height) / 64); i > 0; i--) {
+          var tile = document.createElement("i");
+          put(tile);
+          if (!reduce) tile.style.animationDelay = Math.random() * 0.4 + "s";
+          box.append(tile);
+        }
+        document.body.append(box);
+        if (!reduce) wall = setInterval(function () { put(box.children[Math.floor(Math.random() * box.children.length)]); }, 200);
+      }
+      function show(door) {
+        if (finish) finish();
+        shown = door;
+        if (door === mado) fillGames(); else fillProject(door);
+        var panel = panelOf(door);
         panel.hidden = false;
         Array.from(panel.parentElement.children).forEach(function (el) { if (el !== panel) el.inert = true; });
         pairs.forEach(function (pr) { pr.inst.noLoop(); });
-        var holder = part(".project-canvas > div");
-        big = new Pen(function (pp) { SK[card.dataset.sketch](pp, holder, { hover: true, k: 0 }); }, holder);
-        unfold(card);
-        part("h1").focus({ preventScroll: true });
+        unfold(door);
+        panel.querySelector("h1").focus({ preventScroll: true });
       }
-      function hide() {
-        var card = shown;
+      function hide(atOnce) {
+        var door = shown, panel = panelOf(door), faces = document.getElementById("faces");
         shown = null;
-        unfold(card, true).finished.then(function () {
-          if (shown) return;
+        var done = finish = function () {
+          finish = null;
           panel.hidden = true;
-          big.remove();
+          if (door === mado) { clearInterval(wall); faces.remove(); } else big.remove();
           Array.from(panel.parentElement.children).forEach(function (el) { el.inert = false; });
           if (!reduce) pairs.forEach(syncLoop);
-          if (card.dataset.keys) card.focus();
-        });
+          if (door.dataset.keys) door.focus();
+        };
+        if (atOnce) return done();
+        if (faces && !reduce) faces.animate({ opacity: [1, 0] }, { duration: 280, easing: "steps(4, end)", fill: "forwards" });
+        unfold(door, true).finished.then(function () { if (finish === done) done(); });
       }
       function follow() {   // whatever the address says
-        var card = Array.from(els).find(function (el) { return "#" + nameOf(el) === location.hash; });
-        if (shown && card !== shown) hide();
-        if (card && !shown) show(card);
+        var door = doors.find(function (el) { return "#" + nameOf(el) === location.hash; });
+        if (door === mado && !play) door = null;   // not here yet: it follows again when it is
+        if (shown && door !== shown) hide(!!door);
+        if (door && !shown) show(door);
       }
       function back() {
         if (ours) { ours = false; history.back(); return; }
         history.replaceState(null, "", location.pathname + location.search);
         follow();
       }
-      els.forEach(function (card) {
-        card.addEventListener("click", function (e) {
+      doors.forEach(function (door) {
+        door.addEventListener("click", function (e) {
           if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;   // straight to the app
+          if (door === mado && !play) return;                             // or to the page itself
           e.preventDefault();
-          card.dataset.keys = e.detail ? "" : "1";
+          door.dataset.keys = e.detail ? "" : "1";
           ours = true;
-          location.hash = nameOf(card);
+          location.hash = nameOf(door);
         });
       });
       part(".project-back").addEventListener("click", function (e) { e.preventDefault(); back(); });
       document.addEventListener("keydown", function (e) { if (e.key === "Escape" && shown) back(); });
       window.addEventListener("hashchange", follow);
       follow();
+      fetch(mado.href).then(function (r) { if (!r.ok) throw r; return r.text(); }).then(function (html) {
+        play = new DOMParser().parseFromString(html, "text/html").querySelector(".inner");
+        follow();
+      }).catch(function () { if (location.hash === "#games") location.replace(mado.href); });
 
       if (reduce) return;
       function syncLoop(pr) {
