@@ -1,7 +1,7 @@
-# Sigil cards — how to add a p5.js tile
+# Sigil cards — how to add a tile
 
 The "opus strip" on `index.html` is a row of `.sigil` link-tiles, each running a
-tiny p5.js sketch (a "sigil"). All sketches share one visual language — one green
+tiny canvas sketch (a "sigil"). All sketches share one visual language — one green
 (`#33FF33`), a dark phosphor backdrop, and a single trail/fade rhythm — so the
 five read as a set. Their order is shuffled on every load (Fisher–Yates in
 `boot()`), so don't rely on position.
@@ -12,12 +12,12 @@ also lives in a comment directly above `var SK = {...}`.
 
 ## The contract
 
-A card is an **instance-mode p5 closure**: `function name(p, holder, st)`. It
+A card is a **closure**: `function name(p, holder, st)`. It
 keeps its state in local vars and assigns `p.setup` / `p.draw` /
 `p.windowResized` onto `p`. It never touches globals except the shared palette
 and helpers.
 
-- `p` — the p5 instance.
+- `p` — a `Pen`: the few p5.js calls the sketches use, on a plain canvas (see `Pen` in `index.html`; add a call there if you need one it lacks).
 - `holder` — the `.sigil-canvas` element to render into.
 - `st` — the hover bridge: `st.hover` (bool, set by boot's pointer listeners)
   and `st.k`, a 0→1 hover intensity **you ease yourself** in `draw`:
@@ -65,7 +65,7 @@ After writing the sketch function:
 </a>
 ```
 
-`boot()` finds every `.sigil`, reads `data-sketch`, instantiates p5, and the
+`boot()` finds every `.sigil`, reads `data-sketch`, gives it a `Pen`, and the
 shuffle + `ResizeObserver` sizing already cover it. No other wiring.
 
 ## Worked example A — the `steelman` card (belief math)

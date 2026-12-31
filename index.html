@@ -165,7 +165,7 @@ a.door:hover {
    RGB ghost and jitters while pointed at. reuses the page's existing
    aberration palette (red rgba(255,0,60) left, cyan rgba(0,200,255) right,
    same as #whisper below) so the whole site speaks one visual language.
-   pure CSS — p5 would mean a canvas per link for an effect text-shadow does. */
+   pure CSS — a canvas per link would be a lot for an effect text-shadow does. */
 /* text barely moves (gentle ~0.2px sway); the RGB split is what swings hard,
    ranging 0.03em–0.12em and flipping sides each step for a violent shimmer. */
 @keyframes aberrate-text {
@@ -208,7 +208,7 @@ a:hover, a:focus-visible {
 a.mado:hover img, a.mado:focus-visible img {
   animation: aberrate-img 0.2s steps(5, end) infinite;
 }
-/* a hovered sigil card shouldn't jitter the whole card (its p5 canvas lives
+/* a hovered sigil card shouldn't jitter the whole card (its canvas lives
    inside) — only aberrate its text label, leave the canvas steady. */
 .sigil:hover, .sigil:focus-visible { animation: none; }
 .sigil:hover .sigil-label, .sigil:focus-visible .sigil-label {
@@ -424,7 +424,7 @@ body.glitching::after {
   gap: var(--line);
 }
 
-/* ---- the opus strip: p5.js sigils, one points-and-lines engine, many masks.
+/* ---- the opus strip: canvas sigils, one points-and-lines engine, many masks.
    each is a live generative glyph of a project, and a door to its live app.
    an endless rail that rolls to the right, against the button strip below it.
    grab it, swipe it or point at it and it waits. with reduced motion (or before
@@ -485,18 +485,45 @@ body.glitching::after {
 }
 .sigil-canvas canvas { display: block; max-width: 100%; height: auto; }
 .sigil-label {
-  font-size: max(11px, 0.69em);
+  font-size: max(12px, 0.8em);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: #33FF33;
 }
 .sigil-desc {
-  font-size: max(10px, 0.63em);
+  font-size: max(12px, 0.76em);
   line-height: 1.25;
-  color: rgba(51, 255, 51, 0.55);
+  color: rgba(51, 255, 51, 0.85);
   text-transform: none;
 }
+
+/* ---- a card opened up: it takes over the whole window, title and all. the same
+   boxes and seams as the home page under it. filled by the script by the cards. ---- */
+.inner { position: relative; }
+.project {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  padding: inherit;
+  background: #001100;
+  display: grid;
+  grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--line);
+  text-align: left;
+}
+.project[hidden] { display: none; }
+.project > * { border: var(--line) double #33FF33; min-width: 0; }
+.project .header-box { grid-column: 1 / -1; text-align: center; }
+.project h1:focus { outline: none; }
+.project-canvas { padding: 0.6em; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; }
+.project-canvas canvas { display: block; }
+.project-side { display: flex; flex-direction: column; justify-content: space-between; padding: 0.6em 0; }
+.project-side p:first-child { font-size: 1.15em; line-height: 1.35; }
+.project-text { grid-column: 1 / -1; padding: 0.6em 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(51, 255, 51, 0.5) transparent; }
+.inner:has(.project:not([hidden])) .sigil-track,
+.inner:has(.project:not([hidden])) .button-track { animation-play-state: paused; }
 @media (max-width: 649px) {
+  .project-side p:first-child { font-size: 1em; }
   .content-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
   .sidebar { flex-direction: row; }
   .links-box, .mado-box { flex: 1; min-width: 0; display: grid; place-items: center; }
@@ -743,7 +770,8 @@ body.glitching::after {
   // Start the cycle after page loads
   function initFx() {
     ChangeIt();
-    scheduleGlitch();      // irregular gaps instead of a fixed 4s interval
+    // asked for less motion: one background per visit, and it stays
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) scheduleGlitch();      // irregular gaps instead of a fixed 4s interval
     startTitleGlitch();
     startCrtRoll();
   }
@@ -839,7 +867,7 @@ body.glitching::after {
 
             // drag-to-pan: grab the rail like a finger. a swipe keeps some of its speed and
             // settles back into the roll. start on the rail, then track move/up on WINDOW —
-            // the p5 canvases sit on top of it, so tracking globally keeps the drag alive.
+            // the canvases sit on top of it, so tracking globally keeps the drag alive.
             // the catch: everything on it is an <a>, so a drag that ends on one must NOT
             // fire its link. we track distance and, past a small threshold, swallow the
             // next click in the capture phase — a true click (no movement) passes clean.
@@ -914,59 +942,133 @@ body.glitching::after {
               <span class="sigil-canvas" aria-hidden="true"></span>
               <span class="sigil-label">simulations</span>
               <span class="sigil-desc">economy &amp; feedback sim</span>
+              <template>
+                <p>Model resource economies and game-system feedback loops, then simulate them step by step.</p>
+                <p>Draw nodes and connections on a canvas, press Run, and watch resources flow, accumulate, convert, and drain, with charts, batch (Monte Carlo) analysis, and shareable diagrams.</p>
+                <p>Pure vanilla JavaScript. No build step, no framework. New here? The Library has samples to load, or start from scratch.</p>
+              </template>
             </a>
             <a class="sigil" data-sketch="hinter" href="https://zntznt.com/hinterland/">
               <span class="sigil-canvas" aria-hidden="true"></span>
               <span class="sigil-label">hinterland</span>
               <span class="sigil-desc">region-map generator</span>
+              <template>
+                <p>A procedural region-scale map generator that bakes socioeconomic mechanisms into the worlds it generates.</p>
+                <p>It is an instrument, not an argument: the same inequality lens is how you look, but the verdict is the world's, not the code's. A realm can close its gap or widen it, lift its floor or drop it, boom or collapse.</p>
+                <p>Export to QGIS and read the shapes yourself.</p>
+              </template>
             </a>
             <a class="sigil" data-sketch="outline" href="https://zntznt.com/pointliner/">
               <span class="sigil-canvas" aria-hidden="true"></span>
               <span class="sigil-label">pointliner</span>
               <span class="sigil-desc">an outliner</span>
+              <template>
+                <p>Any bullet can generate or compute.</p>
+                <p>Type {2d6} in a point, click away, and it becomes a live pill. Click the pill and it re-rolls. That single loop (type braces, get a live thing, click it, it answers again) is the whole idea.</p>
+                <p>Pointliner is not a second brain. It is a generative scratchpad, a place where thinking happens, not where it goes to retire.</p>
+                <p>It runs with the wifi off, needs nothing installed, and keeps your work in files you own.</p>
+              </template>
             </a>
             <a class="sigil" data-sketch="laser" href="https://zntznt.com/laserstorm-force-builder/">
               <span class="sigil-canvas" aria-hidden="true"></span>
               <span class="sigil-label">laserstorm</span>
               <span class="sigil-desc">wargame army builder</span>
+              <template>
+                <p>An army-list builder for the tabletop wargame LaserStorm (2nd Edition) by Nordic Weasel Games.</p>
+                <p>Design your own units, assemble them into task forces and armies, and print game-ready reference sheets. It's all in one file, in your browser, online or off.</p>
+                <p>There's no sign-up, no server, and nothing to install. Everything you create is saved right in your browser.</p>
+              </template>
             </a>
             <a class="sigil" data-sketch="deck" href="https://zntznt.com/termdecks/">
               <span class="sigil-canvas" aria-hidden="true"></span>
               <span class="sigil-label">termdecks</span>
               <span class="sigil-desc">terminal deckbuilder</span>
+              <template>
+                <p>Build printable, poker-sized reference cards for the terminal, then study them with a built-in spaced-repetition quiz.</p>
+                <p>TermDecks turns a list of commands into a real deck of cards. Group commands into categories and sections, tweak the look, and print a double-sided deck you can cut out and keep by your keyboard.</p>
+                <p>Or flip through them on screen and drill yourself until they stick.</p>
+              </template>
             </a>
             <a class="sigil" data-sketch="icon" href="https://zntznt.com/iconizer/">
               <span class="sigil-canvas" aria-hidden="true"></span>
               <span class="sigil-label">iconizer</span>
               <span class="sigil-desc">glyph &amp; icon forge</span>
+              <template>
+                <p>Turn photos into photomosaics of tiny icons.</p>
+                <p>Upload a picture and an SVG icon. Iconizer renders the picture as a photomosaic where every grid cell is a tinted, scaled copy of your icon. Tune the grid, the colours, and the motion; export the result as a crisp SVG, a PNG, or an animated GIF.</p>
+                <p>The whole thing runs in a Y2K / Windows-98 fake desktop. Best viewed at 800×600.</p>
+              </template>
             </a>
             <a class="sigil" data-sketch="steelman" href="https://zntznt.com/steelman/">
               <span class="sigil-canvas" aria-hidden="true"></span>
               <span class="sigil-label">steelman</span>
               <span class="sigil-desc">read it at its strongest</span>
+              <template>
+                <p>Is something really wrong with this argument, or am I just being doubtful?</p>
+                <p>Steelman is the opposite of strawman: read an argument at its strongest before you judge it.</p>
+                <p>It starts from goodwill, and you look for what's right, not what's wrong. There is too much cynicism on the internet, and this app refuses to add to it.</p>
+                <p>"No fallacy, you might just be skeptical, and that's okay" is a real, common answer. No accounts. No AI. Nothing leaves your browser.</p>
+              </template>
             </a>
             <a class="sigil" data-sketch="timecards" href="https://zntznt.com/timecards/">
               <span class="sigil-canvas" aria-hidden="true"></span>
               <span class="sigil-label">timecards</span>
               <span class="sigil-desc">study timers, in card form</span>
+              <template>
+                <p>Remember study timers? They're back! In card form.</p>
+                <p>Make cards for the things you give time to: Writing, Cooking, Crocheting, Work, Studying, anything. Tap a card on the device and its timer starts. Tap it again to pause or resume; tap another and that one takes over.</p>
+                <p>There's a web app, a command line, and a data model built to be read by a Raspberry Pi or Arduino, even to recognize NFC tags like amiibos, so you can tap a physical card to switch what you're tracking.</p>
+              </template>
             </a>
             <a class="sigil" data-sketch="gameknight" href="https://zntznt.com/gameknight/">
               <span class="sigil-canvas" aria-hidden="true"></span>
               <span class="sigil-label">gameknight</span>
               <span class="sigil-desc">find a game for tonight</span>
+              <template>
+                <p>Pick a board game for tonight from your BoardGameGeek collection, or from several people's collections combined.</p>
+                <p>You answer some questions about what you want to play (cooperative or competitive, mood, theme, mechanics) and set some limits (number of players, complexity, time, youngest player). It sorts your games by how well they match and suggests one.</p>
+              </template>
             </a>
             <a class="sigil" data-sketch="ghostwriter" href="https://zntznt.com/ghostwriter/">
               <span class="sigil-canvas" aria-hidden="true"></span>
               <span class="sigil-label">ghostwriter</span>
               <span class="sigil-desc">tested factorio blueprints</span>
+              <template>
+                <p>Tell it what you want per second; get a Factorio blueprint that has been tested in the real game.</p>
+                <p>Most blueprints are fixed designs someone else sized. ghostwriter builds one for your numbers: the item, the rate, your machines, belts, modules, beacons and inserter research.</p>
+                <p>Before you see it, it runs in a headless Factorio server and must make what it claims and draw the power it claims, within a few percent.</p>
+              </template>
             </a>
             <a class="sigil" data-sketch="vaultcrawl" href="https://zntznt.com/vaultcrawl/">
               <span class="sigil-canvas" aria-hidden="true"></span>
               <span class="sigil-label">vaultcrawl</span>
               <span class="sigil-desc">your notes as a roguelike</span>
+              <template>
+                <p>A game that grows out of a folder of notes.</p>
+                <p>Every note is a room, and the links between them make the land. You are a small book that got up and walks.</p>
+                <p>Notes linked one after another make a road, many round one a town, each to all a maze. Notes that nobody linked stand alone on a plain.</p>
+                <p>It is turn-based, played on tiles, and made of cut paper.</p>
+              </template>
             </a>
           </div>
         </div>
+
+        <!-- where an opened card goes -->
+        <section class="project" aria-labelledby="project-title" hidden>
+          <div class="header-box"><h1 id="project-title" tabindex="-1"></h1></div>
+          <div class="project-canvas"><div aria-hidden="true"></div></div>
+          <div class="project-side">
+            <p></p>
+            <p>
+              <a class="project-open">.\open-it</a>
+              <br>
+              <a class="project-source">.\source</a>
+              <br>
+              <a class="project-back" href="#">.\back</a>
+            </p>
+          </div>
+          <div class="project-text"></div>
+        </section>
 
         <!-- web buttons: other people's sites, 88x31, kept in images/buttons/.
              the empty ones are filled from webrings, see the script below -->
@@ -1114,22 +1216,86 @@ body.glitching::after {
   <div id="crt-vignette"></div>
   <div id="crt-bulge"></div>
 
-  <!-- p5.js — the Processing family's web engine — powers the opus sigils above.
-       vendored (files/vendor/p5.min.js, v1.11.10) so the page never depends on a
-       third-party CDN being up — and async so it never blocks render. -->
-  <script async id="p5lib" src="files/vendor/p5.min.js"></script>
   <script>
   (function () {
     "use strict";
-    // p5 loads async, so it may not be ready when this runs. defer boot() until
-    // p5 is defined — via its <script> load event, or immediately if already there.
-    // links still work either way; only the decorative sigils wait on p5.
-    function whenP5(cb) {
-      if (typeof p5 !== "undefined") return cb();
-      var s = document.getElementById("p5lib");
-      if (s) s.addEventListener("load", function () {
-        if (typeof p5 !== "undefined") cb();
-      });
+    // the pen the sigils draw with: the few p5.js calls they use, straight on a 2d
+    // canvas. same names, same meaning (colours are r, g, b, a from 0 to 255).
+    //   new Pen(sketch, holder): sketch(p) sets p.setup, p.draw and p.windowResized
+    function Pen(sketch, holder) {
+      var p = this, canvas = document.createElement("canvas"), c = canvas.getContext("2d");
+      var fill = true, stroke = true, size = 12, font = "sans-serif", kept = [];
+      var density = window.devicePixelRatio || 1, gap = 1000 / 60, last = 0, raf = 0, looping = true, ready = false;
+      function rgba(r, g, b, a) { return "rgba(" + r + "," + g + "," + b + "," + (a == null ? 1 : a / 255) + ")"; }
+      function ink() { if (fill) c.fill(); if (stroke) c.stroke(); }
+      function setFont() { c.font = size + "px " + font; }
+      function measure(w, h) {   // a new size wipes the canvas and its settings: carry them over
+        var was = [c.fillStyle, c.strokeStyle, c.lineWidth, c.textAlign, c.textBaseline];
+        canvas.width = Math.floor(w * density); canvas.height = Math.floor(h * density);
+        canvas.style.width = w + "px"; canvas.style.height = h + "px";
+        c.fillStyle = was[0]; c.strokeStyle = was[1]; c.lineWidth = was[2]; c.textAlign = was[3]; c.textBaseline = was[4];
+        c.lineCap = "round"; setFont();
+      }
+      function frame() {
+        c.setTransform(density, 0, 0, density, 0, 0);
+        p.draw();
+      }
+      function tick(now) {
+        raf = looping ? requestAnimationFrame(tick) : 0;
+        if (now - last < gap - 5) return;   // a little early is on time
+        last = now;
+        frame();
+      }
+      p.LEFT = "left"; p.RIGHT = "right"; p.CENTER = "center"; p.TOP = "top"; p.BOTTOM = "bottom";
+      p.pixelDensity = function (d) { density = d; };
+      p.frameRate = function (fps) { gap = 1000 / fps; };
+      p.createCanvas = function (w, h) { holder.appendChild(canvas); measure(w, h); };
+      p.resizeCanvas = function (w, h) { measure(w, h); frame(); };
+      p.random = function (a, b) {
+        var r = Math.random();
+        return a == null ? r : b == null ? r * a : a + r * (b - a);
+      };
+      p.lerp = function (a, b, t) { return a + (b - a) * t; };
+      p.push = function () { c.save(); kept.push([fill, stroke, size, font]); };
+      p.pop = function () { c.restore(); var k = kept.pop(); fill = k[0]; stroke = k[1]; size = k[2]; font = k[3]; };
+      p.translate = function (x, y) { c.translate(x, y); };
+      p.rotate = function (a) { c.rotate(a); };
+      p.scale = function (x, y) { c.scale(x, y == null ? x : y); };
+      p.fill = function (r, g, b, a) { fill = true; c.fillStyle = rgba(r, g, b, a); };
+      p.stroke = function (r, g, b, a) { stroke = true; c.strokeStyle = rgba(r, g, b, a); };
+      p.noFill = function () { fill = false; };
+      p.noStroke = function () { stroke = false; };
+      p.strokeWeight = function (w) { c.lineWidth = w; };
+      p.background = function (r, g, b) {
+        c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+        c.fillStyle = rgba(r, g, b); c.fillRect(0, 0, canvas.width, canvas.height);
+        c.restore();
+      };
+      p.line = function (a, b, x, y) { if (stroke) { c.beginPath(); c.moveTo(a, b); c.lineTo(x, y); c.stroke(); } };
+      p.rect = function (x, y, w, h, round) {
+        c.beginPath();
+        if (round) c.roundRect(x, y, w, h, round); else c.rect(x, y, w, h);
+        ink();
+      };
+      p.circle = function (x, y, d) { c.beginPath(); c.arc(x, y, Math.abs(d) / 2, 0, Math.PI * 2); ink(); };
+      p.triangle = p.quad = function () {
+        c.beginPath();
+        for (var i = 0; i < arguments.length; i += 2) c.lineTo(arguments[i], arguments[i + 1]);
+        c.closePath(); ink();
+      };
+      p.textFont = function (f) { font = f; setFont(); };
+      p.textSize = function (s) { size = s; setFont(); };
+      p.textAlign = function (x, y) { c.textAlign = x; c.textBaseline = y === "center" ? "middle" : y; };
+      p.text = function (t, x, y) { if (fill) c.fillText(t, x, y); };
+      p.loop = function () { looping = true; if (ready && !raf) raf = requestAnimationFrame(tick); };
+      p.noLoop = function () { looping = false; cancelAnimationFrame(raf); raf = 0; };
+      p.remove = function () { p.noLoop(); canvas.remove(); };
+      c.fillStyle = "#fff"; c.textBaseline = "alphabetic";
+      sketch(p);
+      p.setup();
+      ready = true;
+      frame();
+      if (looping) p.loop();
     }
 
     /* ====================================================================
@@ -2081,8 +2247,8 @@ body.glitching::after {
     }
 
     /* ─── adding a sigil card ──────────────────────────────────────────────
-       A card is an instance-mode p5 closure: fn(p, holder, st).
-         • holder = the .sigil-canvas span p5 renders into.
+       A card is a closure: fn(p, holder, st). p is a Pen, see above.
+         • holder = the .sigil-canvas span it renders into.
          • st     = hover bridge: st.hover (bool), st.k (0→1 eased intensity).
                     ease it yourself in draw: st.k += ((st.hover?1:0) - st.k)*0.08
        Three rules keep it in the family:
@@ -2136,14 +2302,14 @@ body.glitching::after {
           var st = { hover: false, k: 0 };
           el.addEventListener("pointerenter", function () { st.hover = true; });
           el.addEventListener("pointerleave", function () { st.hover = false; });
-          var inst = new p5(function (pp) { SK[key](pp, holder, st); }, holder);
+          var inst = new Pen(function (pp) { SK[key](pp, holder, st); }, holder);
           pairs.push({ inst: inst, holder: holder, w: 0, visible: !observeVisibility });
           if (!reduce && (observeVisibility || document.hidden)) inst.noLoop();
         })(els[i]);
       }
 
       // keep every canvas buffer matched to its (CSS-constrained) cell width.
-      // p5 measures once at setup; without this, the buffer can outgrow its cell
+      // a sketch measures once at setup; without this, the buffer can outgrow its cell
       // on resize and overflow the page. width-guarded so the height change a
       // resize causes can't feed back into an observer loop.
       function syncSizes() {
@@ -2165,6 +2331,77 @@ body.glitching::after {
         window.addEventListener("resize", syncSizes);
       }
       requestAnimationFrame(syncSizes);   // settle once after first layout
+
+      // a click on a card opens it over the whole window. the address gets its name
+      // (#hinterland), so the browser's back button closes it and it can be linked to.
+      var panel = document.querySelector(".project"), shown = null, big = null, ours = false;
+      function part(name) { return panel.querySelector(name); }
+      function nameOf(card) { return new URL(card.href).pathname.split("/")[1]; }
+      function unfold(card, back) {   // from the card's own place to the whole window, and back
+        var o = panel.getBoundingClientRect(), c = card.getBoundingClientRect();
+        var seen = c.left < o.right && c.right > o.left;
+        var from = seen ? [c.top - o.top, o.right - c.right, o.bottom - c.bottom, c.left - o.left]
+          : [o.height / 2, o.width / 2, o.height / 2, o.width / 2];
+        var small = "inset(" + from.map(function (v) { return Math.max(0, v) + "px"; }).join(" ") + ")";
+        return panel.animate({ clipPath: back ? ["inset(0px)", small] : [small, "inset(0px)"] },
+          { duration: reduce ? 0 : 280, easing: "steps(9, end)", fill: "backwards" });
+      }
+      function show(card) {
+        var name = card.querySelector(".sigil-label").textContent.trim();
+        var text = Array.from(card.querySelector("template").content.cloneNode(true).children);
+        shown = card;
+        // the same wide letters as the title they replace
+        part("h1").textContent = "※ " + name.toUpperCase().replace(/[A-Z]/g, function (l) {
+          return String.fromCharCode(l.charCodeAt(0) + 0xFEE0);
+        }) + " ※";
+        part("h1").setAttribute("aria-label", name);
+        part(".project-side p").textContent = text.shift().textContent;
+        part(".project-text").replaceChildren.apply(part(".project-text"), text);
+        part(".project-open").href = card.href;
+        part(".project-source").href = "https://github.com/zntznt/" + nameOf(card);
+        panel.hidden = false;
+        Array.from(panel.parentElement.children).forEach(function (el) { if (el !== panel) el.inert = true; });
+        pairs.forEach(function (pr) { pr.inst.noLoop(); });
+        var holder = part(".project-canvas > div");
+        big = new Pen(function (pp) { SK[card.dataset.sketch](pp, holder, { hover: true, k: 0 }); }, holder);
+        unfold(card);
+        part("h1").focus({ preventScroll: true });
+      }
+      function hide() {
+        var card = shown;
+        shown = null;
+        unfold(card, true).finished.then(function () {
+          if (shown) return;
+          panel.hidden = true;
+          big.remove();
+          Array.from(panel.parentElement.children).forEach(function (el) { el.inert = false; });
+          if (!reduce) pairs.forEach(syncLoop);
+          if (card.dataset.keys) card.focus();
+        });
+      }
+      function follow() {   // whatever the address says
+        var card = Array.from(els).find(function (el) { return "#" + nameOf(el) === location.hash; });
+        if (shown && card !== shown) hide();
+        if (card && !shown) show(card);
+      }
+      function back() {
+        if (ours) { ours = false; history.back(); return; }
+        history.replaceState(null, "", location.pathname + location.search);
+        follow();
+      }
+      els.forEach(function (card) {
+        card.addEventListener("click", function (e) {
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;   // straight to the app
+          e.preventDefault();
+          card.dataset.keys = e.detail ? "" : "1";
+          ours = true;
+          location.hash = nameOf(card);
+        });
+      });
+      part(".project-back").addEventListener("click", function (e) { e.preventDefault(); back(); });
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape" && shown) back(); });
+      window.addEventListener("hashchange", follow);
+      follow();
 
       if (reduce) return;
       function syncLoop(pr) {
@@ -2202,9 +2439,8 @@ body.glitching::after {
         });
       }
     }
-    function start() { whenP5(boot); }   // need both DOM ready and p5 loaded
-    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
-    else start();
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+    else boot();
   })();
   </script>
 </body>
