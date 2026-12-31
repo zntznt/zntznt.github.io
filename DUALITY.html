@@ -271,7 +271,7 @@ vec4 felt(int sheet, vec2 g) { return sheet == 0 ? textureLod(feel, g / half_ * 
 int stamp(int k) { return k == 1 || k == 9 || k == 12 ? 2 : k == 5 || k == 8 || k == 11 || k == 7 ? 1 : 0; }
 
 vec2 press_;                            // which way the foil's been bent
-float mirror_; vec3 cast3_ = vec3(1.);                          // how much of the room the bare metal is showing you
+float silver_ = 0.; float mirror_; vec3 cast3_ = vec3(1.);                          // how much of the room the bare metal is showing you
 #if defined ALL || defined M3
 /* ---------- pixel ----------
    a dot hologram. every dot is stamped on its own, and it's a little grating with its own angle, so it lights up on its own.
@@ -316,36 +316,63 @@ vec3 split_(vec3 v, vec3 a, vec3 b, float t, float gap, float tight) {
   return BY1 * (spectrum(u) + .7 * spectrum(u * .5)) * exp(-x * x * tight) + .7 * BY2 * (spectrum(w) + .7 * spectrum(w * .5)) * exp(-y * y * tight);
 }
 /* two real ones. cosmos is clouds, each all one dull colour, and flat dots in drifts. galaxy star is short level streaks and a few pointed stars. most of it's asleep till you tip it */
+/* how much cyan, magenta and yellow goes down. mostly dark ones, that's what's on the real cards */
+vec3 plate_(float h) { return h < .24 ? vec3(1., .72, .0) : h < .40 ? vec3(.80, .92, .0) : h < .54 ? vec3(1., .30, .40) : h < .66 ? vec3(.90, .25, .95) : h < .78 ? vec3(.30, 1., .55) : h < .88 ? vec3(.22, .55, 1.) : vec3(1., .95, .80); }
 vec3 sky_(vec2 g, float s, vec3 v, vec3 a, vec3 b, out float keep) {
   float px = 2. * zoom / res.y, q = floor(s * 97.); vec3 c; keep = 1.;
-  if (mod(q, 3.) < 2.) {
-    vec2 w = (g + .050 * sin(g.yx * vec2(5.3, 6.1) + q) + .018 * sin(g.yx * vec2(17., 14.) + q * 2.)) * 2.7 + q, o = floor(w); c = vec3(0.);
-    for (int i = 0 + int(min(time, 0.)); i < 9; i++) {   // round ones with soft edges, lying over each other
-      vec2 n = o + vec2(i % 3, i / 3) - 1., e = w - n - .15 - .7 * h2(n + 1.); float in_ = smoothstep(1., .80, length(e) / mix(.46, .92, h1(n + 2.))); if (in_ <= 0.) continue;
-      vec3 l = h1(n + 9.) < .16 ? vec3(0.) : split_(v + vec3(e * .11, 0.), a + vec3(e * .06, 0.), b + vec3(e * .06, 0.), h1(n + 5.) * 3.1416, 1050. + 650. * h1(n + 7.), 2.0); l = l / (.40 + max(l.r, max(l.g, l.b))) * .56; c = mix(c, l, in_);      // nearly one colour each. you'd hold it further off than this
+  float die = mod(q, 3.); vec2 aim_ = (v + a).xy + 1e-4;
+  if (die < 2.) {
+    /* what it is: the old one was burnt one laser spot at a time, about a quarter of a millimetre each, and every spot's its own bit of grating. the dots are clumps of spots, and there's plain mirror behind.
+       the newer one's drawn smooth. the clouds aren't foil at all, they're see-through ink printed over it, that comes after */
+    bool old = die < 1.; c = vec3(0.); keep = .62; vec2 D = vec2(-1.); float in_ = 0., spot = 1., big = 1.;
+    for (float i = 0. + min(time, 0.); i < 3.; i++) {      // big, middling, and one spot on its own. how many of each and what sizes, i counted on sixteen real ones
+      float Z = old ? (i < 1. ? 5.5 : i < 2. ? 11. : 24.) : (i < 1. ? 3.7 : i < 2. ? 8.5 : 21.); mat2 T_ = rot(i * .7 + .3); vec2 r_ = T_ * g * Z + q * (i + 1.), n = floor(r_), o_ = (n - q * (i + 1.)) * T_ / Z; float k = h1(n + i * 5. + 3.);
+      float drift = smoothstep(.36, .66, .5 + .25 * sin(o_.x * 4.7 + q) + .25 * sin(o_.y * 5.9 + o_.x * 2.1 + q * 2.));      // asked once for the whole dot, or you'd get half of one
+      if (h1(n + 11.) > (i < 1. ? .50 : i < 2. ? .36 + .48 * drift : .42 + .54 * drift)) continue;
+      if (old) {
+        float N = i < 1. ? 5. + floor(5. * k * k) : i < 2. ? 2. + floor(3. * k * k + .4) : 1., m_ = min((N * .5 + .5) / 155. * Z, .48), odd = mod(N, 2.), kind = h1(n + 13.), aa = max(px * 155. * 1.4, .02); vec2 at_ = (fract(r_) - mix(vec2(m_), vec2(1. - m_), h2(n + i * 5.))) * T_ / Z * 155., c0 = floor(at_ + .5 * odd) + .5 - .5 * odd;
+        for (float o2 = 0.; o2 < 2.; o2++) {      // every spot's an oval and they all lean the same way, so the edges come out bumpy. a spot can hang over into the next one's place
+          if (N < 1.5 && o2 > .5) break; vec2 cc = N < 1.5 ? vec2(0.) : c0 + vec2(o2 * (at_.x > c0.x ? 1. : -1.), 0.), w = abs(cc); float rag = h1(cc + n * 3. + 7.), l_ = length(w);
+          if (N > 1.5 && (N < 2.5 ? w.x > 1. || w.y > 1. : kind < .20 && N < 3.5 ? max(w.x, w.y) > 1.1 : kind < .30 ? w.x + w.y > N * .62 : kind < .44 && N > 3.5 ? min(w.x, w.y) > .6 && l_ > N * .34 || l_ > N * .58 : l_ > N * .5 + .1 - .55 * step(.72, rag))) continue;      // square if it's little, then diamond, star, round. none of them tidy
+          if (N > 2.5 && odd > .5 && kind > .62 && l_ < .5) continue;      // some are missing the middle one
+          vec2 e = rot(-.58) * (at_ - cc) / (N < 1.5 ? vec2(.98, .63) * (.70 + .42 * k) : vec2(.70, .58)); float l = length(e), y = smoothstep(1. + aa, 1. - aa, l) * min(1., .9 / max(px * 155., .9)); if (y < .02 || y < in_ && D == n + i * 31.) continue;
+          in_ = max(y, D == n + i * 31. ? in_ : 0.); spot = mix(.92, .84 + .22 * smoothstep(.10, .75, l) * (.85 + .3 * rag), smoothstep(.45, .15, px * 155.)); D = n + i * 31.; big = i < 2. ? 1. : .8;
+        }
+      } else {
+        float R_ = i < 2. ? mix(.09, i < 1. ? .19 : .16, k * k) : mix(.10, .16, k), y = smoothstep(px * Z * .6, -px * Z * .6, length(fract(r_) - mix(vec2(R_ * 1.3), vec2(1. - R_ * 1.3), h2(n + i * 5.))) - R_); if (y > in_) { in_ = y; D = n + i * 31.; big = i < 2. ? 1. : .8; }
+      }
     }
-    keep = 1. - .85 * max(c.r, max(c.g, c.b));
-    for (float i = 2.; i >= 0.; i--) {
-      float Z = i < 1. ? 4.1 : i < 2. ? 9. : 16.; vec2 m = rot(i * .7) * g * Z + q * (i + 1.), n = floor(m), j = h2(n + i * 5.); float R_ = mix(.065, i < 1. ? .150 : .135, pow(h1(n + 3.), 2.)); m = fract(m) - mix(vec2(R_ * 1.8), vec2(1. - R_ * 1.8), j);
-      vec2 o_ = rot(-i * .7) * (n - q * (i + 1.)) / Z; float drift = smoothstep(.40, .66, .5 + .25 * sin(o_.x * 4.7 + q) + .25 * sin(o_.y * 5.9 + o_.x * 2.1 + q * 2.));      // asked once for the whole dot, or you'd get half of one
-      if (h1(n + 11.) > (i < 1. ? .40 : i < 2. ? .10 + .50 * drift : .03 + .48 * drift)) continue;
-      float d = length(m) - R_; if (i < 1. && h1(n + 13.) > .84) { vec2 e = sqrt(abs(rot(-i * .7) * m)); d = (e.x + e.y) * (e.x + e.y) * .55 - R_ * .85; }      // a pointed one, now and then
-      float in_ = smoothstep(px * Z * .6, -px * Z * .6, d); if (in_ <= 0.) continue;
-      vec3 l = split_(v, a, b, h1(n + 17.) * 3.1416, 1150. + 500. * h1(n + 19.), 7.); c = mix(c, l * 2.6, in_); keep = mix(keep, mix(h1(n + 23.) > .5 ? 1.35 : .72, .12, min(1., 1.6 * max(l.r, max(l.g, l.b)))), in_);      // where it goes to colour it's no mirror
+    { vec2 K = floor(g * 105.), k_ = (K + .5) / 105., u = k_ * 1.15 + q * .7, n = floor(u);      // and sometimes the small ones are blown into a curl
+      if (in_ < .5 && h1(n + 61.) < .45) { vec2 e = (fract(u) - .3 - .4 * h2(n + 62.)) / 1.15; float l = length(e), t = atan(e.y, e.x) + q; if (h1(K + 71.) < .62 * exp(-pow((l - .045 - .018 * (t - 6.2832 * floor(t / 6.2832))) / .013, 2.))) { vec2 z = rot(-.58) * (fract(g * 105.) - .5 - .40 * (h2(K + 72.) - .5)) / (old ? vec2(.36, .24) : vec2(.24)); in_ = smoothstep(1. + px * 300., 1. - px * 300., length(z)); spot = 1.; D = K + .37; big = .8; } } }
+    if (in_ > 0.) {
+      float turn = sin(atan(aim_.y, aim_.x) - h1(D + 17.) * 3.1416), lit = exp(-7. * turn * turn); vec3 l = split_(v, a, b, atan(aim_.y, aim_.x), 1320. + 90. * (h1(D + 19.) - .5), .8) * lit * 15.;      // which way it's turned says if it lights. where it is says what colour
+      bool gone = h1(D + 23.) < .12; float glow = min(1., 1.4 * max(l.r, max(l.g, l.b))); c = mix(c, l * spot + (gone ? 0. : .17 * spot * big), in_); keep = mix(keep, mix(gone ? .40 : 1.5 * spot * big, .10, glow), in_);      // turned away it's a grey spot, and a few throw it all somewhere else and go dark
     }
   } else {
     float x = g.x * 3.3 + .22 * sin(g.y * 4. + q) + q, n0 = floor(x), f0 = fract(x); vec2 n1 = vec2(n0, floor(g.y * 1.6 + h1(vec2(n0, q)) * 3.)); vec2 f1 = vec2(f0, fract(g.y * 1.6 + h1(vec2(n0, q)) * 3.));      // upright blocks behind, dull and soft
-    c = split_(v, a, b, h1(n1 + 5.) * 3.1416, 1050. + 650. * h1(n1 + 7.), 2.); c = c / (.40 + max(c.r, max(c.g, c.b))) * .36 * smoothstep(.0, .22, min(f1.x, 1. - f1.x)) * smoothstep(.0, .22, min(f1.y, 1. - f1.y)); keep = 1. - .85 * max(c.r, max(c.g, c.b));
+    c = split_(v, a, b, h1(n1 + 5.) * 3.1416, 1050. + 650. * h1(n1 + 7.), 2.); c = c / (.40 + max(c.r, max(c.g, c.b))) * .20 * smoothstep(.0, .22, min(f1.x, 1. - f1.x)) * smoothstep(.0, .22, min(f1.y, 1. - f1.y)); keep = 1. - .85 * max(c.r, max(c.g, c.b));
     for (float i = 0.; i < 2.; i++) {                    // the streaks
       vec2 Z = vec2(3.9, 19.) * (1. + i * .45), e = g * Z + vec2(0., q + i * 7.); float row = floor(e.y); e.x += h1(vec2(row, i + q)) * 9.; vec2 n = floor(e), j = h2(n + i); if (h1(n + 11.) > .62) continue;
       e = (fract(e) - .5 - vec2(.16, .12) * (j - .5)) / vec2(.15 + .20 * h1(n + 3.), .10 + .16 * h1(n + 4.)); float glow = exp(-dot(e, e) * 1.5) * smoothstep(1.4, .8, abs(e.x) * .5);
-      c += split_(v, a, b, h1(n + 17.) * 3.1416, 1100. + 550. * h1(n + 19.), 4.) * glow * 2.1; keep *= 1. - .35 * glow;
+      c += split_(v, a, b, h1(n + 17.) * 3.1416, 1100. + 550. * h1(n + 19.), 4.) * glow * 3.4; keep *= 1. - .35 * glow;
     }
     vec2 e = g * 2.5 + q * 3., n = floor(e), j = h2(n + 31.); if (h1(n + 33.) < .52) {
       float R_ = .10 + .17 * h1(n + 35.); e = fract(e) - mix(vec2(R_), vec2(1. - R_), j); vec2 l = sqrt(abs(e)), k = sqrt(abs(rot(.7854) * e) * 1.55); float d = min(min((l.x + l.y) * (l.x + l.y), (k.x + k.y) * (k.x + k.y)), length(e) * 3.2) - R_, in_ = smoothstep(px * 2.5 + .004, -px * 2.5 - .004, d);
-      vec3 t = split_(v, a, b, h1(n + 37.) * 3.1416, 1150. + 450. * h1(n + 39.), 3.); c = mix(c, t * 2.8, in_) + t * .30 * exp(-dot(e, e) / (R_ * R_) * 9.); keep = mix(keep, mix(1.35, .12, min(1., 1.6 * max(t.r, max(t.g, t.b)))), in_);
+      vec3 t = split_(v, a, b, h1(n + 37.) * 3.1416, 1150. + 450. * h1(n + 39.), 3.); c = mix(c, t * 5., in_) + t * .30 * exp(-dot(e, e) / (R_ * R_) * 9.); keep = mix(keep, mix(1.35, .12, min(1., 1.6 * max(t.r, max(t.g, t.b)))), in_);
     }
+    keep *= .66;
   }
+    /* the sky. every card's got its own, and it's only ink: cyan, magenta, yellow, thin enough to see through, with no white under. so it filters the mirror and the dots both, and it doesn't shift when you tip it */
+    { float kind = h1(vec2(q, 8.)), way = h1(vec2(q, 21.)), two = h1(vec2(q, 22.)); vec2 e = g + .05 * vec2(sin(g.y * 7. + q), sin(g.x * 6. - q)), at_ = vec2(.30 - .15 * way, .06), w = g - at_; float t;
+      if (kind < .42) t = smoothstep(-.55, .60, (way < .5 ? e.y : -e.y) + .25 * e.x * (two - .5));      // one colour going into another. most of them
+      else if (kind < .62) t = smoothstep(-.16, .20, e.y * (way < .5 ? 1. : -1.) + .16 * sin(e.x * 4.1 + q) + .07 * sin(e.x * 9.3 - e.y * 6. + q * 2.) + .035 * sin(e.x * 21. + e.y * 17. + q));      // same, but it's clouds where they meet
+      else if (kind < .78) { float an = atan(w.y, w.x); t = smoothstep(-.25, .35, sin(an * 9. + 1.6 * sin(an * 4. + q) + q)) * smoothstep(.10, .55, length(w)); }      // rays, from behind whoever it is
+      else if (kind < .90) t = smoothstep(.012, -.012, g.y + .24 + .30 * (g.x - .4 * (way - .5)) * (g.x - .4 * (way - .5)) - .10 * way);      // a hill
+      else { vec2 z = e * 3.4 + .8 * vec2(sin(e.y * 4.3 + q), sin(e.x * 3.7 + q * 2.)); t = smoothstep(-.10, .40, sin(z.x + q) * sin(z.y * 1.3 - q) + .35 * sin(z.x * 2.3 - z.y * 1.9 + q)); }      // patches. that's rare
+      vec3 one = plate_(way), other = plate_(fract(way + .13 + .30 * two)); if (kind > .62 && kind < .78 || two > .75) other = one * .45 + vec3(.0, .05, .05);
+      vec3 cmy = mix(one, other, t) * (1. - .30 * exp(-dot(w, w) * 5.));      // a bit less of it round the figure, like a glow
+      vec2 dot_ = rot(.7) * g * 300.; cmy += .02 * sin(dot_.x) * sin(dot_.y) * smoothstep(.014, .005, px);
+      vec3 film = exp(-max(cmy.x, 0.) * vec3(2.6, .75, .22) - max(cmy.y, 0.) * vec3(.35, 2.5, .95) - max(cmy.z, 0.) * vec3(.03, .22, 2.4)); c *= film * 1.7; cast3_ *= pow(film, vec3(1.3)) * 1.75; silver_ = 1.; }
   return c;
 }
 #endif
@@ -1818,7 +1845,8 @@ vec3 pressed_(int sheet, int pic, vec2 g, vec2 deep, vec2 look, vec3 v, vec3 a, 
 #if defined ALL || defined M7 || defined M8 || defined M11
     if (fin == 11) dark = pow(dye, vec3(1.05)) * 1.15 * whole_; else if (fin == 7) dark = pow(dye, vec3(.9)) * 1.2 * whole_; else if (fin == 8) dark = pow(dye, vec3(.68)) * 1.12 * whole_; else      // a thin ink over the lot, so it tints the mirror and the colours the same
 #endif
-    dark = dye * mirror_ * cast3_ + max(f - .10 - .35 * BYS1 * sheen(normalize(v + a), 9.).x, 0.) * mix(vec3(1.05), dye, .22) + .34 * mirror_ * mirror_ * mirror_ * cast3_; pale = dark; pale = mix(pale, dye * .50, .62 * smoothstep(.60, .26, half_.y - g.y) * light); dark = pale *= 1. - .45 * smoothstep(.62, .24, half_.y - g.y) * (1. - light);
+    dye = mix(dye, vec3(.86, .87, .90), silver_);      // the clouds are printed straight on the silver, not over somebody else's ink
+    dark = dye * mirror_ * cast3_ + max(f - .10 - .35 * BYS1 * sheen(normalize(v + a), 9.).x, 0.) * mix(vec3(1.05), dye, .22) + .34 * mirror_ * mirror_ * mirror_ * cast3_; pale = dark; pale = mix(pale, dye * .50, .62 * smoothstep(.60, .26, half_.y - g.y) * light * (1. - silver_)); dark = pale *= 1. - .45 * smoothstep(.62, .24, half_.y - g.y) * (1. - light);
   }
 #if defined ALL || defined M9
   if (fin == 9) { vec3 dye = G / max(G.r, max(G.g, G.b)); dye = mix(vec3(.60, .72, 1.), dye, light > .5 ? .94 : .72); dye = pow(dye, vec3(1.25)) * mix(.80, 1.12, light); dark = pale = dye * f * 1.25 + max(f - .60, 0.) * .45; }      // see-through ink over foil
