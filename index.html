@@ -529,46 +529,36 @@ body.glitching::after {
 /* one screen each, in the colours real tubes measured: P31 green at home, amber for
    a project (from P14's yellow layer, a near twin: nobody lists amber itself), and
    P56 red for the games. */
-.project { color: #FFAB00; background: #110B00; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); }
-.project .header-box { grid-column: 1 / -1; border-color: currentColor; }
+.project { color: #FFAB00; background: #110B00; grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr); }
+.project .header-box { border-color: currentColor; }
 .project a { background: #110B00; color: inherit; box-shadow: inset 0 0 0 1px; }
 .project a:hover, .project a:focus-visible, .project .project-open { background: #FFAB00; color: #110B00; }
 /* the way to the real thing: the only solid one, and its arrows nudge */
 .project .project-open:hover, .project .project-open:focus-visible { background: #FFE296; }
 .project-open::after { content: ">>"; content: ">>" / ""; display: inline-block; margin-left: 0.6em; animation: nudge 1.6s steps(1) infinite; }
 /* a look at the real page, in its own colours: the one thing in here that is not amber */
-.project .project-peek { display: none; }
-.project.full .project-peek { display: block; grid-row: 2; place-self: end start; width: 13.5em; padding: 0; box-shadow: none; transform-origin: 0 100%; transition: scale 0.2s steps(4, end); }
+.project .project-peek { grid-row: 2; place-self: end start; width: 13.5em; padding: 0; box-shadow: none; transform-origin: 0 100%; transition: scale 0.2s steps(4, end); }
 .project-peek img { display: block; width: 100%; height: auto; }
 .project .project-peek:hover, .project .project-peek:focus-visible { scale: 1.7; color: #FFAB00; }
-@media (max-width: 649px) { .project.full .project-peek { width: 10.5em; } }
-@media (prefers-reduced-motion: reduce) { .project.full .project-peek { transition: none; } }
+@media (max-width: 649px) { .project .project-peek { width: 10.5em; } }
+@media (prefers-reduced-motion: reduce) { .project .project-peek { transition: none; } }
 @keyframes nudge { 0%, 24%, 50% { transform: none; } 12%, 36% { transform: translateX(0.35em); } }
 @media (prefers-reduced-motion: reduce) { .project-open::after { animation: none; } }
-.project-canvas { padding: 0.6em; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; }
-.project-canvas canvas { display: block; }
-.project-side { display: flex; flex-direction: column; justify-content: space-between; padding: 0.6em 0; }
-.project-side p:first-child { font-size: 1.15em; line-height: 1.35; }
-.project-text { grid-column: 1 / -1; }
-/* a project with a drawing of its own (files/windows/) gives it the whole frame. the title
-   and the words float on it. */
-.project.full { grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr); }
-.project.full .project-canvas { position: absolute; inset: 0; padding: 0; border: 0; display: block; overflow: hidden; cursor: crosshair; }
-.project.full .project-canvas > div { height: 100%; }
-.project.full .project-canvas canvas { image-rendering: pixelated; }
-.project.full > :not(.project-canvas) { position: relative; z-index: 1; background: #110B00; }
+/* each project has something to play with (files/windows/), and it gets the whole frame.
+   the title and the words float on it. */
+.project .project-canvas { position: absolute; inset: 0; padding: 0; border: 0; overflow: hidden; cursor: crosshair; }
+.project-canvas > div { height: 100%; }
+.project-canvas canvas { display: block; image-rendering: pixelated; }
+.project > :not(.project-canvas) { position: relative; z-index: 1; background: #110B00; }
 /* the words run on in one block and the links fill their own bar: no empty corners */
-.project.full .project-text { grid-row: 3; padding: 0.5em 0.9em; }
-.project.full .project-text p { display: inline; padding: 0; }
-.project.full .project-text p + p::before { content: " ※ "; line-height: 0; }
-.project.full .project-side { grid-row: 4; padding: 0; }
-.project.full .project-side p:first-child, .project.full .project-side br { display: none; }
-.project.full .project-side p { display: flex; flex-wrap: wrap; gap: var(--line); margin: 0; padding: 0; }
-.project.full .project-side a { flex: auto; text-align: center; line-height: 1.7; }
-.project.full .project-side .project-open { flex-basis: 100%; }
+.project .project-text { grid-row: 3; padding: 0.5em 0.9em; }
+.project .project-text p { display: inline; padding: 0; }
+.project .project-text p + p::before { content: " ※ "; line-height: 0; }
+.project .project-side { grid-row: 4; padding: 0; }
+.project .project-side p { display: flex; flex-wrap: wrap; gap: var(--line); margin: 0; padding: 0; }
+.project .project-side a { flex: auto; text-align: center; line-height: 1.7; }
+.project .project-side .project-open { flex-basis: 100%; }
 .project-says { position: absolute; top: 5.6em; right: 0.9em; margin: 0; padding: 0 0.4em; background: #110B00; white-space: pre; }
-.project-again { display: none; }
-.project.full .project-again { display: inline; }
 .project-text, .games-text { padding: 0.6em 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: currentColor transparent; }
 
 /* the games page, behind the two figures: red, on a wall of small faces. */
@@ -608,7 +598,6 @@ body.glitching::after {
 .inner:has(.panel:not([hidden])) .sigil-track,
 .inner:has(.panel:not([hidden])) .button-track { animation-play-state: paused; }
 @media (max-width: 649px) {
-  .project-side p:first-child { font-size: 1em; }
   .inner .games h1 { font-size: 1.12em; line-height: 1.7; }
   .games-back { left: 0.3em; font-size: 1em; }
   .games ul { font-size: 0.92em; line-height: 1.25; padding-left: 1.2em; margin: 0 0.5em; column-gap: 1.6em; }
@@ -1149,13 +1138,10 @@ body.glitching::after {
           <div class="project-canvas"><div aria-hidden="true"></div></div>
           <a class="project-peek" target="_blank" rel="noopener"><img width="480" height="300" alt=""></a>
           <div class="project-side">
-            <p></p>
             <p>
-              <a class="project-open" target="_blank" rel="noopener">.\open-it</a>
-              <br>
+              <a class="project-open" target="_blank" rel="noopener"></a>
               <a class="project-source" target="_blank" rel="noopener">.\source</a>
-              <br>
-              <a class="project-again" href="#">.\new-land<br></a>
+              <a class="project-again" href="#"></a>
               <a class="project-back" href="#">.\back</a>
             </p>
           </div>
@@ -1375,13 +1361,11 @@ body.glitching::after {
     // the pen the sigils draw with: the few p5.js calls they use, straight on a 2d
     // canvas. same names, same meaning (colours are r, g, b, a from 0 to 255).
     //   new Pen(sketch, holder): sketch(p) sets p.setup, p.draw and p.windowResized
-    // dye, if given, swaps colours by their red: { 61: [255, 171, 0] } turns the green amber
-    function Pen(sketch, holder, dye) {
+    function Pen(sketch, holder) {
       var p = this, canvas = document.createElement("canvas"), c = canvas.getContext("2d");
       var fill = true, stroke = true, size = 12, font = "sans-serif", kept = [];
       var density = window.devicePixelRatio || 1, gap = 1000 / 60, last = 0, raf = 0, looping = true, ready = false;
       function rgba(r, g, b, a) {
-        if (dye) { b = dye[r][2]; g = dye[r][1]; r = dye[r][0]; }
         return "rgba(" + r + "," + g + "," + b + "," + (a == null ? 1 : a / 255) + ")";
       }
       function ink() { if (fill) c.fill(); if (stroke) c.stroke(); }
@@ -1465,7 +1449,6 @@ body.glitching::after {
     var GREEN  = [61, 255, 111];     // the one hue. #3DFF6F.
     var ACCENT = [168, 255, 190];   // lighter phosphor green — accents ONLY.
     var PURP   = [4, 17, 7];        // the dark phosphor backdrop.
-    var AMBER  = { 61: [255, 171, 0], 168: [255, 226, 150], 4: [17, 11, 0] };   // the same three in a project's window
 
     // opacity tiers — the whole vocabulary of depth. nothing else.
     var A_FAINT = 45;     // scaffolding / ghosts
@@ -2495,7 +2478,14 @@ body.glitching::after {
       // closes it and it can be linked to.
       var mado = document.querySelector("a.mado"), doors = Array.from(els).concat(mado);
       var project = document.querySelector(".project"), games = document.querySelector(".games");
-      var shown = null, finish = null, ours = false, big = null, FULL = { hinter: ["hinterland", "new-land"], icon: ["iconizer", "new-picture"], timecards: ["timecards", "start-over"], steelman: ["steelman", "next-one"], vaultcrawl: ["vaultcrawl", "new-page"] }, wall = 0, SPREAD = 0.8;   // seconds for the faces to cover the wall
+      // a card, its file in files/windows/, and what starts it afresh
+      var TOYS = {
+        hinter: ["hinterland", "new-land"], icon: ["iconizer", "new-picture"], timecards: ["timecards", "start-over"],
+        steelman: ["steelman", "next-one"], vaultcrawl: ["vaultcrawl", "new-page"], ghostwriter: ["ghostwriter", "next-factory"],
+        gameknight: ["gameknight", "ask-again"], deck: ["termdecks", "new-hand"], sim: ["simulations", "start-over"],
+        outline: ["pointliner", "start-over"], laser: ["laserstorm", "new-enemy"]
+      };
+      var shown = null, finish = null, ours = false, big = null, wall = 0, SPREAD = 0.8;   // seconds for the faces to cover the wall
       function part(name) { return project.querySelector(name); }
       function panelOf(door) { return door === mado ? games : project; }
       function nameOf(door) { return door === mado ? "games" : new URL(door.href).pathname.split("/")[1]; }
@@ -2516,23 +2506,16 @@ body.glitching::after {
           return String.fromCharCode(l.charCodeAt(0) + 0xFEE0);
         }) + " ※";
         part("h1").setAttribute("aria-label", name);
-        if (!(card.dataset.sketch in FULL)) part(".project-side p").textContent = text.shift().textContent;
         part(".project-text").replaceChildren.apply(part(".project-text"), text);
-        part(".project-open").href = card.href;
-        part(".project-open").textContent = ".\\open-" + (card.dataset.sketch in FULL ? name : "it");   // no room for a name in the small box
+        part(".project-open").href = part(".project-peek").href = card.href;
+        part(".project-open").textContent = ".\\open-" + name;
         part(".project-source").href = "https://github.com/zntznt/" + nameOf(card);
-        var holder = part(".project-canvas > div");
-        project.classList.toggle("full", card.dataset.sketch in FULL);
-        if (card.dataset.sketch in FULL) {
-          part(".project-peek").href = card.href;
-          part(".project-peek").setAttribute("aria-label", "open " + name);
-          part(".project-peek img").src = "files/windows/" + FULL[card.dataset.sketch][0] + ".jpg";
-          big = null;
-          part(".project-again").firstChild.data = ".\\" + FULL[card.dataset.sketch][1];
-          import("./files/windows/" + FULL[card.dataset.sketch][0] + ".js").then(function (own) {
-            if (shown === card && !big) big = own.default(holder, reduce);
-          });
-        } else big = new Pen(function (pp) { SK[card.dataset.sketch](pp, holder, { hover: true, k: 0 }); }, holder, AMBER);
+        part(".project-again").textContent = ".\\" + TOYS[card.dataset.sketch][1];
+        part(".project-peek").setAttribute("aria-label", "open " + name);
+        part(".project-peek img").src = "files/windows/" + TOYS[card.dataset.sketch][0] + ".jpg";
+        import("./files/windows/" + TOYS[card.dataset.sketch][0] + ".js").then(function (own) {
+          if (shown === card && !big) big = own.default(part(".project-canvas > div"), reduce);
+        });
       }
       // 32 of them, all over, a few changing at any time. they spread from the two figures
       function putUpFaces() {
@@ -2617,7 +2600,7 @@ body.glitching::after {
       part(".project-back").addEventListener("click", function (e) { e.preventDefault(); back(); });
       games.querySelector(".games-back").addEventListener("click", function (e) { e.preventDefault(); back(); });
       document.addEventListener("click", function (e) {   // anywhere but a link, or a drawing that plays
-        if (shown && !e.target.closest("a, .full .project-canvas")) back();
+        if (shown && !e.target.closest("a, .project-canvas")) back();
       });
       document.addEventListener("keydown", function (e) { if (e.key === "Escape" && shown) back(); });
       window.addEventListener("hashchange", follow);
