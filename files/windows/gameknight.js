@@ -45,7 +45,7 @@ export default function (holder, reduce) {
         }
       }
       const x = s.px, w = s.W - x - 9, who = chosen || looked, chips = ASK.filter((a) => !s.small || !["a fight", "under an hour"].includes(a[0])).map(([words, k, v]) => [s.small && v === 2 && k === "s" ? "against" : words, want[k] === v, () => { if (alone) want = {}; alone = false; chosen = looked = null; if (want[k] === v) delete want[k]; else want[k] = v; }]);
-      const deep = s.chips(chips, x, s.py + 5, w, s.small ? 19 : 21, s.small ? 3 : 4), y = s.py + 5 + deep + 4, tall = s.low - y; s.box(x, y, w, tall, 0); s.frame(x, y, w, tall, 110);
+      const deep = s.chips(chips, x, s.py + 5, w, s.small ? Math.min(19, Math.floor((s.low - s.py - 29) / 3 - 3)) : 21, s.small ? 3 : 4), y = s.py + 5 + deep + 4, tall = s.low - y; s.box(x, y, w, tall, 0); s.frame(x, y, w, tall, 110);
       const bw = s.small ? 62 : 110; s.button(s.small ? "pick" : "pick a game", x + w - bw - 3, y + 3, bw, tall - 6, true, choose);
       const space = w - bw - 14, lines = who ? [who.g[0], (who.g[1] === who.g[2] ? who.g[1] : who.g[1] + " to " + who.g[2]) + (s.small ? "p, " : " players, ") + who.g[3] + " min"] : [left + " of " + GAMES.length + (s.small ? " fit" : " games fit")];
       if (!who && tall > 40) lines.push(s.small ? "tonight" : "answer, or tap a box");

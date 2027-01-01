@@ -58,7 +58,7 @@ export default function (holder, reduce) {
         const wide = s.wide(name) + 10; s.box(x - wide / 2, y + R + 5, wide, 17, 200); s.say(name, x, y + R + 14, 0, "center");
         s.hit(x - R - 8, y - R - 6, 2 * R + 16, 2 * R + 32, () => { DO[name](); hot[name] = performance.now(); });
       }
-      s.plate("step " + o.n + ": " + o.says, s.W - 9, s.top + 2, "right"); s.plate(s.small ? "tap a shape" : "tap a shape to change it", 9, s.top + 2);
+      const hint = !s.small || s.touched < 0; s.plate((s.small && hint ? "" : "step " + o.n + ": ") + o.says, s.W - 9, s.top + 2, "right"); if (hint) s.plate(s.small ? "tap a shape" : "tap a shape to change it", 9, s.top + 2);
     }
   });
 }

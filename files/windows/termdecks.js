@@ -27,7 +27,7 @@ export default function (holder, reduce) {
     again() { recall(); knew = tries = 0; pile = []; slots.forEach((k, i) => { k.card = deal(); k.turned = 0; k.dealt = performance.now() + i * 70; }); ask(); },
     paint(s, t) {
       if (typed && t - typed > 2100) { const k = slots.find((q) => q.card === asked); k.card = deal(); k.turned = 0; k.dealt = t; ask(); auto = 0; }
-      if (!reduce && !typed && t - s.touched > 11000 && t - since > 3600) { const k = slots.find((q) => q.card === asked); answer(k); auto = 1; tries--; knew--; }
+      if (!reduce && !typed && t - s.touched > 11000 && t - since > 14000) { const k = slots.find((q) => q.card === asked); answer(k); auto = 1; tries--; knew--; }
       // the table, and the terminal at its head
       s.tone(0, 0, s.W, s.H, (x, y) => (x + y) % 12 < 2 || (x - y + 9600) % 12 < 2 ? 0.2 : 0.09);
       const x = 6, y = s.top, w = s.W - 12, size = s.small ? 15 : 19, [cmd, , q] = DECK[asked];

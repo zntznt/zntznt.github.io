@@ -27,7 +27,7 @@
   [data-tag="data"] { font-family: 'VT323', monospace; color: #63b521; font-size: 1.15em; }
 
   #_foot { position: fixed; z-index: 3; left: 0; right: 0; bottom: 1.1em; display: flex; justify-content: center; gap: 2em; font-size: max(17px, .5em); pointer-events: none; }
-  #_foot a, #_foot button { pointer-events: auto; font: inherit; color: #ffce00; background: none; border: 0; padding: 0; text-decoration: none; opacity: .4; cursor: inherit; }
+  #_foot a, #_foot button { pointer-events: auto; font: inherit; color: #ffce00; background: none; border: 0; padding: 0; text-decoration: none; opacity: .75; cursor: inherit; }
   #_foot a:hover, #_foot button:hover { opacity: 1; }
   #_foot :focus-visible { opacity: 1; outline: 2px solid #ffce00; outline-offset: 4px; }
   #_sound { display: none; }
@@ -873,7 +873,8 @@ void main(){
     flame.moved = now;
   }
   addEventListener('pointermove', e => aim(e.clientX, e.clientY, e.pointerType === 'touch'));
-  addEventListener('pointerdown', e => aim(e.clientX, e.clientY, e.pointerType === 'touch'));
+  let finger = false;
+  addEventListener('pointerdown', e => { finger = e.pointerType === 'touch'; aim(e.clientX, e.clientY, finger); });
   addEventListener('wheel', e => { cam.to = clamp(cam.to + e.deltaY, 0, cam.max); }, { passive: true });
 
   /* -------------------------------------------------------------- the words */
@@ -929,6 +930,7 @@ void main(){
     if (!a) return;
     e.preventDefault();
     if (e.detail === 0) ignite(links.find(l => l.a === a));   /* the keyboard; a mouse has the flame */
+    else if (finger) aim(e.clientX, e.clientY);          /* a tap sends it onto the word, where it catches */
   });
   function arrive() {
     const f = fire;

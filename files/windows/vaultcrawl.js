@@ -19,7 +19,7 @@ const sprites = new Promise((done) => {
 export default function (holder, reduce) {
   const canvas = document.createElement("canvas"), c = canvas.getContext("2d");
   holder.append(canvas);
-  let W, H, cols, rows, free, image, dots, art = null, notes, links, kind, was, since, lit, beasts, book, goal, way, step, still, turns, touched, seed = 0, raf = 0, last = 0;
+  let W, H, cols, rows, free, image, dots, art = null, notes, links, then, kind, was, since, lit, beasts, book, goal, way, step, still, turns, touched, seed = 0, raf = 0, last = 0;
   sprites.then((a) => { art = a; });
 
   function measure() {
@@ -36,7 +36,7 @@ export default function (holder, reduce) {
     for (let y = Math.ceil((free.top + 74) / T); y * T < free.low - 34; y++) for (let x = 3; x < cols - 5; x++) if (!((x - 3) * T < free.px && (y + 2) * T > free.py)) spots.push([x, y]);
     const far = ([x, y]) => Math.min(...notes.map((n) => Math.hypot((n.x - x) * 0.8, (n.y - y) * 1.5)));
     NAMES.forEach((name, i) => { const some = Array.from({ length: 70 }, () => spots[Math.random() * spots.length | 0]), best = i ? some.reduce((a, s) => far(s) > far(a) ? s : a) : some[0]; notes.push({ name, x: best[0], y: best[1], seen: false }); });
-    links = []; way = []; goal = null; seed = Math.random() * 99; step = 0; turns = 0; still = performance.now() + 1500;
+    links = []; way = []; then = []; goal = null; seed = Math.random() * 99; step = 0; turns = 0; still = performance.now() + 1500;
     const n = notes[0]; n.seen = true; book = { x: n.x + 2, y: n.y, fx: n.x + 2, fy: n.y, row: 1, flip: false, foot: 0, note: 0 };
     kind = new Uint8Array(cols * rows); was = new Uint8Array(cols * rows); since = new Float64Array(cols * rows); lit = new Float32Array(cols * rows);
     cut(); since.fill(-1e6);
@@ -95,6 +95,7 @@ export default function (holder, reduce) {
     if (goal === null) return;
     const a = book.note, b = goal; goal = null; notes[b].seen = true; book.note = b; book.row = 1;
     if (a !== b && !links.some((l) => l.includes(a) && l.includes(b))) { links.push([a, b]); cut(); }
+    if (then.length) { const n = then.shift(); go(notes[n].x + 2, notes[n].y, n); }
   }
   function others() {   // the creatures take their turn
     for (const o of beasts) {
@@ -191,7 +192,8 @@ export default function (holder, reduce) {
   canvas.addEventListener("click", (e) => {
     const b = canvas.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; touched = true; still = performance.now();
     let i = -1, near = 46; notes.forEach((n, k) => { const d = Math.hypot((n.x * T + 8 - x) * 0.8, n.y * T + 6 - y); if (d < near) { near = d; i = k; } });
-    if (i >= 0) go(notes[i].x + 2, notes[i].y, i); else go(clamp(x / T | 0, 1, cols - 2), clamp(y / T | 0, 1, rows - 2), null);
+    if (i >= 0 && goal !== null) { if (i !== (then.length ? then[then.length - 1] : goal)) then.push(i); return; }   // one after another
+    then = []; if (i >= 0) go(notes[i].x + 2, notes[i].y, i); else go(clamp(x / T | 0, 1, cols - 2), clamp(y / T | 0, 1, rows - 2), null);
   });
   function frame(t) { raf = requestAnimationFrame(frame); if (t - last < (reduce ? 200 : 32)) return; last = t; paint(performance.now()); }
   measure(); fresh(); paint(performance.now()); raf = requestAnimationFrame(frame);

@@ -178,6 +178,7 @@ export function realm(L) {   // the people
 
 export default function (holder, reduce) {
   const canvas = document.createElement("canvas"), c = canvas.getContext("2d"), says = document.createElement("p");
+  let pressed = false;
   says.className = "project-says"; holder.append(canvas, says);
   let L, R, W, H, base, image, dots, carts, tick, date, start, was, raf = 0, last = 0;
   const CUTS = 14;
@@ -213,7 +214,7 @@ export default function (holder, reduce) {
       }
       for (const k of carts) lit[k[0][Math.round(k[1])]] = 250;
       const end = date >= TO && start !== null ? R.gap() - start : null;
-      says.textContent = date + "  " + R.towns.length + (R.towns.length === 1 ? " town " : " towns  ") + (R.towns.length < 5 ? "\u2026" : end === null ? "gap " + (says.dataset.way || "steady") : Math.abs(end) < 0.015 ? "the gap held" : end > 0 ? "the gap widened" : "the gap closed");
+      says.textContent = date + "  " + R.towns.length + (R.towns.length === 1 ? " town " : " towns  ") + (R.towns.length < 5 ? "\u2026" : end === null ? "gap " + (says.dataset.way || "steady") : Math.abs(end) < 0.015 ? "the gap held" : end > 0 ? "the gap widened" : "the gap closed") + (pressed ? "" : "\ntap to found a town");
     } else says.textContent = "rain";
     for (let i = 0; i < lit.length; i++) dots[i] = INK[lit[i]];
     c.putImageData(image, 0, 0);
@@ -235,7 +236,7 @@ export default function (holder, reduce) {
   let clock = 0;
   function again() { clock = 0; begin(); }
   function press(e) {   // a new town where you point, or on the nearest shore
-    if (!R) return;
+    if (!R) return; pressed = true;
     const b = canvas.getBoundingClientRect(), x = (e.clientX - b.left) / PX, y = (e.clientY - b.top) / PX;
     let at = -1, best = 26;
     for (let i = 0; i < L.N; i++) if (!L.wet[i]) { const d = Math.hypot(i % W + 0.5 - x, (i / W | 0) + 0.5 - y); if (d < best) { best = d; at = i; } }
