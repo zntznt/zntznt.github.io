@@ -3544,7 +3544,7 @@ const deep = [];
 function squeeze(p, was, dt) {
   const rest = sheets[0].pool, N = FW * FH; if (!rest || rest.length !== N) return false;
   if (deep[0]?.length !== N) for (const k of [0, 1, 2, 3, 4]) deep[k] = new Float32Array(N);
-  const [h, P, old, fx, fy] = deep, cell = 2 * hw / FW, n = 6, t = Math.min(dt, .034) / n, from = was || p; let most = 0;
+  const [h, P, old, fx, fy] = deep, cell = 2 * hw / FW, n = 6, t = Math.min(dt, .034) / n, calm = .2 * cell * cell / GIVE / t, from = was || p; let most = 0;      // any quicker than calm and it overshoots every step, and then it goes off in checks
   for (let o = 0; o < N; o++) h[o] = Math.max(rest[o] + skin[o * 4], 0);
   fx.fill(0); fy.fill(0);
   for (let s = 1; s <= n; s++) {
@@ -3558,7 +3558,7 @@ function squeeze(p, was, dt) {
       const o = j * FW + i; if (rest[o] < .004) continue;
       for (let up = 0; up < 2; up++) {
         const q = up ? o + FW : o + 1, f = up ? fy : fx; if (rest[q] < .004) continue;
-        const m = (old[o] + old[q]) / 2; let run = -Math.min(m * m * m, 1.5) * (P[q] - P[o]) / cell * t; run = clamp(run, -old[q] * cell * .22, old[o] * cell * .22);      // it can't give more than it's got
+        const m = (old[o] + old[q]) / 2; let run = -Math.min(m * m * m, 1.5, calm) * (P[q] - P[o]) / cell * t; run = clamp(run, -old[q] * cell * .22, old[o] * cell * .22);      // it can't give more than it's got
         h[o] -= run / cell; h[q] += run / cell; f[o] += run / Math.max(m, .05);
       }
     }
