@@ -211,6 +211,9 @@ h1.aberrate { animation: title-aberrate 0.45s steps(4, end); }
 a:hover, a:focus-visible {
   animation: aberrate-text 0.2s steps(5, end) infinite;
 }
+/* under the pointer, a space says which place it is */
+[data-is] { position: relative; }
+[data-is]:hover::after, [data-is]:focus-visible::after { content: ".\\" attr(data-is); position: absolute; inset: 0; padding: inherit; background: inherit; text-align: left; }
 /* the mado image link: drop-shadow splits the bitmap instead of text */
 a.mado:hover img, a.mado:focus-visible img {
   animation: aberrate-img 0.2s steps(5, end) infinite;
@@ -896,13 +899,13 @@ body.glitching::after {
           <div class="sidebar">
             <div class="links-box">
               <p>
-                <a href="https://twitter.com/zntznt" target="_blank" rel="noopener">.\ethos-space</a>
+                <a href="https://twitter.com/zntznt" target="_blank" rel="noopener" data-is="Twitter" aria-label="ethos-space, Twitter">.\ethos-space</a>
                 <br>
-                <a href="https://www.instagram.com/exonomicon/" target="_blank" rel="noopener">.\logos-space</a>
+                <a href="https://www.instagram.com/exonomicon/" target="_blank" rel="noopener" data-is="Instagram" aria-label="logos-space, Instagram">.\logos-space</a>
                 <br>
-                <a href="https://github.com/zntznt" target="_blank" rel="noopener">.\telos-space</a>
+                <a href="https://github.com/zntznt" target="_blank" rel="noopener" data-is="GitHub" aria-label="telos-space, GitHub">.\telos-space</a>
                 <br>
-                <a href="https://steamcommunity.com/id/zntznt/" target="_blank" rel="noopener">.\ludus-space</a>
+                <a href="https://steamcommunity.com/id/zntznt/" target="_blank" rel="noopener" data-is="Steam" aria-label="ludus-space, Steam">.\ludus-space</a>
                 <br>
               </p>
             </div>
@@ -1078,7 +1081,7 @@ body.glitching::after {
             <a class="sigil" data-sketch="icon" href="https://zntznt.com/iconizer/">
               <span class="sigil-canvas" aria-hidden="true"></span>
               <span class="sigil-label">iconizer</span>
-              <span class="sigil-desc">glyph &amp; icon forge</span>
+              <span class="sigil-desc">photos made of tiny icons</span>
               <template>
                 <p>Turn photos into photomosaics of tiny icons.</p>
                 <p>Upload a picture and an SVG icon. Iconizer renders the picture as a photomosaic where every grid cell is a tinted, scaled copy of your icon. Tune the grid, the colours, and the motion; export the result as a crisp SVG, a PNG, or an animated GIF.</p>
@@ -2551,14 +2554,61 @@ body.glitching::after {
       function part(name) { return project.querySelector(name); }
       function panelOf(door) { return door === mado ? games : project; }
       function nameOf(door) { return door === mado ? "games" : new URL(door.href).pathname.split("/")[1]; }
-      function unfold(door, back) {   // from the door's own place to the whole window, and back
-        var panel = panelOf(door), o = panel.getBoundingClientRect(), c = door.getBoundingClientRect();
-        var seen = c.left < o.right && c.right > o.left;
-        var from = seen ? [c.top - o.top, o.right - c.right, o.bottom - c.bottom, c.left - o.left]
-          : [o.height / 2, o.width / 2, o.height / 2, o.width / 2];
-        var small = "inset(" + from.map(function (v) { return Math.max(0, v) + "px"; }).join(" ") + ")";
-        return panel.animate({ clipPath: back ? ["inset(0px)", small] : [small, "inset(0px)"] },
-          { duration: reduce ? 0 : 280, easing: "steps(9, end)", fill: "backwards" });
+      // the boxes press together and burst: the window was behind them. closing is the same
+      // backwards, from wherever it got to. on a phone they fly on, past the frame
+      var moved = 0, settle = null, PRESS = 0.2, LATE = 0.16;   // how far it is, 0 to 1. then shares of the whole time
+      function unfold(door, back) {
+        var panel = panelOf(door), inner = panel.parentElement, root = document.documentElement;
+        var p = settle ? moved : back ? 1 : 0;
+        if (settle) settle();
+        if (reduce) return Promise.resolve();
+        var past = matchMedia("(max-width: 649px)").matches, o = inner.getBoundingClientRect(), c = door.getBoundingClientRect();
+        var edge = past ? { left: 0, top: 0, right: innerWidth, bottom: innerHeight } : o;
+        var line = parseFloat(getComputedStyle(panel).columnGap), x = c.left + c.width / 2, y = c.top + c.height / 2;
+        var boxes = Array.from(inner.querySelectorAll(":scope > .header-box, .lambda-text, .links-box, .mado-box, :scope > .sigils, :scope > .buttons")).map(function (el) {
+          var b = el.getBoundingClientRect(), mid = b.left + b.width / 2, name = el.previousElementSibling;
+          var go = el.matches(".header-box") ? [0, -1] : el.parentElement === inner ? [0, 1] : [mid > o.left + o.width * 0.55 ? 1 : -1, 0];
+          var far = go[0] < 0 ? b.right - edge.left : go[0] ? edge.right - b.left : go[1] < 0 ? b.bottom - edge.top : edge.bottom - b.top + 2 * line;
+          return {
+            els: name && name.matches(".rail-name") ? [el, name] : [el],   // a strip takes its name along
+            go: go, far: Math.max(far, b.height),
+            near: door === mado ? el.contains(door) : el.matches(".sigils"), off: Math.hypot(mid - x, b.top + b.height / 2 - y)
+          };
+        }).sort(function (a, b) { return a.near - b.near || b.off - a.off; });   // the one you touched goes last
+        var most = Math.max.apply(0, boxes.map(function (b) { return b.far; }));
+        boxes.forEach(function (b, i) { b.late = LATE * i / (boxes.length - 1); b.time = (1 - PRESS - LATE) * Math.sqrt(b.far / most); });
+        var end = Math.max.apply(0, boxes.map(function (b) { return b.late + b.time; })) / (1 - PRESS);
+        var was = [panel, inner, root].concat(boxes.flatMap(function (b) { return b.els; })).map(function (el) { return [el, el.style.cssText]; });
+        boxes.forEach(function (b, i) {
+          b.late /= end; b.time /= end;   // the last one leaves as the time runs out
+          b.els.forEach(function (el, n) { el.style.position = "relative"; el.style.zIndex = (n ? 20 : 5) + i; });
+          b.els[0].style.background = "#041107";
+          b.els[0].style.boxShadow = "0 0 0 " + (line - 1) + "px #041107";   // no seams
+        });
+        panel.style.zIndex = 1;
+        (past ? root : inner).style.overflow = "clip";
+        function draw() {
+          panel.style.opacity = 1 - 0.16 * Math.ceil(5 * Math.max(0, Math.min(1, 1 - (p - PRESS) / 0.6)));   // the window warms up
+          inner.style.borderColor = p < PRESS + 0.08 ? "#3DFF6F" : "";
+          boxes.forEach(function (b) {
+            var t = Math.max(0, Math.min(1, (p - PRESS - b.late) / b.time)), press = Math.sin(Math.min(1, p / (PRESS + b.late)) * Math.PI) * line * 0.9;
+            var v = Math.round((t * t * b.far - press) / 2) * 2;
+            b.els.forEach(function (el) { el.style.transform = "translate(" + b.go[0] * v + "px, " + b.go[1] * v + "px)"; });
+          });
+        }
+        var raf = 0, last = performance.now();
+        settle = function () { cancelAnimationFrame(raf); settle = null; was.forEach(function (w) { w[0].style.cssText = w[1]; }); };
+        draw();
+        return new Promise(function (done) {
+          raf = requestAnimationFrame(function tick(now) {
+            var step = Math.max(0, Math.min(50, now - last)) / (past ? 680 : 600);
+            last = now;
+            moved = p = Math.max(0, Math.min(1, back ? p - step : p + step));
+            if (p === (back ? 0 : 1)) { settle(); done(); return; }
+            draw();
+            raf = requestAnimationFrame(tick);
+          });
+        });
       }
       function fillProject(card) {
         var name = card.querySelector(".sigil-label").textContent.trim();
@@ -2638,7 +2688,7 @@ body.glitching::after {
           });
           setTimeout(function () { faces.remove(); }, got * 1000 + 220);
         }
-        unfold(door, true).finished.then(function () { if (finish === done) done(); });
+        unfold(door, true).then(function () { if (finish === done) done(); });
       }
       function follow() {   // whatever the address says
         var door = doors.find(function (el) { return "#" + nameOf(el) === location.hash; });
