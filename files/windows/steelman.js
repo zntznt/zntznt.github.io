@@ -48,7 +48,7 @@ export default function (holder, reduce) {
     canvas.style.width = W + "px"; canvas.style.height = H + "px";
     w = small.width = Math.ceil(W / P); h = small.height = Math.ceil(H / P);
     image = s.createImageData(w, h); dots = new Uint32Array(image.data.buffer);
-    const rows = W < 500 ? 2 : 1, each = 6 / rows, foot = low - Math.round(peek.height) - 10, tall = 46, lane = W / each;
+    const rows = W < 500 ? 2 : 1, each = 6 / rows, foot = low - Math.round(peek.height) - (rows === 1 ? 10 : 32), tall = 46, lane = W / each;
     weights = DOUBTS.map((name, i) => { const wide = Math.round(Math.min(104, lane - 10)); return { name, top, x: Math.round(lane * (i % each + 0.5) - wide / 2), y: top + 18 + Math.floor(i / each) * (tall + 10), w: wide, h: tall - 8 }; });
     const under = weights[5].y + tall + (rows === 1 ? 20 : 8);
     beam = { y: under, h: foot - under - (rows === 1 ? 12 : 6) };
@@ -151,8 +151,8 @@ export default function (holder, reduce) {
     c.fillStyle = css(0); c.fillText(state === "done" ? "next one >>" : "nothing, it holds", button[0] + button[2] / 2, button[1] + button[3] / 2);
     c.textAlign = "left"; c.fillStyle = css(200);
     let size = 25, lines;
-    for (; size >= 13; size -= 2) { c.font = size + "px 'Departure Mono', monospace"; lines = [""]; for (const k of message.split(" ")) { const was = lines[lines.length - 1], more = was ? was + " " + k : k; if (c.measureText(more).width > plate[2] - 20 && was) lines.push(k); else lines[lines.length - 1] = more; } if (lines.length * size * 1.2 < plate[3] - 6) break; }
-    lines.forEach((l, i) => c.fillText(l, plate[0] + 10, plate[1] + plate[3] / 2 + (i - (lines.length - 1) / 2) * Math.max(13, size) * 1.2));
+    for (; size >= 11; size -= 2) { c.font = size + "px 'Departure Mono', monospace"; lines = [""]; for (const k of message.split(" ")) { const was = lines[lines.length - 1], more = was ? was + " " + k : k; if (c.measureText(more).width > plate[2] - 20 && was) lines.push(k); else lines[lines.length - 1] = more; } if (lines.length * size * 1.2 < plate[3] - 6) break; }
+    lines.forEach((l, i) => c.fillText(l, plate[0] + 10, plate[1] + plate[3] / 2 + (i - (lines.length - 1) / 2) * Math.max(11, size) * 1.2));
   }
   canvas.addEventListener("click", (e) => {
     const b = canvas.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, on = (a, t, r, q) => x >= a && y >= t && x < a + r && y < t + q;
