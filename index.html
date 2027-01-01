@@ -2495,7 +2495,7 @@ body.glitching::after {
       // closes it and it can be linked to.
       var mado = document.querySelector("a.mado"), doors = Array.from(els).concat(mado);
       var project = document.querySelector(".project"), games = document.querySelector(".games");
-      var shown = null, finish = null, ours = false, big = null, FULL = { hinter: ["hinterland", "new-land"], icon: ["iconizer", "new-picture"], timecards: ["timecards", "start-over"] }, wall = 0, SPREAD = 0.8;   // seconds for the faces to cover the wall
+      var shown = null, finish = null, ours = false, big = null, FULL = { hinter: ["hinterland", "new-land"], icon: ["iconizer", "new-picture"], timecards: ["timecards", "start-over"], steelman: ["steelman", "next-one"], vaultcrawl: ["vaultcrawl", "new-page"] }, wall = 0, SPREAD = 0.8;   // seconds for the faces to cover the wall
       function part(name) { return project.querySelector(name); }
       function panelOf(door) { return door === mado ? games : project; }
       function nameOf(door) { return door === mado ? "games" : new URL(door.href).pathname.split("/")[1]; }
