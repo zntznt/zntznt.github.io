@@ -1125,14 +1125,13 @@ vec3 stuff(int fin, int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float d
   }
 #endif
 #if defined ALL || defined M28
-  while (fin == 28) {                                    // a sheet of lenses .05 mm wide, over marks just as small that don't quite line up with them
-    vec3 hb = normalize(v + b); const float P = .00129, FAR = 3.535, N = 1.5; float px = 2. * zoom / res.y, h = depth_(sheet, pic, g), ss = dot(v.xy, v.xy);
-    /* light bends going into the plastic, then lands this many lenses along. the travel and the blur are from tracing rays through one lens: sharp to 20 degrees, soft by 35 */
-    vec2 seen = g / P - FAR * (v.xy / sqrt(N * N - ss) + g / (N * D)), w; const float TWIST = P / .50, FINER = P / .30; float blur = 1.7 * (.018 + .75 * ss * ss), e = max(px / .50, blur), e2 = max(px / .30, blur);
-    /* take away whole lenses and what's left is the slip between the two grids, 390 times bigger. twist the print by a sixth of a degree and
-       the big picture lies on its side and slides crossways, so those marks are printed on their sides. print it half a percent finer and it sinks */
-    w = rot(TWIST) * seen - g / P; w = vec2(w.y, -w.x); float near_ = marks_(w, e, 0.), gap_ = marks_(w, e, .024);
-    w = (1. + FINER) * seen - g / P; float deep_ = marks_(w, e2, 0.);
+  while (fin == 28) {                                    // a sheet of tiny lenses over tiny marks that don't quite line up with them. this draws what they add up to, and skips the tiny ones
+    vec3 hb = normalize(v + b); const float NEAR = .50, DEEP = .30; float px = 2. * zoom / res.y, h = depth_(sheet, pic, g), ss = dot(v.xy, v.xy);
+    /* light bends going into the plastic. it's sharp to 20 degrees, and soft by 35 */
+    vec2 along = 3.535 * (v.xy / sqrt(2.25 - ss) + g / (1.5 * D)), w; float blur = 1.7 * (.018 + .75 * ss * ss), e = max(px / NEAR, blur), e2 = max(px / DEEP, blur);
+    /* everything's in marks from here on. the near ones lie on their sides and slide crossways to your tilt, the far ones go with it */
+    w = vec2(-g.y, g.x) / NEAR - along; w = vec2(w.y, -w.x); float near_ = marks_(w, e, 0.), gap_ = marks_(w, e, .024);
+    w = g / DEEP - along; float deep_ = marks_(w, e2, 0.);
     vec3 red = mix(vec3(.93, .10, .11), vec3(.80, .045, .075), light), c = mix(G, mix(G, red, .34), deep_); c = mix(c, G, gap_); c = mix(c, red, near_);
     c = mix(c, G, smoothstep(.017 + px, .017, h)); c = mix(c, K, k) * (.62 + .42 * a.z);      // the words are ink, on top
     /* the shine. every lens has every slope up to .375, so a lamp isn't a spot, it's a faint square patch: 4 percent, spread that wide */
@@ -1204,7 +1203,7 @@ vec3 stuff(int fin, int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float d
   }
 #endif
 #if defined ALL || defined M30
-  while (fin == 30) {                                    // shifting ink, the kind on money: one colour, or the other, and a bar of light that rolls up and down the letters
+  while (fin == 30) {                                    // shifting ink: one colour, or the other, and a bar of light that rolls up and down the letters
     vec2 look = v.xy / max(v.z, .12), at = half_.x > half_.y ? vec2(half_.x * .46, .02) : vec2(half_.x * .10, .20), q = g - at; float px = 2. * zoom / res.y, l = length(q), t = atan(q.y, q.x), R = min(half_.x, half_.y) * .62;
     vec3 tint = G / (.02 + max(G.r, max(G.g, G.b))), one = mix(vec3(.10, .30, .42), tint * .42, .45), two = mix(vec3(.46, .16, .20), tint.brg * .40, .35), line_ = mix(one, two, smoothstep(-.8, .8, g.x / half_.x + .35 * g.y));      // printed in two inks that run together
     float engraved_ = 0.; for (float i = -1.; i < 2.; i += 2.) {   // engraved by a machine that only knows how to go round
@@ -1669,7 +1668,7 @@ vec3 glass_(int sheet, int pic, vec2 g, vec2 p, vec3 G, vec3 K, float k, float e
 #endif
 #if defined ALL || defined M40 || defined LAID
 /* ---------- clear holo film ----------
-   an ordinary print on paper, with a clear film stuck over the lot. the film's got grooves in it like a foil has, but no metal behind them, only 60 nanometres of zinc sulphide.
+   an ordinary print on paper, with a clear film stuck over the lot. the film's got grooves in it like a foil has, but no metal behind them, only a clear coat.
    you can see straight through that, and it still throws back 17% of the light whatever the colour (aluminium's about 90). so the rainbow sits on top of the picture.
    and it only adds light: it's strong over the dark bits, and over the pale bits you hardly see it */
 vec3 sheer_(vec2 g, float sd, vec3 v, vec3 a, vec3 b) {
@@ -2430,7 +2429,7 @@ vec4 face(int sheet, vec2 p, vec3 v, vec3 a, vec3 b, float aa) {
   if (fin == 17 && sheet == 0) {
     if (shown_.x > .5) solid = max(solid, mix(1., max(max(there_(0, g), smoothstep(.004, -.004, depth_(0, 0, g) - .018)), .45 * there_(0, g + (a.xy / max(a.z, .3) - look) * .0026)), bare_));
 #if defined ALL || defined LAID
-    /* some of it's a hologram as well. grooves, and a skin of zinc sulphide so thin you can see through it, 60 nanometres. it only sends back a sixth of the light, so you only catch it at the right angle.
+    /* some of it's a hologram as well. grooves, and a clear coat instead of metal. it only sends back a sixth of the light, so you only catch it at the right angle.
        over somebody's face it's the same light, it's only that there's more behind it */
     if (cover[0].x == 2.) c = c * mix(1., .80, solid) + .36 * sheer_(p, cover[0].y, v, a, b) / max(solid, .05);
 #endif
