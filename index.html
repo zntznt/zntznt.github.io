@@ -489,6 +489,8 @@ body.glitching::after {
   box-shadow: 0 0 16px rgba(61, 255, 111, 0.35);
   outline: none;
 }
+.sigil:focus-visible { outline: 3px solid #C9FFD6; outline-offset: -3px; }
+.sigil:focus-visible .sigil-label { background: #3DFF6F; color: #041107; }
 .sigil-canvas {
   display: block;
   width: 100%;
@@ -558,7 +560,12 @@ body.glitching::after {
 .project .project-side p { display: flex; flex-wrap: wrap; gap: var(--line); margin: 0; padding: 0; }
 .project .project-side a { flex: auto; text-align: center; line-height: 1.7; }
 .project .project-side .project-open { flex-basis: 100%; }
-.project-says { position: absolute; top: 5.6em; right: 0.9em; margin: 0; padding: 0 0.4em; background: #110B00; white-space: pre; }
+/* on a phone the window ends where the screen does, so the way out is not below it */
+@media (max-width: 649px) {
+  .project { grid-template-rows: auto minmax(0, 1fr) auto auto max(0px, 100% - max(100svh - 14px, 520px)); }
+  .project .project-text { max-height: max(7em, 2 * (100svh - 560px)); }   /* a short phone: the toy keeps its height, the words scroll */
+}
+.project-says { position: absolute; top: 5.6em; right: 0.9em; margin: 0; padding: 0 0.4em; background: #110B00; white-space: pre; text-align: right; }
 .project-text, .games-text { padding: 0.6em 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: currentColor transparent; }
 
 /* the games page, behind the two figures: red, on a wall of small faces. */
@@ -1127,6 +1134,17 @@ body.glitching::after {
                 <p>Every note is a room, and the links between them make the land. You are a small book that got up and walks.</p>
                 <p>Notes linked one after another make a road, many round one a town, each to all a maze. Notes that nobody linked stand alone on a plain.</p>
                 <p>It is turn-based, played on tiles, and made of cut paper.</p>
+              </template>
+            </a>
+            <a class="sigil" data-sketch="draftboard" href="https://zntznt.com/draftboard/">
+              <span class="sigil-canvas" aria-hidden="true"></span>
+              <span class="sigil-label">draftboard</span>
+              <span class="sigil-desc">make a tabletop game</span>
+              <template>
+                <p>Make a tabletop game and try it the same evening.</p>
+                <p>It is a free editor for cards, sheets, boards, hex maps and counters, with a small table to play them on.</p>
+                <p>Start from nothing, or from one of five ready games. Change a card halfway through and play on, or look at the whole game in another of 38 styles.</p>
+                <p>It makes templates for testing, not finished art.</p>
               </template>
             </a>
           </div>
@@ -2387,6 +2405,50 @@ body.glitching::after {
       };
     }
 
+    // Draftboard: a die is rolled, a pawn walks, and the board gets drawn under it, one space at a time.
+    function draftboard(p, holder, st) {
+      var W, H, tick = 0, at = 0, left = 0, face = 5;
+      var PIPS = [[0, 0], [-1, -1], [1, 1], [1, -1], [-1, 1], [-1, 0], [1, 0]];   // the middle one, then pairs
+      function cell(i) { i %= 16; var s = i >> 2, k = i % 4; return [[k, 0], [4, k], [4 - k, 4], [0, 4 - k]][s]; }
+      function step() {   // 16 spaces make a round; then it stands a while and a new board is begun
+        if (at > 15) { if (tick > 70) { at = 0; tick = 0; } return; }
+        if (left) { if (tick > 10) { at++; left--; tick = 0; } return; }
+        if (tick % 4 < 1 + st.k) face = 1 + Math.floor(p.random(6));
+        if (tick > 34) { left = face; tick = 0; }
+      }
+      function render() {
+        p.push(); p.scale(W / 100, H / 100);
+        for (var i = 0; i < 16; i++) {
+          var c = cell(i), x = 6 + c[0] * 18, y = 6 + c[1] * 18;
+          p.noFill();
+          if (i <= at) {
+            gstroke(p, A_ACTIVE, 1); p.rect(x, y, 16, 16, 1);
+            if (i % 4 === 0) { gstroke(p, A_STRUCT, 1); p.rect(x + 3, y + 3, 10, 10); }
+          } else {   // not drawn yet: only its corners
+            gstroke(p, A_FAINT, 1);
+            for (var q = 0; q < 4; q++) { var a = x + (q & 1) * 16, b = y + (q >> 1) * 16, u = q & 1 ? -4 : 4, v = q >> 1 ? -4 : 4; p.line(a, b, a + u, b); p.line(a, b, a, b + v); }
+          }
+        }
+        gstroke(p, A_ACTIVE, 1.5); p.noFill(); p.rect(35, 35, 30, 30, 4);
+        p.noStroke(); gfill(p, A_ACTIVE);
+        for (var n = 0; n < 7; n++) if (n ? n <= face - face % 2 : face % 2) p.circle(50 + PIPS[n][0] * 8, 50 + PIPS[n][1] * 8, 4.5);
+        var on = cell(at), px = 14 + on[0] * 18, py = 14 + on[1] * 18 - (left ? 4 * Math.sin(Math.min(1, tick / 10) * Math.PI) : 0);
+        accent(p); p.circle(px, py - 3, 5); p.triangle(px, py - 3, px - 4, py + 5, px + 4, py + 5);
+        p.pop();
+      }
+      p.setup = function () {
+        var b = box(holder); W = b.w; H = b.h; makeCanvas(p, W, H);
+        p.background(PURP[0], PURP[1], PURP[2]);
+        if (reduce) { at = 9; render(); p.noLoop(); }
+      };
+      p.windowResized = function () { var b = box(holder); W = b.w; H = b.h; p.resizeCanvas(W, H); };
+      p.draw = function () {
+        st.k += ((st.hover ? 1 : 0) - st.k) * 0.08;
+        trail(p, W, H, TRAIL_A - st.k * 18);
+        tick += 1 + st.k; step(); render();
+      };
+    }
+
     /* ─── adding a sigil card ──────────────────────────────────────────────
        A card is a closure: fn(p, holder, st). p is a Pen, see above.
          • holder = the .sigil-canvas span it renders into.
@@ -2418,7 +2480,7 @@ body.glitching::after {
        }
        ──────────────────────────────────────────────────────────────────── */
     var SK = { sim: sim, hinter: hinter, outline: outline, laser: laser, deck: deck, icon: icon, steelman: steelman, timecards: timecards,
-      gameknight: gameknight, ghostwriter: ghostwriter, vaultcrawl: vaultcrawl };
+      gameknight: gameknight, ghostwriter: ghostwriter, vaultcrawl: vaultcrawl, draftboard: draftboard };
 
     function boot() {
       // shuffle the sigil tiles in place each load (Fisher–Yates), reappending
@@ -2483,7 +2545,7 @@ body.glitching::after {
         hinter: ["hinterland", "new-land"], icon: ["iconizer", "new-picture"], timecards: ["timecards", "start-over"],
         steelman: ["steelman", "next-one"], vaultcrawl: ["vaultcrawl", "new-page"], ghostwriter: ["ghostwriter", "next-factory"],
         gameknight: ["gameknight", "ask-again"], deck: ["termdecks", "new-hand"], sim: ["simulations", "start-over"],
-        outline: ["pointliner", "start-over"], laser: ["laserstorm", "new-enemy"]
+        outline: ["pointliner", "start-over"], laser: ["laserstorm", "new-enemy"], draftboard: ["draftboard", "start-over"]
       };
       var shown = null, finish = null, ours = false, big = null, wall = 0, SPREAD = 0.8;   // seconds for the faces to cover the wall
       function part(name) { return project.querySelector(name); }
@@ -2551,6 +2613,7 @@ body.glitching::after {
         if (door === mado) putUpFaces(); else fillProject(door);
         Array.from(panel.parentElement.children).forEach(function (el) { if (el !== panel) el.inert = true; });
         pairs.forEach(function (pr) { pr.inst.noLoop(); });
+        if (panel.getBoundingClientRect().top < 0) panel.scrollIntoView();   // opened from further down a small screen
         unfold(door);
         panel.querySelector("h1").focus({ preventScroll: true });
       }

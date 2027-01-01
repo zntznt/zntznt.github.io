@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const html = fs.readFileSync('index.html', 'utf8');
 
 test('new project cards have their own sketches and destinations', () => {
-  for (const name of ['gameknight', 'ghostwriter', 'vaultcrawl']) {
+  for (const name of ['gameknight', 'ghostwriter', 'vaultcrawl', 'draftboard']) {
     assert.match(html, new RegExp(`data-sketch="${name}" href="https://zntznt\\.com/${name}/"`));
     assert.match(html, new RegExp(`function ${name}\\(p, holder, st\\)`));
     assert.match(html, new RegExp(`${name}: ${name}`));
