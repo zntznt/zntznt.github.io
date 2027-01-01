@@ -18,8 +18,15 @@
 <meta name="twitter:description" content="A lonesome struggle against the human condition. Life is the question and there is no answer.">
 <meta name="twitter:image" content="https://zntznt.com/images/og.jpg">
 <link rel="stylesheet" href="files/styles.css">
+<link rel="preload" href="files/fonts/departure-mono.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="files/fonts/title-marks.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+/* Departure Mono for everything; ※ and the wide title letters, which it lacks,
+   come from DotGothic16, cut down to just those. both are under the Open Font License. */
+@font-face { font-family: "Departure Mono"; src: url(files/fonts/departure-mono.woff2) format("woff2"); size-adjust: 94.6%; }   /* as wide as the font it replaced */
+@font-face { font-family: "Title Marks"; src: url(files/fonts/title-marks.woff2) format("woff2"); unicode-range: U+203B, U+FF21-FF3A; }
 body {
+  font-family: "Departure Mono", "Title Marks", monospace;
   overflow-x: hidden;
 }
 
@@ -91,10 +98,10 @@ body {
   background:
     radial-gradient(ellipse 60% 45% at 32% 18%,
       rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0) 60%),
-    radial-gradient(circle at 0% 0%,    rgba(51,255,51,0.08), rgba(51,255,51,0) 22%),
-    radial-gradient(circle at 100% 0%,  rgba(51,255,51,0.08), rgba(51,255,51,0) 22%),
-    radial-gradient(circle at 0% 100%,  rgba(51,255,51,0.08), rgba(51,255,51,0) 22%),
-    radial-gradient(circle at 100% 100%,rgba(51,255,51,0.08), rgba(51,255,51,0) 22%);
+    radial-gradient(circle at 0% 0%,    rgba(61,255,111,0.08), rgba(61,255,111,0) 22%),
+    radial-gradient(circle at 100% 0%,  rgba(61,255,111,0.08), rgba(61,255,111,0) 22%),
+    radial-gradient(circle at 0% 100%,  rgba(61,255,111,0.08), rgba(61,255,111,0) 22%),
+    radial-gradient(circle at 100% 100%,rgba(61,255,111,0.08), rgba(61,255,111,0) 22%);
   mix-blend-mode: screen;
 }
 
@@ -106,7 +113,7 @@ body {
   inset: 0;
   pointer-events: none;
   z-index: 9997;                       /* just under the scanlines/vignette */
-  background: rgba(51, 255, 51, 0.025);
+  background: rgba(61, 255, 111, 0.025);
   mix-blend-mode: screen;
   animation: crt-flicker 0.12s steps(2, end) infinite;
 }
@@ -370,8 +377,9 @@ body.glitching::after {
   border-width: calc(var(--line) / 2);   /* half border + half padding = one seam */
   padding: calc(var(--line) / 2);
 }
+.lambda-text { text-align: left; }   /* set to both edges, this font leaves holes */
 .header-box {
-  border: var(--line) double #33FF33;
+  border: var(--line) double #3DFF6F;
   padding: 0.6em;
 }
 .content-grid {
@@ -381,7 +389,7 @@ body.glitching::after {
   gap: var(--line);
 }
 .lambda-text, .links-box, .mado-box {
-  border: var(--line) double #33FF33;
+  border: var(--line) double #3DFF6F;
   padding: 0.6em;
   min-width: 0;
 }
@@ -437,17 +445,17 @@ body.glitching::after {
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scrollbar-width: thin;
-  scrollbar-color: rgba(51, 255, 51, 0.5) transparent;
+  scrollbar-color: rgba(61, 255, 111, 0.5) transparent;
   -webkit-overflow-scrolling: touch;
 }
 .sigils::-webkit-scrollbar { height: 6px; }
 .sigils::-webkit-scrollbar-thumb {
-  background: rgba(51, 255, 51, 0.5);
+  background: rgba(61, 255, 111, 0.5);
   border-radius: 3px;
 }
 .sigil {
   background: transparent;
-  color: #33FF33;
+  color: #3DFF6F;
   text-transform: none;
   text-decoration: none;
   /* .inner sets text-align:justify (good for the λ prose); override it here so
@@ -457,15 +465,15 @@ body.glitching::after {
   padding: 0.375em;
   display: flex;
   flex-direction: column;
-  border: var(--line) double #33FF33;
+  border: var(--line) double #3DFF6F;
   transition: box-shadow 0.25s ease;
   flex: 0 0 var(--tile);
   scroll-snap-align: start;
   gap: 0.375em;        /* even rhythm between canvas, label, desc */
 }
 /* a row's name, sat on the seam above it. takes no room of its own */
-.rail-name { height: 0; margin: calc(-1 * var(--line)) 0 0 1em; font-size: 1em; line-height: 1.2; position: relative; z-index: 2; pointer-events: none; }
-.rail-name span { position: absolute; bottom: calc(var(--line) / -2); transform: translateY(50%); background: #33FF33; color: #001100; text-transform: uppercase; padding: 0 0.4em; white-space: nowrap; }
+.rail-name { font-weight: normal; height: 0; margin: calc(-1 * var(--line)) 0 0 1em; font-size: 1em; line-height: 1.2; position: relative; z-index: 2; pointer-events: none; }
+.rail-name span { position: absolute; bottom: calc(var(--line) / -2); transform: translateY(50%); background: #3DFF6F; color: #041107; text-transform: uppercase; padding: 0 0.4em; white-space: nowrap; }
 .rail-name:has(+ .buttons.open) { visibility: hidden; }   /* the bubble needs the spot */
 .sigil-track { display: flex; gap: var(--line); }
 .sigils.rolling { overflow: clip; touch-action: pan-y; }
@@ -478,7 +486,7 @@ body.glitching::after {
 }
 /* stylelint-disable-next-line no-duplicate-selectors -- also styled in the aberration section above; concerns kept separate */
 .sigil:hover, .sigil:focus-visible {
-  box-shadow: 0 0 16px rgba(51, 255, 51, 0.35);
+  box-shadow: 0 0 16px rgba(61, 255, 111, 0.35);
   outline: none;
 }
 .sigil-canvas {
@@ -492,12 +500,12 @@ body.glitching::after {
   font-size: max(12px, 0.8em);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #33FF33;
+  color: #3DFF6F;
 }
 .sigil-desc {
   font-size: max(12px, 0.76em);
   line-height: 1.25;
-  color: rgba(51, 255, 51, 0.85);
+  color: rgba(61, 255, 111, 0.85);
   text-transform: none;
 }
 
@@ -509,7 +517,7 @@ body.glitching::after {
   inset: 0;
   z-index: 3;
   padding: inherit;
-  background: #001100;
+  background: #041107;
   display: grid;
   gap: var(--line);
   text-align: left;
@@ -518,37 +526,90 @@ body.glitching::after {
 .panel > * { border: var(--line) double; min-width: 0; }
 .panel h1 { text-align: center; }
 .panel h1:focus { outline: none; }
-.project { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); }
-.project .header-box { grid-column: 1 / -1; }
+/* one screen each, in the colours real tubes measured: P31 green at home, amber for
+   a project (from P14's yellow layer, a near twin: nobody lists amber itself), and
+   P56 red for the games. */
+.project { color: #FFAB00; background: #110B00; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); }
+.project .header-box { grid-column: 1 / -1; border-color: currentColor; }
+.project a { background: #110B00; color: inherit; box-shadow: inset 0 0 0 1px; }
+.project a:hover, .project a:focus-visible, .project .project-open { background: #FFAB00; color: #110B00; }
+/* the way to the real thing: the only solid one, and its arrows nudge */
+.project .project-open:hover, .project .project-open:focus-visible { background: #FFE296; }
+.project-open::after { content: ">>"; content: ">>" / ""; display: inline-block; margin-left: 0.6em; animation: nudge 1.6s steps(1) infinite; }
+/* a look at the real page, in its own colours: the one thing in here that is not amber */
+.project .project-peek { display: none; }
+.project.full .project-peek { display: block; grid-row: 2; place-self: end start; width: 13.5em; padding: 0; box-shadow: none; transform-origin: 0 100%; transition: scale 0.2s steps(4, end); }
+.project-peek img { display: block; width: 100%; height: auto; }
+.project .project-peek:hover, .project .project-peek:focus-visible { scale: 1.7; color: #FFAB00; }
+@media (max-width: 649px) { .project.full .project-peek { width: 10.5em; } }
+@media (prefers-reduced-motion: reduce) { .project.full .project-peek { transition: none; } }
+@keyframes nudge { 0%, 24%, 50% { transform: none; } 12%, 36% { transform: translateX(0.35em); } }
+@media (prefers-reduced-motion: reduce) { .project-open::after { animation: none; } }
 .project-canvas { padding: 0.6em; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; }
 .project-canvas canvas { display: block; }
 .project-side { display: flex; flex-direction: column; justify-content: space-between; padding: 0.6em 0; }
 .project-side p:first-child { font-size: 1.15em; line-height: 1.35; }
 .project-text { grid-column: 1 / -1; }
+/* a project with a drawing of its own (files/windows/) gives it the whole frame. the title
+   and the words float on it. */
+.project.full { grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr); }
+.project.full .project-canvas { position: absolute; inset: 0; padding: 0; border: 0; display: block; overflow: hidden; cursor: crosshair; }
+.project.full .project-canvas > div { height: 100%; }
+.project.full .project-canvas canvas { image-rendering: pixelated; }
+.project.full > :not(.project-canvas) { position: relative; z-index: 1; background: #110B00; }
+/* the words run on in one block and the links fill their own bar: no empty corners */
+.project.full .project-text { grid-row: 3; padding: 0.5em 0.9em; }
+.project.full .project-text p { display: inline; padding: 0; }
+.project.full .project-text p + p::before { content: " ※ "; line-height: 0; }
+.project.full .project-side { grid-row: 4; padding: 0; }
+.project.full .project-side p:first-child, .project.full .project-side br { display: none; }
+.project.full .project-side p { display: flex; flex-wrap: wrap; gap: var(--line); margin: 0; padding: 0; }
+.project.full .project-side a { flex: auto; text-align: center; line-height: 1.7; }
+.project.full .project-side .project-open { flex-basis: 100%; }
+.project-says { position: absolute; top: 5.6em; right: 0.9em; margin: 0; padding: 0 0.4em; background: #110B00; white-space: pre; }
+.project-again { display: none; }
+.project.full .project-again { display: inline; }
 .project-text, .games-text { padding: 0.6em 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: currentColor transparent; }
 
 /* the games page, behind the two figures: red, on a wall of small faces. */
-.games { color: #FF1E36; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
+.games { color: #FF3100; background: #110300; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
 .games .header-box { border-color: currentColor; }
-.games a { background: #FF1E36; }
+.games a { background: #FF3100; }
 .games ul { columns: 2; margin: 0 1em; padding: 0.4em 0 0.4em 1.6em; border: solid; border-width: 1px 0; font-size: 1em; line-height: 1.1; }
 .games-text { display: flex; flex-direction: column; justify-content: space-between; }
 .games-text p { margin: 0.4em 0; }
-.games li a { background: none; color: inherit; text-transform: none; padding: 0; text-decoration: underline dotted; text-underline-offset: 0.15em; }
-.games li a:hover, .games li a:focus-visible { background: #FF1E36; color: #001100; }
+.games li a { background: none; color: inherit; text-transform: none; padding: 0; text-decoration: underline dotted; text-underline-offset: 0.25em; }
+.games li a:hover, .games li a:focus-visible { background: #FF3100; color: #110300; }
 .games .header-box { position: relative; }
 .games-back { position: absolute; left: 0.6em; top: 50%; translate: 0 -50%; font-size: 1.3em; line-height: 1.3; }
-.outer:has(.games:not([hidden])) { cursor: pointer; }   /* a click anywhere closes it */
+.outer:has(.panel:not([hidden])) { cursor: pointer; }   /* a click anywhere closes it */
 .inner { transition: border-color 0.28s steps(4, end); }
-.inner:has(.games:not([hidden])) { border-color: #FF1E36; }
+.inner:has(.games:not([hidden])) { border-color: #FF3100; background-color: #110300; }
+.inner:has(.project:not([hidden])) { border-color: #FFAB00; background-color: #110B00; }
 #faces { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; display: grid; grid-auto-rows: 64px; }
-#faces i { background-size: 64px; image-rendering: pixelated; animation: face-in 0.01s backwards; }
-@keyframes face-in { from { visibility: hidden; } }
+#faces i { background-size: 64px; image-rendering: pixelated; animation: face-in 0.22s linear backwards; }
+#faces.leaving i { animation: face-out 0.22s linear forwards; }
+/* each square lights up like phosphor: hot, red, almost dark, and then the face */
+@keyframes face-in {
+  0% { visibility: hidden; background-size: 0; }
+  1% { visibility: visible; background-size: 0; background-color: #FFD9B0; }
+  50% { background-size: 0; background-color: #FF3100; }
+  90% { background-size: 0; background-color: #4A0E00; }
+  91% { background-size: 64px; }
+}
+@keyframes face-out {
+  9% { background-size: 64px; }
+  10% { background-size: 0; background-color: #4A0E00; }
+  50% { background-size: 0; background-color: #FF3100; }
+  99% { background-size: 0; background-color: #FFD9B0; }
+  100% { visibility: hidden; background-size: 0; }
+}
+@media (prefers-reduced-motion: reduce) { #faces i { animation: none; } }
 .inner:has(.panel:not([hidden])) .sigil-track,
 .inner:has(.panel:not([hidden])) .button-track { animation-play-state: paused; }
 @media (max-width: 649px) {
   .project-side p:first-child { font-size: 1em; }
-  .inner .games h1 { font-size: 1.25em; line-height: 1.5; }
+  .inner .games h1 { font-size: 1.12em; line-height: 1.7; }
   .games-back { left: 0.3em; font-size: 1em; }
   .games ul { font-size: 0.92em; line-height: 1.25; padding-left: 1.2em; margin: 0 0.5em; column-gap: 1.6em; }
   .content-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
@@ -562,7 +623,7 @@ body.glitching::after {
    goes to the site, a tap anywhere else lets it roll on. drags like the cards. ---- */
 .buttons {
   position: relative;
-  border: var(--line) double #33FF33;
+  border: var(--line) double #3DFF6F;
   padding: 0.5em 0;
 }
 .button-lane { overflow: clip; touch-action: pan-y; }
@@ -597,7 +658,7 @@ body.glitching::after {
   width: max-content;
   max-width: min(20em, 100%);
   /* a dark edge, so it stands clear of the green cards behind it */
-  filter: drop-shadow(3px 0 0 #001100) drop-shadow(-3px 0 0 #001100) drop-shadow(0 -3px 0 #001100) drop-shadow(0 3px 0 #001100);
+  filter: drop-shadow(3px 0 0 #041107) drop-shadow(-3px 0 0 #041107) drop-shadow(0 -3px 0 #041107) drop-shadow(0 3px 0 #041107);
   transform: scale(0);
   transform-origin: var(--tail) 100%;
   transition: transform 0.16s steps(4, end);
@@ -605,8 +666,8 @@ body.glitching::after {
 .buttons.open .bubble { transform: none; }
 .bubble-text {
   padding: 0.6em 0.9em calc(0.6em + 16px);   /* the last 16px are the tail */
-  background: #33FF33;
-  color: #001100;
+  background: #3DFF6F;
+  color: #041107;
   font-size: max(12px, 0.85em);
   line-height: 1.3;
   text-align: left;
@@ -1086,6 +1147,7 @@ body.glitching::after {
         <section class="panel project" aria-labelledby="project-title" hidden>
           <div class="header-box"><h1 id="project-title" tabindex="-1"></h1></div>
           <div class="project-canvas"><div aria-hidden="true"></div></div>
+          <a class="project-peek" target="_blank" rel="noopener"><img width="480" height="300" alt=""></a>
           <div class="project-side">
             <p></p>
             <p>
@@ -1093,6 +1155,7 @@ body.glitching::after {
               <br>
               <a class="project-source" target="_blank" rel="noopener">.\source</a>
               <br>
+              <a class="project-again" href="#">.\new-land<br></a>
               <a class="project-back" href="#">.\back</a>
             </p>
           </div>
@@ -1312,11 +1375,15 @@ body.glitching::after {
     // the pen the sigils draw with: the few p5.js calls they use, straight on a 2d
     // canvas. same names, same meaning (colours are r, g, b, a from 0 to 255).
     //   new Pen(sketch, holder): sketch(p) sets p.setup, p.draw and p.windowResized
-    function Pen(sketch, holder) {
+    // dye, if given, swaps colours by their red: { 61: [255, 171, 0] } turns the green amber
+    function Pen(sketch, holder, dye) {
       var p = this, canvas = document.createElement("canvas"), c = canvas.getContext("2d");
       var fill = true, stroke = true, size = 12, font = "sans-serif", kept = [];
       var density = window.devicePixelRatio || 1, gap = 1000 / 60, last = 0, raf = 0, looping = true, ready = false;
-      function rgba(r, g, b, a) { return "rgba(" + r + "," + g + "," + b + "," + (a == null ? 1 : a / 255) + ")"; }
+      function rgba(r, g, b, a) {
+        if (dye) { b = dye[r][2]; g = dye[r][1]; r = dye[r][0]; }
+        return "rgba(" + r + "," + g + "," + b + "," + (a == null ? 1 : a / 255) + ")";
+      }
       function ink() { if (fill) c.fill(); if (stroke) c.stroke(); }
       function setFont() { c.font = size + "px " + font; }
       function measure(w, h) {   // a new size wipes the canvas and its settings: carry them over
@@ -1395,9 +1462,10 @@ body.glitching::after {
        for "live" moments (the one allowed brightness shift — CRT phosphor pop).
        Every color call in every sketch must go through g()/gf()/accent().
        ==================================================================== */
-    var GREEN  = [51, 255, 51];     // the one hue. #33FF33.
-    var ACCENT = [175, 255, 140];   // lighter phosphor green — accents ONLY.
-    var PURP   = [0, 17, 0];        // the dark phosphor backdrop.
+    var GREEN  = [61, 255, 111];     // the one hue. #3DFF6F.
+    var ACCENT = [168, 255, 190];   // lighter phosphor green — accents ONLY.
+    var PURP   = [4, 17, 7];        // the dark phosphor backdrop.
+    var AMBER  = { 61: [255, 171, 0], 168: [255, 226, 150], 4: [17, 11, 0] };   // the same three in a project's window
 
     // opacity tiers — the whole vocabulary of depth. nothing else.
     var A_FAINT = 45;     // scaffolding / ghosts
@@ -1707,7 +1775,7 @@ body.glitching::after {
         var statW = lw * 0.62, barX = lx + lw * 0.30, cell = statW / stats;
         // force title stamped in the header band, with a rule beneath it
         gfill(p, A_ACTIVE);
-        p.textFont("monospace"); p.textAlign(p.LEFT, p.CENTER);
+        p.textFont("'Departure Mono', monospace"); p.textAlign(p.LEFT, p.CENTER);
         p.textSize(Math.max(7, Math.min(10, lw * 0.085)));
         p.text(title, lx, pad + HEAD * 0.42);
         gstroke(p, A_STRUCT, 1); p.line(lx, pad + HEAD - 2, lx + lw, pad + HEAD - 2);
@@ -1821,7 +1889,7 @@ body.glitching::after {
         var b = box(holder); W = b.w; H = b.h;
         makeCanvas(p, W, H);
         p.background(PURP[0], PURP[1], PURP[2]);
-        p.textFont("monospace"); p.textAlign(p.CENTER, p.CENTER); build();
+        p.textFont("'Departure Mono', monospace"); p.textAlign(p.CENTER, p.CENTER); build();
         rebuildT = Math.round(300 + p.random(120));
         if (reduce) { render(); p.noLoop(); }
       };
@@ -2014,7 +2082,7 @@ body.glitching::after {
         var b = box(holder); W = b.w; H = b.h;
         makeCanvas(p, W, H);
         p.background(PURP[0], PURP[1], PURP[2]);
-        p.textFont("monospace"); build();
+        p.textFont("'Departure Mono', monospace"); build();
         if (reduce) { for (var q = 0; q < 5; q++) ask(); render(); p.noLoop(); }
       };
       p.windowResized = function () { var b = box(holder); W = b.w; H = b.h; p.resizeCanvas(W, H); };
@@ -2114,7 +2182,7 @@ body.glitching::after {
       p.setup = function () {
         var b = box(holder); W = b.w; H = b.h;
         makeCanvas(p, W, H);
-        p.background(PURP[0], PURP[1], PURP[2]); p.textFont("monospace"); build();
+        p.background(PURP[0], PURP[1], PURP[2]); p.textFont("'Departure Mono', monospace"); build();
         if (reduce) { phase = 2; pt = 0; render(); p.noLoop(); }   // a seated, running card
       };
       p.windowResized = function () { var b = box(holder); W = b.w; H = b.h; p.resizeCanvas(W, H); };
@@ -2427,7 +2495,7 @@ body.glitching::after {
       // closes it and it can be linked to.
       var mado = document.querySelector("a.mado"), doors = Array.from(els).concat(mado);
       var project = document.querySelector(".project"), games = document.querySelector(".games");
-      var shown = null, finish = null, ours = false, big = null, wall = 0;
+      var shown = null, finish = null, ours = false, big = null, FULL = { hinter: ["hinterland", "new-land"], icon: ["iconizer", "new-picture"], timecards: ["timecards", "start-over"] }, wall = 0, SPREAD = 0.8;   // seconds for the faces to cover the wall
       function part(name) { return project.querySelector(name); }
       function panelOf(door) { return door === mado ? games : project; }
       function nameOf(door) { return door === mado ? "games" : new URL(door.href).pathname.split("/")[1]; }
@@ -2448,14 +2516,28 @@ body.glitching::after {
           return String.fromCharCode(l.charCodeAt(0) + 0xFEE0);
         }) + " ※";
         part("h1").setAttribute("aria-label", name);
-        part(".project-side p").textContent = text.shift().textContent;
+        if (!(card.dataset.sketch in FULL)) part(".project-side p").textContent = text.shift().textContent;
         part(".project-text").replaceChildren.apply(part(".project-text"), text);
         part(".project-open").href = card.href;
+        part(".project-open").textContent = ".\\open-" + (card.dataset.sketch in FULL ? name : "it");   // no room for a name in the small box
         part(".project-source").href = "https://github.com/zntznt/" + nameOf(card);
         var holder = part(".project-canvas > div");
-        big = new Pen(function (pp) { SK[card.dataset.sketch](pp, holder, { hover: true, k: 0 }); }, holder);
+        project.classList.toggle("full", card.dataset.sketch in FULL);
+        if (card.dataset.sketch in FULL) {
+          part(".project-peek").href = card.href;
+          part(".project-peek").setAttribute("aria-label", "open " + name);
+          part(".project-peek img").src = "files/windows/" + FULL[card.dataset.sketch][0] + ".jpg";
+          big = null;
+          part(".project-again").firstChild.data = ".\\" + FULL[card.dataset.sketch][1];
+          import("./files/windows/" + FULL[card.dataset.sketch][0] + ".js").then(function (own) {
+            if (shown === card && !big) big = own.default(holder, reduce);
+          });
+        } else big = new Pen(function (pp) { SK[card.dataset.sketch](pp, holder, { hover: true, k: 0 }); }, holder, AMBER);
       }
-      function putUpFaces() {   // 32 of them, all over, a few changing at any time
+      // 32 of them, all over, a few changing at any time. they spread from the two figures
+      function putUpFaces() {
+        var old = document.getElementById("faces");   // still leaving
+        if (old) old.remove();
         var faces = Array.from({ length: 32 }, function () {
           return "url(images/bg/" + Math.ceil(Math.random() * 2304) + ".png)";
         });
@@ -2463,21 +2545,27 @@ body.glitching::after {
         var box = document.createElement("div"), across = Math.ceil(Math.max(innerWidth, screen.width) / 64);
         box.id = "faces";
         box.style.gridTemplateColumns = "repeat(" + across + ", 64px)";
-        for (var i = across * Math.ceil(Math.max(innerHeight, screen.height) / 64); i > 0; i--) {
+        var at = mado.querySelector("img").getBoundingClientRect();
+        var x = (at.left + at.width / 2) / 64, y = (at.top + at.height / 2) / 64;
+        var reach = Math.hypot(Math.max(x, innerWidth / 64 - x), Math.max(y, innerHeight / 64 - y));
+        for (var i = 0; i < across * Math.ceil(Math.max(innerHeight, screen.height) / 64); i++) {
           var tile = document.createElement("i");
           put(tile);
-          if (!reduce) tile.style.animationDelay = Math.random() * 0.4 + "s";
+          var far = Math.hypot(i % across + 0.5 - x, Math.floor(i / across) + 0.5 - y) + Math.random() * 1.2;
+          tile.wait = Math.min(1, far / reach) * SPREAD;
+          tile.style.animationDelay = tile.wait + "s";
           box.append(tile);
         }
         document.body.append(box);
+        box.since = performance.now();
         if (!reduce) wall = setInterval(function () { put(box.children[Math.floor(Math.random() * box.children.length)]); }, 200);
       }
       function show(door) {
         if (finish) finish();
         shown = door;
-        if (door === mado) putUpFaces(); else fillProject(door);
         var panel = panelOf(door);
-        panel.hidden = false;
+        panel.hidden = false;   // first, or the drawing measures nothing and comes out tiny
+        if (door === mado) putUpFaces(); else fillProject(door);
         Array.from(panel.parentElement.children).forEach(function (el) { if (el !== panel) el.inert = true; });
         pairs.forEach(function (pr) { pr.inst.noLoop(); });
         unfold(door);
@@ -2489,13 +2577,21 @@ body.glitching::after {
         var done = finish = function () {
           finish = null;
           panel.hidden = true;
-          if (door === mado) { clearInterval(wall); faces.remove(); } else big.remove();
+          if (door === mado) { clearInterval(wall); if (atOnce || reduce) faces.remove(); } else if (big) { big.remove(); big = null; }
           Array.from(panel.parentElement.children).forEach(function (el) { el.inert = false; });
           if (!reduce) pairs.forEach(syncLoop);
           if (door.dataset.keys) door.focus();
         };
         if (atOnce) return done();
-        if (faces && !reduce) faces.animate({ opacity: [1, 0] }, { duration: 280, easing: "steps(4, end)", fill: "forwards" });
+        if (faces && !reduce) {   // back into the two figures, from however far they got
+          var got = Math.min(SPREAD, (performance.now() - faces.since) / 1000);
+          faces.className = "leaving";
+          Array.from(faces.children).forEach(function (tile) {
+            if (tile.wait > got) tile.style.visibility = "hidden";
+            else tile.style.animationDelay = got - tile.wait + "s";
+          });
+          setTimeout(function () { faces.remove(); }, got * 1000 + 220);
+        }
         unfold(door, true).finished.then(function () { if (finish === done) done(); });
       }
       function follow() {   // whatever the address says
@@ -2517,15 +2613,19 @@ body.glitching::after {
           location.hash = nameOf(door);
         });
       });
+      part(".project-again").addEventListener("click", function (e) { e.preventDefault(); if (big) big.again(); });
       part(".project-back").addEventListener("click", function (e) { e.preventDefault(); back(); });
       games.querySelector(".games-back").addEventListener("click", function (e) { e.preventDefault(); back(); });
-      document.addEventListener("click", function (e) {   // anywhere but a link, unless some text was being selected
-        if (shown === mado && !e.target.closest("a") && !String(getSelection())) back();
+      document.addEventListener("click", function (e) {   // anywhere but a link, or a drawing that plays
+        if (shown && !e.target.closest("a, .full .project-canvas")) back();
       });
       document.addEventListener("keydown", function (e) { if (e.key === "Escape" && shown) back(); });
       window.addEventListener("hashchange", follow);
+      window.addEventListener("resize", function () { if (shown && big) big.windowResized(); });
       follow();
 
+      // a still drawing is drawn once: once more when the font is in
+      if (reduce) document.fonts.ready.then(function () { pairs.forEach(function (pr) { pr.inst.windowResized(); }); });
       if (reduce) return;
       function syncLoop(pr) {
         if (!document.hidden && pr.visible) pr.inst.loop();

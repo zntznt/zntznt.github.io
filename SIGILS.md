@@ -2,7 +2,7 @@
 
 The "opus strip" on `index.html` is a row of `.sigil` link-tiles, each running a
 tiny canvas sketch (a "sigil"). All sketches share one visual language — one green
-(`#33FF33`), a dark phosphor backdrop, and a single trail/fade rhythm — so the
+(`#3DFF6F`), a dark phosphor backdrop, and a single trail/fade rhythm — so the
 five read as a set. Their order is shuffled on every load (Fisher–Yates in
 `boot()`), so don't rely on position.
 
