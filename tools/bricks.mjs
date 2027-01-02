@@ -4,6 +4,7 @@
 // ponytail: by hand; a scheduled GitHub Action if the copy goes stale too often
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
@@ -46,11 +47,23 @@ export function parse(html, wall) {
   return found;
 }
 
-// 'gif' or 'png' for a real one, exactly 88x31 and light enough for a visit; else ''
+// the same moving picture, every dot of it, in a smaller file where there is one. needs: brew install webp
+export function squeeze(file) {
+  const gif = path.join(folder, file), webp = gif.replace(/gif$/, 'webp');
+  if (gif === webp) return file;
+  execFileSync('gif2webp', ['-quiet', '-min_size', '-m', '6', '-q', '100', gif, '-o', webp]);
+  const worse = fs.statSync(webp).size >= fs.statSync(gif).size;
+  fs.unlinkSync(worse ? webp : gif);
+  return path.basename(worse ? gif : webp);
+}
+
+// 'gif', 'png' or 'webp' for a real one, exactly 88x31 and light enough for a visit; else ''
 export function kind(b) {
   if (b.length < 24 || b.length > 600_000) return '';
   if (b.toString('latin1', 0, 3) === 'GIF') return b.readUInt16LE(6) === 88 && b.readUInt16LE(8) === 31 ? 'gif' : '';
   if (b.toString('latin1', 1, 4) === 'PNG') return b.readUInt32BE(16) === 88 && b.readUInt32BE(20) === 31 ? 'png' : '';
+  if (b.toString('latin1', 8, 16) === 'WEBPVP8X') return b.readUIntLE(24, 3) === 87 && b.readUIntLE(27, 3) === 30 ? 'webp' : '';
+  if (b.toString('latin1', 8, 16) === 'WEBPVP8L') return (b.readUInt32LE(21) & 0xfffffff) === (30 << 14 | 87) ? 'webp' : '';
   return '';
 }
 
@@ -65,7 +78,7 @@ async function copy(ring, { name, url, img }) {
     if (!type || [404, 410].includes(site.status) || site.status >= 500) { console.log(`  no ${name}: site ${site.status}, picture ${pic.status} ${type || 'unusable'}`); return null; }
     const file = `${ring}-${createHash('sha1').update(b).digest('hex').slice(0, 12)}.${type}`;
     fs.writeFileSync(path.join(folder, file), b);
-    return { name, url, file };
+    return { name, url, file: squeeze(file) };
   } catch (e) { console.log(`  no ${name}: ${e.cause?.code || e.name}`); return null; }
 }
 
@@ -85,7 +98,7 @@ async function main() {
   }
   fs.writeFileSync(list, JSON.stringify(all, null, 1) + '\n');
   const used = new Set(Object.values(all).flat().map(b => b.file));
-  for (const f of fs.readdirSync(folder)) if (/\.(gif|png)$/.test(f) && !used.has(f)) fs.unlinkSync(path.join(folder, f));
+  for (const f of fs.readdirSync(folder)) if (/\.(gif|png|webp)$/.test(f) && !used.has(f)) fs.unlinkSync(path.join(folder, f));
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) await main();

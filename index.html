@@ -485,8 +485,8 @@ body.glitching::after {
 /* a row's name, sat on the seam above it. takes no room of its own */
 .rail-name { font-weight: normal; height: 0; margin: calc(-1 * var(--line)) 0 0 1em; font-size: 1em; line-height: 1.2; position: relative; z-index: 2; pointer-events: none; }
 .rail-name span { position: absolute; bottom: calc(var(--line) / -2); transform: translateY(50%); background: #3DFF6F; color: #041107; text-transform: uppercase; padding: 0 0.4em; white-space: nowrap; }
-.mado-box .rail-name { position: absolute; top: 0; left: 0.6em; margin: 0; }
-.mado-box .rail-name span { bottom: auto; top: calc(var(--line) / -2); transform: translateY(-50%); }
+.mado-box .rail-name { position: absolute; top: 0; left: 50%; margin: 0; }
+.mado-box .rail-name span { bottom: auto; top: calc(var(--line) / -2); transform: translate(-50%, -50%); }
 .rail-name:has(+ .buttons.open) { visibility: hidden; }   /* the bubble needs the spot */
 .sigil-track { display: flex; gap: var(--line); }
 .sigils.rolling { overflow: clip; touch-action: pan-y; }
@@ -585,7 +585,7 @@ body.glitching::after {
 .games { color: #FF3100; background: #110300; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
 .games .header-box { border-color: currentColor; }
 .games a { background: #FF3100; }
-.games-text { display: flex; flex-direction: column; gap: var(--line); padding: 0.5em 0 0; }
+.games-text { display: flex; flex-direction: column; gap: var(--line); padding: 0.5em 0 var(--line); }
 .games-text p { margin: 0; line-height: 1.25; }
 /* every game stands on the shelf as the thing it came on: a book, a cartridge, a disc, a big
    box, or a drive with a light for what was only ever downloaded. --art is its printed side */
@@ -595,7 +595,7 @@ body.glitching::after {
 .shelf li { flex: 1 1 5.6%; position: relative; border-bottom: 0.55em solid #A82000; box-shadow: inset 0 -2px #FF3100; }
 .shelf a {
   position: absolute; inset: auto 1px 0; height: var(--tall); overflow: hidden; display: flex; align-items: center; justify-content: center; text-align: center;
-  writing-mode: vertical-rl; text-transform: none; padding: 0.6em 0.1em; color: var(--ink); border: solid #FF3100; border-width: 2px 1px 0;
+  writing-mode: vertical-rl; text-transform: none; padding: 0.35em 0.1em; color: var(--ink); border: solid #FF3100; border-width: 2px 1px 0;
   background: linear-gradient(var(--label) 0 0) content-box, var(--art) #110300; transition: transform 0.12s steps(3, end), rotate 0.12s steps(3, end);
 }
 .games .drive { --tall: 84%; --art: radial-gradient(circle, #A82000 1px, transparent 1.5px) 0 0 / 4px 4px; }
@@ -608,7 +608,7 @@ body.glitching::after {
 .shelf .box { flex-grow: 1.25; }
 .shelf .drive:nth-child(3n) { --tall: 90%; }
 .shelf .cart:nth-child(even) { --tall: 88%; }
-.shelf .drive a { padding-bottom: 1.5em; }
+.shelf .drive a { padding-bottom: 1.25em; }
 .shelf .drive a::after { content: ""; position: absolute; bottom: 0.5em; left: calc(50% - 3px); width: 6px; height: 6px; background: #FF3100; animation: busy 2.3s steps(1) infinite; }
 .shelf .drive:nth-child(3n) a::after { animation-duration: 3.1s; }
 .shelf .drive:nth-child(5n) a::after { animation-duration: 1.7s; }
@@ -1286,9 +1286,9 @@ body.glitching::after {
           <div class="button-lane">
             <div class="button-track">
               <div class="button-set">
-                <a href="https://drosteffect.net/" target="_blank" rel="noopener" data-blurb="DANSC draws, paints, writes, and made this whole place from scratch. Go look around."><img src="images/buttons/drosteffect.gif" width="88" height="31" alt="drosteffect.net"></a>
+                <a href="https://drosteffect.net/" target="_blank" rel="noopener" data-blurb="DANSC draws, paints, writes, and made this whole place from scratch. Go look around."><img src="images/buttons/drosteffect.webp" width="88" height="31" alt="drosteffect.net"></a>
                 <a class="brick" data-ring="rootring" target="_blank" rel="noopener" hidden><img width="88" height="31" alt=""></a>
-                <a href="https://tilde.town/" target="_blank" rel="noopener" data-blurb="A Linux server that a bunch of people share. They make art and hang out on there."><img src="images/buttons/tildetown.gif" width="88" height="31" alt="tilde.town"></a>
+                <a href="https://tilde.town/" target="_blank" rel="noopener" data-blurb="A Linux server that a bunch of people share. They make art and hang out on there."><img src="images/buttons/tildetown.webp" width="88" height="31" alt="tilde.town"></a>
                 <a class="brick" data-ring="xxiivv" target="_blank" rel="noopener" hidden><img width="88" height="31" alt=""></a>
                 <a class="brick" data-ring="wired" target="_blank" rel="noopener" hidden><img width="88" height="31" alt=""></a>
                 <!-- my own, for others to take: the second tap copies its code -->
@@ -1495,8 +1495,8 @@ body.glitching::after {
         for (var i = 0; i < arguments.length; i += 2) c.lineTo(arguments[i], arguments[i + 1]);
         c.closePath(); ink();
       };
-      p.textFont = function (f) { font = f; setFont(); };
-      p.textSize = function (s) { size = s; setFont(); };
+      p.textFont = function (f) { if (f !== font) { font = f; setFont(); } };
+      p.textSize = function (s) { if (s !== size) { size = s; setFont(); } };
       p.textAlign = function (x, y) { c.textAlign = x; c.textBaseline = y === "center" ? "middle" : y; };
       p.text = function (t, x, y) { if (fill) c.fillText(t, x, y); };
       p.loop = function () { looping = true; if (ready && !raf) raf = requestAnimationFrame(tick); };
