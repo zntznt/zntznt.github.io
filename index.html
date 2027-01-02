@@ -415,6 +415,11 @@ body.glitching::after {
   flex: 1 1 auto;
   min-height: 0;
 }
+@media (min-width: 650px) { .lambda-text { display: grid; align-items: center; } .lambda-text p { margin: 0; line-height: 1.45; } }
+/* four bars that fill the box */
+.links-box > p { display: flex; flex-direction: column; gap: 0.25em; height: 100%; margin: 0; padding: 0; }
+.links-box br { display: none; }
+.links-box a { flex: 1; display: grid; align-items: center; padding: 0.15em 1em; }
 .mado-box > a {
   display: flex;            /* box keeps its size; center the gif inside it */
   align-items: center;
@@ -575,11 +580,48 @@ body.glitching::after {
 .games { color: #FF3100; background: #110300; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
 .games .header-box { border-color: currentColor; }
 .games a { background: #FF3100; }
-.games ul { columns: 2; margin: 0 1em; padding: 0.4em 0 0.4em 1.6em; border: solid; border-width: 1px 0; font-size: 1em; line-height: 1.1; }
-.games-text { display: flex; flex-direction: column; justify-content: space-between; }
-.games-text p { margin: 0.4em 0; }
-.games li a { background: none; color: inherit; text-transform: none; padding: 0; text-decoration: underline dotted; text-underline-offset: 0.25em; }
-.games li a:hover, .games li a:focus-visible { background: #FF3100; color: #110300; }
+.games-text { display: flex; flex-direction: column; gap: var(--line); padding: 0.5em 0 0; }
+.games-text p { margin: 0; line-height: 1.25; }
+/* every game stands on the shelf as the thing it came on: a book, a cartridge, a disc, a big
+   box, or a drive with a light for what was only ever downloaded. --art is its printed side */
+.shelf { flex: 1; min-height: 0; margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; font-size: max(11px, 0.72em); line-height: 0.95; background: repeating-conic-gradient(#3A0B00 0 25%, #1D0500 0 50%) 0 0 / 4px 4px; }
+.shelf li, .games-open { --ink: #FF3100; --label: #1D0500; }
+.shelf { --way: 180deg; }
+.shelf li { flex: 1 1 5.6%; position: relative; border-bottom: 0.55em solid #A82000; box-shadow: inset 0 -2px #FF3100; }
+.shelf a {
+  position: absolute; inset: auto 1px 0; height: var(--tall); overflow: hidden; display: flex; align-items: center; justify-content: center; text-align: center;
+  writing-mode: vertical-rl; text-transform: none; padding: 0.6em 0.1em; color: var(--ink); border: solid #FF3100; border-width: 2px 1px 0;
+  background: linear-gradient(var(--label) 0 0) content-box, var(--art) #110300; transition: transform 0.12s steps(3, end), rotate 0.12s steps(3, end);
+}
+.games .drive { --tall: 84%; --art: radial-gradient(circle, #A82000 1px, transparent 1.5px) 0 0 / 4px 4px; }
+.games .cart { --tall: 92%; --ink: #110300; --label: #FF3100; --art: repeating-linear-gradient(var(--way), #A82000 0 3px, #4A0E00 3px 5px); }
+.games .disc { --tall: 92%; --art: linear-gradient(90deg, #FF3100 0 3px, #110300 3px 5px, #4A0E00 5px); }
+.games .box { --tall: 97%; --ink: #110300; --label: #FF3100; --art: linear-gradient(var(--way), #FF3100 0 4px, #110300 4px 8px, #FF3100 8px calc(100% - 8px), #110300 calc(100% - 8px) calc(100% - 4px), #FF3100 0); }
+.shelf .box:nth-child(3n), .games .striped { --tall: 92%; --art: repeating-linear-gradient(45deg, #FF3100 0 4px, #4A0E00 4px 8px); }
+.games .book { --tall: 94%; --label: #2A0800; --art: repeating-linear-gradient(var(--way), #4A0E00 0 5px, #FF3100 5px 7px); }
+.games .arcade { --tall: 88%; --ink: #110300; --label: #FF3100; --art: repeating-radial-gradient(circle, #FF3100 0 3px, #110300 3px 6px); }
+.shelf .box { flex-grow: 1.25; }
+.shelf .drive:nth-child(3n) { --tall: 90%; }
+.shelf .cart:nth-child(even) { --tall: 88%; }
+.shelf .drive a { padding-bottom: 1.5em; }
+.shelf .drive a::after { content: ""; position: absolute; bottom: 0.5em; left: calc(50% - 3px); width: 6px; height: 6px; background: #FF3100; animation: busy 2.3s steps(1) infinite; }
+.shelf .drive:nth-child(3n) a::after { animation-duration: 3.1s; }
+.shelf .drive:nth-child(5n) a::after { animation-duration: 1.7s; }
+.shelf .out { z-index: 1; }
+.shelf .out a { transform: translateY(-0.9em); --ink: #110300; --label: #FFD9C4; border-color: #FFD9C4; }
+.shelf a:focus-visible { outline: 2px solid #FFD9C4; outline-offset: -2px; }
+@keyframes busy { 0%, 22%, 61% { opacity: 1; } 9%, 30%, 70% { opacity: 0.15; } }
+/* the screen: the one you pulled out plays on it, between the ends of its own case */
+.games .games-open { --way: 90deg; position: relative; flex: none; display: block; height: 7.4em; padding: 0 0.9em; border: solid #FF3100; border-width: 2px 0; background: var(--art) #110300; }
+.games-open canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; background: #110300; }
+.games-open b { position: absolute; z-index: 2; top: calc(-0.35em - var(--line)); padding: 0 0.5em; background: #FF3100; color: #110300; text-transform: none; font-weight: normal; font-size: 1.3em; left: calc(0.9em / 1.3); line-height: 1.2; }
+.games-open b::after { content: ">>"; content: ">>" / ""; display: inline-block; margin-left: 0.5em; animation: nudge 1.6s steps(1) infinite; }
+/* its neighbours lean into the gap */
+.shelf .out + li a { rotate: -2.5deg; transform-origin: 0 100%; }
+.shelf li:has(+ .out) a { rotate: 2.5deg; transform-origin: 100% 100%; }
+/* a phone on its side: the screen goes above the shelf, or nobody would see it play */
+@media (max-height: 560px) and (min-width: 650px) { .games-text p:first-child { order: -2; } .games .games-open { order: -1; } .games-open b { top: 0; } }
+@media (prefers-reduced-motion: reduce) { .games-open b::after, .shelf .drive a::after { animation: none; } .shelf a { transition: none; } }
 .games .header-box { position: relative; }
 .games-back { position: absolute; left: 0.6em; top: 50%; translate: 0 -50%; font-size: 1.3em; line-height: 1.3; }
 .outer:has(.panel:not([hidden])) { cursor: pointer; }   /* a click anywhere closes it */
@@ -610,7 +652,17 @@ body.glitching::after {
 @media (max-width: 649px) {
   .inner .games h1 { font-size: 1.12em; line-height: 1.7; }
   .games-back { left: 0.3em; font-size: 1em; }
-  .games ul { font-size: 0.92em; line-height: 1.25; padding-left: 1.2em; margin: 0 0.5em; column-gap: 1.6em; }
+  .games { grid-template-rows: auto minmax(0, 1fr) max(0px, 100% - max(100svh - 14px, 520px)); }
+  /* too narrow for spines: the games lie in a pile, each as long as its name */
+  .shelf { --way: 90deg; font-size: 11px; background: none; gap: 1px; overflow-y: auto; scrollbar-width: none; }
+  .shelf li { flex: 1 0 auto; min-height: 26px; display: flex; border: 0; box-shadow: none; }
+  .shelf li a { flex: 1; position: relative; inset: auto; height: auto; writing-mode: horizontal-tb; white-space: nowrap; padding: 0 7px; border-width: 1px; }
+  .shelf li.drive a { padding: 0 16px 0 7px; }
+  .shelf .drive a::after { bottom: calc(50% - 3px); left: auto; right: 5px; }
+  .shelf .out a { transform: none; }
+  .games .games-open { height: 7em; }
+  .games-open b { top: calc(-2px - var(--line)); font-size: 1.15em; }
+  .shelf .out + li a, .shelf li:has(+ .out) a { rotate: none; }
   .content-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
   .sidebar { flex-direction: row; }
   .links-box, .mado-box { flex: 1; min-width: 0; display: grid; place-items: center; }
@@ -1173,58 +1225,59 @@ body.glitching::after {
           <div class="header-box"><h1 id="games-title" tabindex="-1" aria-label="games"> ※ Ｇ ※ Ａ ※ Ｍ ※ Ｅ ※ Ｓ ※ </h1><a class="games-back" href="#" aria-label="back">&lt;&lt;</a></div>
           <div class="games-text">
             <p>I really like playing games. I've been doing so for as long as I can remember. Here are 50 of my favorite ones in alphabetical order:</p>
-            <ul>
-              <li><a href="https://www.battletech.com/" target="_blank" rel="noopener">Battletech</a></li>
-              <li><a href="https://cataclysmdda.org/" target="_blank" rel="noopener">Cataclysm: Dark Days Ahead</a></li>
-              <li><a href="https://www.cavesofqud.com/" target="_blank" rel="noopener">Caves of Qud</a></li>
-              <li><a href="https://store.steampowered.com/app/255710/" target="_blank" rel="noopener">Cities: Skylines</a></li>
-              <li><a href="https://www.gridsagegames.com/cogmind/" target="_blank" rel="noopener">Cogmind</a></li>
-              <li><a href="https://en.wikipedia.org/wiki/Diablo_II" target="_blank" rel="noopener">Diablo 2</a></li>
-              <li><a href="https://en.wikipedia.org/wiki/Digimon_World" target="_blank" rel="noopener">Digimon World</a></li>
-              <li><a href="https://divinity.game/" target="_blank" rel="noopener">Divinity: Original Sin 2</a></li>
-              <li><a href="https://necroticgnome.com/collections/dolmenwood" target="_blank" rel="noopener">Dolmenwood</a></li>
-              <li><a href="https://www.dota2.com/" target="_blank" rel="noopener">DOTA 2</a></li>
-              <li><a href="https://en.wikipedia.org/wiki/Dragon_Quest_V" target="_blank" rel="noopener">Dragon Quest V</a></li>
-              <li><a href="https://crawl.develz.org/" target="_blank" rel="noopener">Dungeon Crawl Stone Soup</a></li>
-              <li><a href="https://en.wikipedia.org/wiki/Dungeon_Keeper_2" target="_blank" rel="noopener">Dungeon Keeper 2</a></li>
-              <li><a href="https://www.bay12games.com/dwarves/" target="_blank" rel="noopener">Dwarf Fortress</a></li>
-              <li><a href="https://www.eveonline.com/" target="_blank" rel="noopener">EVE Online</a></li>
-              <li><a href="https://vndb.org/v16640" target="_blank" rel="noopener">Evenicle</a></li>
-              <li><a href="https://www.factorio.com/" target="_blank" rel="noopener">Factorio</a></li>
-              <li><a href="https://en.wikipedia.org/wiki/Final_Fantasy_IX" target="_blank" rel="noopener">Final Fantasy IX</a></li>
-              <li><a href="https://modiphius.net/collections/five-parsecs-from-home" target="_blank" rel="noopener">Five Parsecs from Home</a></li>
-              <li><a href="https://tomkinpress.com/pages/ironsworn-starforged" target="_blank" rel="noopener">Ironsworn: Starforged</a></li>
-              <li><a href="https://en.wikipedia.org/wiki/Kirby_Super_Star_Ultra" target="_blank" rel="noopener">Kirby Super Star Ultra</a></li>
-              <li><a href="https://en.wikipedia.org/wiki/Legend_of_Mana" target="_blank" rel="noopener">Legend of Mana</a></li>
-              <li><a href="https://czechgames.com/en/lost-ruins-of-arnak/" target="_blank" rel="noopener">Lost Ruins of Arnak</a></li>
-              <li><a href="https://maimai.sega.com/" target="_blank" rel="noopener">maimai</a></li>
-              <li><a href="https://en.wikipedia.org/wiki/Mega_Man_X_(video_game)" target="_blank" rel="noopener">Megaman X</a></li>
-              <li><a href="https://en.wikipedia.org/wiki/Metal_Gear_Solid_3:_Snake_Eater" target="_blank" rel="noopener">Metal Gear Solid 3</a></li>
-              <li><a href="https://www.yachtclubgames.com/games/mina-the-hollower/" target="_blank" rel="noopener">Mina the Hollower</a></li>
-              <li><a href="https://www.minecraft.net/" target="_blank" rel="noopener">Minecraft</a></li>
-              <li><a href="https://elderscrolls.bethesda.net/en/morrowind" target="_blank" rel="noopener">Morrowind</a></li>
-              <li><a href="https://en.wikipedia.org/wiki/Mother_3" target="_blank" rel="noopener">Mother 3</a></li>
-              <li><a href="https://2e.aonprd.com/" target="_blank" rel="noopener">Pathfinder 2e</a></li>
-              <li><a href="https://en.wikipedia.org/wiki/Pok%C3%A9mon_HeartGold_and_SoulSilver" target="_blank" rel="noopener">Pokemon Soul Silver</a></li>
-              <li><a href="https://rimworldgame.com/" target="_blank" rel="noopener">Rimworld</a></li>
-              <li><a href="https://en.wikipedia.org/wiki/Riviera:_The_Promised_Land" target="_blank" rel="noopener">Riviera: The Promised Land</a></li>
-              <li><a href="https://en.wikipedia.org/wiki/RollerCoaster_Tycoon_2" target="_blank" rel="noopener">RollerCoaster Tycoon 2</a></li>
-              <li><a href="https://en.wikipedia.org/wiki/Sengoku_Rance" target="_blank" rel="noopener">Sengoku Rance</a></li>
-              <li><a href="https://en.wikipedia.org/wiki/Sentinels_of_the_Multiverse" target="_blank" rel="noopener">Sentinels of the Multiverse</a></li>
-              <li><a href="https://en.wikipedia.org/wiki/Shin_Megami_Tensei_IV" target="_blank" rel="noopener">Shin Megami Tensei IV</a></li>
-              <li><a href="https://playstarbound.com/" target="_blank" rel="noopener">Starbound</a></li>
-              <li><a href="https://www.stardewvalley.net/" target="_blank" rel="noopener">Stardew Valley</a></li>
-              <li><a href="https://www.teamfortress.com/" target="_blank" rel="noopener">Team Fortress 2</a></li>
-              <li><a href="https://en.wikipedia.org/wiki/Subterranean_Animism" target="_blank" rel="noopener">Touhou: Subterranean Animism</a></li>
-              <li><a href="https://store.steampowered.com/app/250520/" target="_blank" rel="noopener">Underrail</a></li>
-              <li><a href="https://undertale.com/" target="_blank" rel="noopener">Undertale</a></li>
-              <li><a href="https://www.vintagestory.at/" target="_blank" rel="noopener">Vintage Story</a></li>
-              <li><a href="https://worldofwarcraft.blizzard.com/" target="_blank" rel="noopener">World of Warcraft</a></li>
-              <li><a href="https://en.wikipedia.org/wiki/Xenosaga_Episode_III" target="_blank" rel="noopener">Xenosaga Episode III</a></li>
-              <li><a href="https://en.wikipedia.org/wiki/Yoshi%27s_Island" target="_blank" rel="noopener">Yoshi's Island</a></li>
-              <li><a href="https://en.wikipedia.org/wiki/Yume_Nikki" target="_blank" rel="noopener">Yume Nikki</a></li>
-              <li><a href="https://en.wikipedia.org/wiki/The_Legend_of_Zelda:_A_Link_to_the_Past" target="_blank" rel="noopener">Zelda: A Link to the Past</a></li>
+            <ul class="shelf">
+              <li class="book"><a href="https://www.battletech.com/" target="_blank" rel="noopener">Battletech</a></li>
+              <li class="drive"><a href="https://cataclysmdda.org/" target="_blank" rel="noopener">Cataclysm: Dark Days Ahead</a></li>
+              <li class="drive"><a href="https://www.cavesofqud.com/" target="_blank" rel="noopener">Caves of Qud</a></li>
+              <li class="drive"><a href="https://store.steampowered.com/app/255710/" target="_blank" rel="noopener">Cities: Skylines</a></li>
+              <li class="drive"><a href="https://www.gridsagegames.com/cogmind/" target="_blank" rel="noopener">Cogmind</a></li>
+              <li class="box"><a href="https://en.wikipedia.org/wiki/Diablo_II" target="_blank" rel="noopener">Diablo 2</a></li>
+              <li class="disc"><a href="https://en.wikipedia.org/wiki/Digimon_World" target="_blank" rel="noopener">Digimon World</a></li>
+              <li class="drive"><a href="https://divinity.game/" target="_blank" rel="noopener">Divinity: Original Sin 2</a></li>
+              <li class="book"><a href="https://necroticgnome.com/collections/dolmenwood" target="_blank" rel="noopener">Dolmenwood</a></li>
+              <li class="drive"><a href="https://www.dota2.com/" target="_blank" rel="noopener">DOTA 2</a></li>
+              <li class="cart"><a href="https://en.wikipedia.org/wiki/Dragon_Quest_V" target="_blank" rel="noopener">Dragon Quest V</a></li>
+              <li class="drive"><a href="https://crawl.develz.org/" target="_blank" rel="noopener">Dungeon Crawl Stone Soup</a></li>
+              <li class="box"><a href="https://en.wikipedia.org/wiki/Dungeon_Keeper_2" target="_blank" rel="noopener">Dungeon Keeper 2</a></li>
+              <li class="drive"><a href="https://www.bay12games.com/dwarves/" target="_blank" rel="noopener">Dwarf Fortress</a></li>
+              <li class="box"><a href="https://www.eveonline.com/" target="_blank" rel="noopener">EVE Online</a></li>
+              <li class="box"><a href="https://vndb.org/v16640" target="_blank" rel="noopener">Evenicle</a></li>
+              <li class="drive"><a href="https://www.factorio.com/" target="_blank" rel="noopener">Factorio</a></li>
+              <li class="disc"><a href="https://en.wikipedia.org/wiki/Final_Fantasy_IX" target="_blank" rel="noopener">Final Fantasy IX</a></li>
+              <li class="book"><a href="https://modiphius.net/collections/five-parsecs-from-home" target="_blank" rel="noopener">Five Parsecs from Home</a></li>
+              <li class="book"><a href="https://tomkinpress.com/pages/ironsworn-starforged" target="_blank" rel="noopener">Ironsworn: Starforged</a></li>
+              <li class="cart"><a href="https://en.wikipedia.org/wiki/Kirby_Super_Star_Ultra" target="_blank" rel="noopener">Kirby Super Star Ultra</a></li>
+              <li class="disc"><a href="https://en.wikipedia.org/wiki/Legend_of_Mana" target="_blank" rel="noopener">Legend of Mana</a></li>
+              <li class="box"><a href="https://czechgames.com/en/lost-ruins-of-arnak/" target="_blank" rel="noopener">Lost Ruins of Arnak</a></li>
+              <li class="arcade"><a href="https://maimai.sega.com/" target="_blank" rel="noopener">maimai</a></li>
+              <li class="cart"><a href="https://en.wikipedia.org/wiki/Mega_Man_X_(video_game)" target="_blank" rel="noopener">Megaman X</a></li>
+              <li class="disc"><a href="https://en.wikipedia.org/wiki/Metal_Gear_Solid_3:_Snake_Eater" target="_blank" rel="noopener">Metal Gear Solid 3</a></li>
+              <li class="drive"><a href="https://www.yachtclubgames.com/games/mina-the-hollower/" target="_blank" rel="noopener">Mina the Hollower</a></li>
+              <li class="drive"><a href="https://www.minecraft.net/" target="_blank" rel="noopener">Minecraft</a></li>
+              <li class="box"><a href="https://elderscrolls.bethesda.net/en/morrowind" target="_blank" rel="noopener">Morrowind</a></li>
+              <li class="cart"><a href="https://en.wikipedia.org/wiki/Mother_3" target="_blank" rel="noopener">Mother 3</a></li>
+              <li class="book"><a href="https://2e.aonprd.com/" target="_blank" rel="noopener">Pathfinder 2e</a></li>
+              <li class="cart"><a href="https://en.wikipedia.org/wiki/Pok%C3%A9mon_HeartGold_and_SoulSilver" target="_blank" rel="noopener">Pokemon Soul Silver</a></li>
+              <li class="drive"><a href="https://rimworldgame.com/" target="_blank" rel="noopener">Rimworld</a></li>
+              <li class="cart"><a href="https://en.wikipedia.org/wiki/Riviera:_The_Promised_Land" target="_blank" rel="noopener">Riviera: The Promised Land</a></li>
+              <li class="box"><a href="https://en.wikipedia.org/wiki/RollerCoaster_Tycoon_2" target="_blank" rel="noopener">RollerCoaster Tycoon 2</a></li>
+              <li class="box"><a href="https://en.wikipedia.org/wiki/Sengoku_Rance" target="_blank" rel="noopener">Sengoku Rance</a></li>
+              <li class="box"><a href="https://en.wikipedia.org/wiki/Sentinels_of_the_Multiverse" target="_blank" rel="noopener">Sentinels of the Multiverse</a></li>
+              <li class="cart"><a href="https://en.wikipedia.org/wiki/Shin_Megami_Tensei_IV" target="_blank" rel="noopener">Shin Megami Tensei IV</a></li>
+              <li class="drive"><a href="https://playstarbound.com/" target="_blank" rel="noopener">Starbound</a></li>
+              <li class="drive"><a href="https://www.stardewvalley.net/" target="_blank" rel="noopener">Stardew Valley</a></li>
+              <li class="box"><a href="https://www.teamfortress.com/" target="_blank" rel="noopener">Team Fortress 2</a></li>
+              <li class="disc"><a href="https://en.wikipedia.org/wiki/Subterranean_Animism" target="_blank" rel="noopener">Touhou: Subterranean Animism</a></li>
+              <li class="drive"><a href="https://store.steampowered.com/app/250520/" target="_blank" rel="noopener">Underrail</a></li>
+              <li class="drive"><a href="https://undertale.com/" target="_blank" rel="noopener">Undertale</a></li>
+              <li class="drive"><a href="https://www.vintagestory.at/" target="_blank" rel="noopener">Vintage Story</a></li>
+              <li class="box"><a href="https://worldofwarcraft.blizzard.com/" target="_blank" rel="noopener">World of Warcraft</a></li>
+              <li class="disc"><a href="https://en.wikipedia.org/wiki/Xenosaga_Episode_III" target="_blank" rel="noopener">Xenosaga Episode III</a></li>
+              <li class="cart"><a href="https://en.wikipedia.org/wiki/Yoshi%27s_Island" target="_blank" rel="noopener">Yoshi's Island</a></li>
+              <li class="drive"><a href="https://en.wikipedia.org/wiki/Yume_Nikki" target="_blank" rel="noopener">Yume Nikki</a></li>
+              <li class="cart"><a href="https://en.wikipedia.org/wiki/The_Legend_of_Zelda:_A_Link_to_the_Past" target="_blank" rel="noopener">Zelda: A Link to the Past</a></li>
             </ul>
+            <a class="games-open" target="_blank" rel="noopener"><canvas></canvas><b></b></a>
             <p>I appreciate games most of all for their mechanics and their ability to directly or indirectly tell a good story.</p>
           </div>
         </section>
@@ -2660,7 +2713,7 @@ body.glitching::after {
         shown = door;
         var panel = panelOf(door);
         panel.hidden = false;   // first, or the drawing measures nothing and comes out tiny
-        if (door === mado) putUpFaces(); else fillProject(door);
+        if (door === mado) { putUpFaces(); openGames(); } else fillProject(door);
         Array.from(panel.parentElement.children).forEach(function (el) { if (el !== panel) el.inert = true; });
         pairs.forEach(function (pr) { pr.inst.noLoop(); });
         if (panel.getBoundingClientRect().top < 0) panel.scrollIntoView();   // opened from further down a small screen
@@ -2673,7 +2726,7 @@ body.glitching::after {
         var done = finish = function () {
           finish = null;
           panel.hidden = true;
-          if (door === mado) { clearInterval(wall); if (atOnce || reduce) faces.remove(); } else if (big) { big.remove(); big = null; }
+          if (door === mado) { closeGames(); clearInterval(wall); if (atOnce || reduce) faces.remove(); } else if (big) { big.remove(); big = null; }
           Array.from(panel.parentElement.children).forEach(function (el) { el.inert = false; });
           if (!reduce) pairs.forEach(syncLoop);
           if (door.dataset.keys) door.focus();
@@ -2711,13 +2764,46 @@ body.glitching::after {
       });
       part(".project-again").addEventListener("click", function (e) { e.preventDefault(); if (big) big.again(); });
       part(".project-back").addEventListener("click", function (e) { e.preventDefault(); back(); });
+      // pointing at a game, or the first tap, slides it out of the shelf. the second opens it
+      var shelf = games.querySelector(".shelf"), opener = games.querySelector(".games-open"), tube = null, turn = 0;
+      function pull(link) {
+        var old = shelf.querySelector(".out");
+        if (old) old.classList.remove("out");
+        link.parentElement.classList.add("out");
+        opener.href = link.href;
+        opener.className = "games-open " + link.parentElement.className.split(" ")[0] + (link.parentElement.matches(".box:nth-child(3n)") ? " striped" : "");
+        opener.querySelector("b").textContent = link.textContent;
+        if (tube) tube.play(link.textContent);
+        opener.setAttribute("aria-label", "open " + link.textContent);
+      }
+      // nobody is touching it: it shows off, one game after another
+      function showOff() { var all = shelf.querySelectorAll("a"); pull(all[Math.floor(Math.random() * all.length)]); keepInView(); }
+      function keepInView() { shelf.scrollTop = shelf.querySelector(".out").offsetTop - shelf.offsetTop - shelf.clientHeight / 2; }
+      function openGames() {
+        showOff();
+        if (!reduce) turn = setInterval(showOff, 6000);
+        import("./files/windows/games.js").then(function (own) {
+          if (shown !== mado || tube) return;
+          tube = own.default(opener.querySelector("canvas"), reduce);
+          tube.play(opener.querySelector("b").textContent);
+        });
+      }
+      function closeGames() { clearInterval(turn); if (tube) { tube.remove(); tube = null; } }
+      ["pointerdown", "pointermove", "keydown", "wheel"].forEach(function (kind) { games.addEventListener(kind, function () { clearInterval(turn); }, { passive: true }); });
+      function spine(e) { var link = e.target.closest(".shelf a"); if (link) pull(link); }
+      shelf.addEventListener("focusin", function (e) { if (e.target.matches(":focus-visible")) spine(e); });
+      shelf.addEventListener("pointerover", function (e) { if (e.pointerType === "mouse") spine(e); });
+      shelf.addEventListener("click", function (e) {
+        var link = e.target.closest("a");
+        if (link && !link.parentElement.matches(".out")) { if (e.detail) e.preventDefault(); pull(link); }
+      });
       games.querySelector(".games-back").addEventListener("click", function (e) { e.preventDefault(); back(); });
       document.addEventListener("click", function (e) {   // anywhere but a link, or a drawing that plays
         if (shown && !e.target.closest("a, .project-canvas")) back();
       });
       document.addEventListener("keydown", function (e) { if (e.key === "Escape" && shown) back(); });
       window.addEventListener("hashchange", follow);
-      window.addEventListener("resize", function () { if (shown && big) big.windowResized(); });
+      window.addEventListener("resize", function () { if (shown && big) big.windowResized(); if (tube) tube.windowResized(); });
       follow();
 
       // a still drawing is drawn once: once more when the font is in
