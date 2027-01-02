@@ -95,14 +95,14 @@ uniform vec3 by1_, by2_, amb_, side_, rise_; uniform vec2 slid_, slope_, fl_; un
 #endif
 #define BYS1 dot(BY1, vec3(.21, .72, .07))
 #define BYS2 dot(BY2, vec3(.21, .72, .07))
-#if defined ALL || defined M0 || defined M1 || defined M2 || defined M3 || defined M4 || defined M5 || defined M6 || defined M7 || defined M8 || defined M11 || defined M23
+#if defined ALL || defined M0 || defined M1 || defined M2 || defined M13 || defined M3 || defined M4 || defined M5 || defined M6 || defined M7 || defined M8 || defined M11 || defined M23
 #define GRATED
 #endif
-#if defined ALL || defined M0 || defined M1 || defined M2 || defined M3 || defined M4 || defined M5 || defined M6 || defined M7 || defined M8 || defined M11 || defined M23 || defined M9 || defined M12 || defined M14 || defined M17 || defined M18
+#if defined ALL || defined M0 || defined M1 || defined M2 || defined M13 || defined M3 || defined M4 || defined M5 || defined M6 || defined M7 || defined M8 || defined M11 || defined M23 || defined M9 || defined M12 || defined M14 || defined M17 || defined M18
 #define PLAIN
 #endif
 #ifndef BACK
-#elif defined GRATED && !defined M3 || defined M3 && (defined M0 || defined M1 || defined M2 || defined M4 || defined M5 || defined M6 || defined M7 || defined M8 || defined M11) || defined M9 || defined M12 || defined M27 || defined M35 || defined M39 || defined M41 || defined M42 || defined M43
+#elif defined GRATED && !defined M3 || defined M3 && (defined M0 || defined M1 || defined M2 || defined M13 || defined M4 || defined M5 || defined M6 || defined M7 || defined M8 || defined M11) || defined M9 || defined M12 || defined M27 || defined M35 || defined M39 || defined M41 || defined M42 || defined M43
 #define AGAIN
 #endif
 vec3 glow_ = vec3(0.);              // light of its own
@@ -164,6 +164,9 @@ vec4 pattern(int k, vec2 p, float s) {
 #endif
 #if defined ALL || defined M2
   if (k == 2) return vec4(0., 1500., 1., 0.);      // disc
+#endif
+#if defined ALL || defined M13
+  if (k == 13) return vec4(0., 1500., 1., 0.);
 #endif
 #if defined ALL || defined M4 || defined M23
   if (k == 4) {                                          // ※ over and over, like a seal
@@ -299,6 +302,30 @@ vec3 square_(int sheet, vec2 g); float there_(int sheet, vec2 g);
 vec3 split_(vec3 v, vec3 a, vec3 b, float t, float gap, float tight) {
   vec2 d = vec2(cos(t), sin(t)), n = vec2(-d.y, d.x), p = (v + a).xy, q = (v + b).xy; float u = abs(dot(p, d)) * gap, w = abs(dot(q, d)) * gap, x = dot(p, n), y = dot(q, n);
   return BY1 * orders_(u, gap) * exp(-x * x * tight) + .7 * BY2 * orders_(w, gap) * exp(-y * y * tight);
+}
+#endif
+#if defined ALL || defined M13
+/* square wave. there's no squares on it, there's rows, a fifth of a millimetre each, and all the grooves are as fine as each other. the only thing that changes is which way they run.
+   take two zigzags, one along each diagonal, 17.7 mm from one to the next. every other row turns with whichever's bigger, and the rows between with whichever's smaller, 9 degrees a millimetre.
+   so what's lit is everywhere that's facing the lamp, and that's the outline of a square, and it moves. one lot get bigger while the ones between them get smaller, and where a zigzag turns round the line's in two and then it's one.
+   i measured all that off a real one. from how fast the colour changes it's about a thousand grooves to the millimetre, give or take a hundred. which way they start is set so that with the card flat both lights land where they did in the photo, 3.3 mm out and right on the seams */
+vec3 squares_(vec2 g, float s, vec3 v, vec3 a, vec3 b, out float keep) {
+  const float MM = .0291, WIDE = 17.7, CELL = .18 * MM;
+  float px = 2. * zoom / res.y, q = floor(s * 97.), row = g.y / (.36 * MM), u = px / (.36 * MM);
+  // and it's all little squares, .18 mm, in columns, with the grooves cut straight in each one. so it can't turn smoothly, it goes a degree at a time, and what's lit is whole squares. that's what makes it look thatched
+  float few = smoothstep(.45, .9, px / CELL); vec2 at_ = g / CELL + vec2(0., .5), in_ = abs(fract(at_) - .5), o = mix((floor(at_) + vec2(.5, 0.)) * CELL, g, few);
+  vec2 gap_ = smoothstep(vec2(.5 + .5 * px / CELL), vec2(.36 - .5 * px / CELL), in_); float cut_ = mix(1.35 * gap_.x * gap_.y, 1., few);
+  vec2 z = abs(fract(vec2(o.x - o.y, o.x + o.y) * .7071 / (WIDE * MM) + vec2(h1(vec2(q, 3.)), h1(vec2(q, 11.)))) - .5) * WIDE;      // mm from the middle of each zig. a sheet's cut wherever it's cut
+  vec2 t = 1.67 + .157 * vec2(max(z.x, z.y), min(z.x, z.y) - 1.45);      // the second lot are a millimetre and a half behind, so the corners never quite touch
+  float odd = mix(clamp(.5 + (abs(fract(row) - .5) - .25) * 1.6 / u, 0., 1.), .5, smoothstep(.35, .75, u));      // which row. too small to see and it's half and half
+  // the lamp's on the ceiling and it's at arm's length, so all of it's seen from nearly the same place. on the photo the colour only moves 2.8 nm for every mm
+  vec2 far_ = g * .36, p = (v + a).xy + far_, w = (v + b).xy + far_, x = sin(t - atan(p.y, p.x)), y = sin(t - atan(w.y, w.x)), one = exp(-6e4 * x * x * x * x), two = exp(-6e4 * y * y * y * y);
+  // a lamp's not a dot, and it's got an edge, so a row stops short, it doesn't fade out. one side of a line's facing one end of it and the other side the other end, so the colour runs across the line as well. .8 mm wide, i measured it. there's always another light in the room, and it's round the side, so it finds the grooves the lamp can't. on the real one it's 45 degrees off and a quarter as bright, and that's the thin lines in between
+  vec2 n = length(p) * 950. * (1. + .95 * x); vec2 m = length(w) * 950. * (1. + .95 * y);
+  vec3 c = BY1 * mix(orders_(n.y, 950.) * one.y, orders_(n.x, 950.) * one.x, odd) * 14. + BY2 * mix(orders_(m.y, 950.) * two.y, orders_(m.x, 950.) * two.x, odd) * 3.6;
+  c *= cut_; float hot = max(c.r, max(c.g, c.b)); c += .10 * max(hot - .9, 0.);      // too much light for one colour and it goes white in the middle
+  keep = .62 - .22 * min(1., hot);      // the grooves take the same off the mirror all over
+  return c;
 }
 #endif
 #if defined ALL || defined M2
@@ -459,7 +486,7 @@ vec3 foiled(int k, vec2 p, float s, vec3 v, vec3 a, vec3 b, int sheet, int pic, 
     }
   }
 #endif
-#if defined ALL || defined M0 || defined M2 || defined M4 || defined M7 || defined M8 || defined M11 || defined M23
+#if defined ALL || defined M0 || defined M2 || defined M13 || defined M4 || defined M7 || defined M8 || defined M11 || defined M23
   else f = pattern(k, k == 4 ? g : p, s);
 #endif
   press_ = vec2(0.);
@@ -497,6 +524,9 @@ vec3 foiled(int k, vec2 p, float s, vec3 v, vec3 a, vec3 b, int sheet, int pic, 
     whole_ = ALU * streak_(e_, la2_, lb2_, k == 11 && f.z < .5 ? 0. : f.x, f.y, lobe, k == 11 ? 1. : f.z, 60., lamp); c = whole_ * .5;      // starlight's ground is all one grating, so when it goes it all goes. secret's only a mirror between the dashes
     plain_ = k == 7 ? whole_ + ALU * .48 * (.4 + .6 * a.z) : ALU; e_2 = e_; la_2 = la2_; lb_2 = lb2_; lobe_2 = lobe; lamp_3 = lamp;      // surge runs under everything, letters too. on the others the letters' grooves lie flat, an eighth of a turn from the dashes, so they take turns. satin, or they'd vanish in a dark room
   }
+#endif
+#if defined ALL || defined M13
+  if (k == 13) { float keep; c = squares_(g, s, v, a, b, keep); mirror_ = mix(mirror_, .20, .45) * keep * .74; }
 #endif
 #if defined ALL || defined M2
   if (k == 2) { float keep; c = rings_(g, s, v, a, b, keep); mirror_ = mix(mirror_, .20, .45) * keep * .74; }
@@ -553,7 +583,7 @@ float there_(int sheet, vec2 g); vec4 ink_at(int sheet, vec2 g, float px);
 float lamp_(int sheet, vec2 g, float px) { vec3 q = square_(sheet, g); vec2 i_ = floor(q.xy + .5), at_ = clamp(i_ + clamp((q.xy - i_) * q.z / px, -.5, .5), vec2(.5), vec2(31.5)); vec4 t = textureLod(art, (at_ + vec2(0., 32. * float(sheet))) / vec2(32., 1024.), 0.); return pow(t.r, .625) * step(.5, t.a) * step(0., min(min(q.x, q.y), 32. - max(q.x, q.y))); }
 /* printing ink's see-through. straight on foil it goes metallic, and wherever it has to stay solid somebody puts white down first: the pale colours, mostly.
    on plastic there's nothing shiny under it, so it's white all over, and the ink's screened on thick */
-bool thin_ink(int fin) { return fin < 13; }
+bool thin_ink(int fin) { return fin < 14; }
 float white_(vec3 t) { float hi = max(t.r, max(t.g, t.b)); return max(smoothstep(.12, .34, min(t.r, min(t.g, t.b))), smoothstep(.72, .50, (hi - min(t.r, min(t.g, t.b))) / max(hi, .02)) * smoothstep(.03, .08, hi)); }
 float hides_(int fin, vec3 t) { return max(max(white_(t), smoothstep(.060, .020, max(t.r, max(t.g, t.b)))), fin == 6 ? .55 : fin == 1 || fin == 12 ? .30 : 0.); }      // black hides everything. and where it's busy there's a thin white under the colours too, or you'd never find who it is
 
@@ -1869,7 +1899,7 @@ vec3 layers_(int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float sd, vec3
 vec3 pressed_(int sheet, int pic, vec2 g, vec2 deep, vec2 look, vec3 v, vec3 a, vec3 b) {
   int id = sheet * 2 + pic, fin = foil[id]; float sd = seed[id];
   vec3 G = ground[id], K = print_[id]; if (back_ && fin != 35 && fin != 39) G = vec3(.92);      // the colour's a lacquer on the front. from here it's bare metal
-#if defined ALL || defined M0 || defined M1 || defined M2 || defined M4 || defined M5 || defined M6 || defined M7 || defined M8 || defined M9 || defined M10 || defined M11 || defined M12
+#if defined ALL || defined M0 || defined M1 || defined M2 || defined M13 || defined M4 || defined M5 || defined M6 || defined M7 || defined M8 || defined M9 || defined M10 || defined M11 || defined M12
   if (shown_[sheet] > .5 && !back_ && thin_ink(fin) && cover[sheet].x != 1.) { vec4 t = dye_(sheet, g); G = mix(G, vec3(.86), there_(sheet, g) * (1. - hides_(fin, t.rgb))); }      // bare foil under there
 #endif
   bool on_ = shown_[sheet] > .5; both_ = on_ && (fin == 20 || fin == 39); big_ = on_ && both_ ? smoothstep(.10, .045, pic_(sheet, g)) : 0.; slim_ = on_ && (fin == 16 || fin == 39) ? 1. : 0.;
@@ -1909,9 +1939,9 @@ vec3 pressed_(int sheet, int pic, vec2 g, vec2 deep, vec2 look, vec3 v, vec3 a, 
   return vec3(0.);
 #else
   vec3 f = foiled(fin, deep, sd, v, a, b, sheet, pic, g);
-  float haze = fin < 9 || fin == 11  ? .30 * BYS1 * sheen(normalize(v + a), 9.).x : 0.;      // black should stay black
+  float haze = fin < 9 || fin == 11 || fin == 13 ? .30 * BYS1 * sheen(normalize(v + a), 9.).x : 0.;      // black should stay black
   vec3 dark = G * 1.5 + max(f - .09 - haze, 0.) * vec3(.78, .72, .95), pale = G * (.52 + .62 * f) + max(f - .36, 0.) * vec3(.26, .32, .48);
-  if (fin < 9 || fin == 11 ) {               // aluminium, with see-through ink over it. so navy is blue metal, and amber's gold
+  if (fin < 9 || fin == 11 || fin == 13) {               // aluminium, with see-through ink over it. so navy is blue metal, and amber's gold
     vec3 dye = G / max(G.r, max(G.g, G.b)); dye = mix(vec3(.72, .80, 1.), dye, light > .5 ? .94 : .74) * mix(.62, 1.25, light);
     dye = mix(dye, vec3(.86, .87, .90), silver_);      // the clouds are printed straight on the silver, not over somebody else's ink
 #if defined ALL || defined M7 || defined M8 || defined M11
@@ -1930,7 +1960,7 @@ vec3 pressed_(int sheet, int pic, vec2 g, vec2 deep, vec2 look, vec3 v, vec3 a, 
     c = mix(c, vec3(.86, .02, .30), .92 * inks(sheet, hole + off * vec2(-.1, -1.5) / half_ * .5, .2)[pic]);
   }
 #endif
-  if ((fin == 0 || fin == 2 || fin == 6 || fin == 9) && !back_) { float px = 2. * zoom / res.y; c = mix(c, K.r + K.g > .25 ? vec3(.008, .008, .016) : vec3(.80, .77, .68) * (.42 + .58 * a.z), smoothstep(px, -px, depth_(sheet, pic, g) - mix(.011, .0065, fine(g)))); }      // a line round the words where it's busy, same as over a picture
+  if ((fin == 0 || fin == 2 || fin == 6 || fin == 9 || fin == 13) && !back_) { float px = 2. * zoom / res.y; c = mix(c, K.r + K.g > .25 ? vec3(.008, .008, .016) : vec3(.80, .77, .68) * (.42 + .58 * a.z), smoothstep(px, -px, depth_(sheet, pic, g) - mix(.011, .0065, fine(g)))); }      // a line round the words where it's busy, same as over a picture
   if (k > 0.) c = mix(c, fin == 6 && fine(g) < .5 ? K * (.34 + 1.5 * mirror_) + mirror_ * mirror_ * .5 * (.3 + K) + max(f - .5, 0.) * .16 : lettering(fin, K, g, v, a, b, wall_), k);
 #if defined ALL || defined M3
   if (fin == 3 && k > 0. && fine(g) < .5) { vec2 n; vec4 q = dotted(g, n); float j = h1(n + sd * 53.) - .5; vec2 at_ = (n + .5) * DOT; c = mix(c, K * (.50 + .7 * mirror_) + lit(v, a, b, .9 + at_.x * 1.1 + at_.y * .7 + j * .34, 1450. + 160. * j, q.xy, 9.) * q.z * 1.5 * mix(vec3(1.), K / max(K.r, max(K.g, K.b)), .55), k); }
@@ -1978,12 +2008,12 @@ float there_(int sheet, vec2 g) { vec3 q = square_(sheet, g); vec2 i_ = floor(q.
 vec4 ink_at(int sheet, vec2 g, float px) { vec3 q = square_(sheet, g); vec2 i_ = floor(q.xy + .5), at_ = clamp(i_ + clamp((q.xy - i_) * q.z / px, -.5, .5), vec2(.5), vec2(31.5)); vec4 t = textureLod(art, (at_ + vec2(0., 32. * float(sheet))) / vec2(32., 1024.), 0.); float o = step(0., min(min(q.x, q.y), 32. - max(q.x, q.y))) * smoothstep(.3, .7, t.a); return vec4(t.rgb * o, o); }
 vec3 front_(vec3 c, int sheet, int pic, vec2 g, vec2 look, vec3 v, vec3 a) {
   int fin = foil[sheet * 2 + pic]; float px = 2. * zoom / res.y, d = depth_(sheet, pic, g), wide = mix(.020, .010, fine(g)), k = inks(sheet, (g + look * .012) / half_ * .5 + .5, .2)[pic], edge = smoothstep(px, -px, d - wide), body = .42 + .58 * a.z, shine = exp(-dot(normalize(v + a).xy, normalize(v + a).xy) * 30.); vec3 K = print_[sheet * 2 + pic];
-#if defined ALL || defined M0 || defined M1 || defined M2 || defined M4 || defined M5 || defined M6 || defined M7 || defined M8 || defined M9 || defined M10 || defined M11 || defined M12 || defined M17 || defined M41 || defined COAT
+#if defined ALL || defined M0 || defined M1 || defined M2 || defined M13 || defined M4 || defined M5 || defined M6 || defined M7 || defined M8 || defined M9 || defined M10 || defined M11 || defined M12 || defined M17 || defined M41 || defined COAT
   if (fin != 3) {
     vec3 q = square_(sheet, g); vec2 i_ = floor(q.xy + .5), at_ = clamp(i_ + clamp((q.xy - i_) * q.z / px, -.5, .5), vec2(.5), vec2(31.5)); vec4 t = textureLod(art, (at_ + vec2(0., 32. * float(sheet))) / vec2(32., 1024.), 0.);
     float in_ = there_(sheet, g) * (1. - k); vec2 hv = normalize(v + a).xy;
     bool thin_ = thin_ink(fin) && cover[sheet].x != 1.;
-#if defined ALL || defined M0 || defined M1 || defined M2 || defined M4 || defined M5 || defined M6 || defined M7 || defined M8 || defined M9 || defined M10 || defined M11 || defined M12
+#if defined ALL || defined M0 || defined M1 || defined M2 || defined M13 || defined M4 || defined M5 || defined M6 || defined M7 || defined M8 || defined M9 || defined M10 || defined M11 || defined M12
     if (thin_) {
       float w = hides_(fin, t.rgb); vec3 solid = t.rgb * body * 1.03, metal_ = c * (pow(max(t.rgb, vec3(.004)), vec3(.80)) * 1.12 + .002) + t.rgb * .30 * body;
 #if defined ALL || defined M9
@@ -2014,7 +2044,7 @@ vec3 front_(vec3 c, int sheet, int pic, vec2 g, vec2 look, vec3 v, vec3 a) {
   return mix(c, K.r + K.g > .25 ? vec3(.006, .006, .012) : vec3(.80, .77, .68) * body, edge * (1. - k));      // a line round the words, so they don't get lost in it
 }
 vec3 picture(int sheet, int pic, vec2 g, vec2 deep, vec2 look, vec3 v, vec3 a, vec3 b) {
-  int fin = foil[sheet * 2 + pic]; bool on_ = shown_[sheet] > .5 && (fin < 13 || fin == 41 || fin == 17), plated = on_ && fin != 3 && cover[sheet].x == 1.;
+  int fin = foil[sheet * 2 + pic]; bool on_ = shown_[sheet] > .5 && (fin < 14 || fin == 41 || fin == 17), plated = on_ && fin != 3 && cover[sheet].x == 1.;
   hush_ = plated || back_ && fin != 35 && fin != 4 && fin != 9 && fin != 39; vec3 c = pressed_(sheet, pic, g, deep, look, v, a, b); hush_ = false; if (back_ && (fin == 7 || fin == 8 || fin == 11)) c *= vec3(.60, .61, .64); if (back_ && fin == 9) c *= .58;            // no ink in the way, so it'd be blinding
   if (!on_ || back_) return c;
 #if defined ALL || defined COAT || defined M41
@@ -2471,7 +2501,7 @@ vec4 face(int sheet, vec2 p, vec3 v, vec3 a, vec3 b, float aa) {
     if (cover[sheet].x == 1.) {                          // down through the colour and back up. more of it if you're looking across
       vec3 dye = cover[sheet].yzw, way_ = pow(dye, vec3(.5 / sqrt(1. - dot(v.xy, v.xy) / 2.22) + .5 / sqrt(1. - dot(la_.xy, la_.xy) / 2.22)));
       c = lid_(c * .92 * way_, top_, dye, far_, la_, lb_, a); if (sheet == 0) glow_ *= sqrt(way_);
-      if (shown_[sheet] > .5 && fin < 13 && fin != 3) c = front_(c, sheet, 0, top_, vec2(0.), v, a);
+      if (shown_[sheet] > .5 && fin < 14 && fin != 3) c = front_(c, sheet, 0, top_, vec2(0.), v, a);
     }
 #endif
 #if defined ALL || defined LAID
@@ -2668,10 +2698,10 @@ function draw() {                             // and not two kinds of GAMES in a
 }
 
 const NAMES = ['GALAXY', 'CRACKED ICE', 'DISC', 'PIXEL', 'SEAL', 'REFRACTOR', 'GLITTER', 'SURGE', 'SECRET', 'RELIEF', 'GHOST', 'STARLIGHT',
-  'PRISM', '', 'HOLOGRAM', 'OIL', 'METAL', 'CLEAR', 'LENTICULAR', 'PUFFY', 'FUZZY', 'LIQUID CRYSTAL', 'ROAD SIGN', 'SCRATCH',
+  'PRISM', 'SQUARE WAVE', 'HOLOGRAM', 'OIL', 'METAL', 'CLEAR', 'LENTICULAR', 'PUFFY', 'FUZZY', 'LIQUID CRYSTAL', 'ROAD SIGN', 'SCRATCH',
   'WATER', 'GLOW', 'DECODER', 'TEXTURED', 'MOTION', 'GOLD LEAF', 'SHIFTING INK', 'MAGNETIC', 'POLARIZED', '', 'CLOISONNÉ', 'EMBROIDERED', 'SEQUINS', 'SHAKER', 'LABEL TAPE', 'BLIND EMBOSSED', 'HOLO OVERLAY', 'COLOURED ACRYLIC', 'GRAINED FOIL', 'SILVER CLOTH'];
 const GHOST = 10, OIL = 15, METAL = 16, LENS = 18, PUFFY = 19, FUZZY = 20, WARM = 21, SIGN = 22, SCRATCH = 23, WATER = 24, GLOW = 25, DECODER = 26, LEAF = 29, MAGNET = 31, STRAIN = 32, ENAMEL = 34, THREAD = 35, FLIP = 36, SHAKER = 37, TAPE = 38, BLIND = 39, UNDER_LENS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 11];
-const FOILS = NAMES.map((_, i) => i).filter(i => NAMES[i]), ALIKE = [[15, 21], [9, 19], [1, 6], [3, 11], [9, 16], [10, 14], [5, 7], [0, 6], [23, 26], [15, 24], [9, 27], [18, 28], [16, 29], [9, 29], [26, 31], [20, 31], [20, 35], [35, 36], [20, 36], [19, 37], [6, 37], [1, 40], [1, 41], [40, 41], [4, 42], [6, 42], [16, 42], [42, 43], [35, 43], [39, 43]];
+const FOILS = NAMES.map((_, i) => i).filter(i => NAMES[i]), ALIKE = [[15, 21], [9, 19], [1, 6], [3, 11], [9, 16], [10, 14], [5, 7], [0, 6], [23, 26], [15, 24], [9, 27], [18, 28], [16, 29], [9, 29], [26, 31], [20, 31], [20, 35], [35, 36], [20, 36], [19, 37], [6, 37], [1, 40], [1, 41], [40, 41], [4, 42], [6, 42], [16, 42], [42, 43], [35, 43], [39, 43], [2, 13], [8, 13], [12, 13]];
 const newFoil = () => {                       // nor two that look alike
   const last = seen.foils.slice(-2);
   return next(FOILS, seen.foils, 5, f => ALIKE.some(p => p.includes(f) && p.some(o => o !== f && last.includes(o))) ? 0 : f === LENS ? 2 : 1);
@@ -2711,7 +2741,7 @@ let fine = 0;                                 // how many since one came out wro
 /* what you'd stick something on: flat, smooth, and nothing you'd want to touch, see through or keep nice. not many get one even then */
 const TAKES = [0, 1, 2, 3, 5, 7, 8, 10, 11, 12, 14, SIGN, GLOW, 28, 30, 40, 41], STAMPED = .15, LITTLE = .12;
 /* pictures. these had something of their own on them first, so they only get one some of the time */
-const SHEER = 17, SIGNED = 22, RIDGED = 18, INKED = 30, PRESSED = 27, BEHIND = [0, 1, 2, 5, 6, 7, 9, 11, 12, 41], CAST = -METAL, DIED = [METAL, PUFFY, FUZZY, BLIND], ALONE = [...BEHIND, ...DIED, CAST, SHEER, SIGNED, RIDGED, PRESSED], SOME = { [PRESSED]: .75, [SIGNED]: .5, [RIDGED]: .5, [SHEER]: .75, ...Object.fromEntries(DIED.map(f => [f, .5])), 3: .75, [THREAD]: .75, [FLIP]: .75, [SHAKER]: .75, [INKED]: .75, [GLOW]: .75, ...Object.fromEntries(BEHIND.map(f => [f, f === 41 ? .75 : .5])) };
+const SHEER = 17, SIGNED = 22, RIDGED = 18, INKED = 30, PRESSED = 27, BEHIND = [0, 1, 2, 5, 6, 7, 9, 11, 12, 13, 41], CAST = -METAL, DIED = [METAL, PUFFY, FUZZY, BLIND], ALONE = [...BEHIND, ...DIED, CAST, SHEER, SIGNED, RIDGED, PRESSED], SOME = { [PRESSED]: .75, [SIGNED]: .5, [RIDGED]: .5, [SHEER]: .75, ...Object.fromEntries(DIED.map(f => [f, .5])), 3: .75, [THREAD]: .75, [FLIP]: .75, [SHAKER]: .75, [INKED]: .75, [GLOW]: .75, ...Object.fromEntries(BEHIND.map(f => [f, f === 41 ? .75 : .5])) };
 function sheet_(f = newFoil()) {
   const a = draw(), lens = f === LENS;
   const two = [f, f];
