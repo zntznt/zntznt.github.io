@@ -62,7 +62,7 @@ uniform sampler2D drawn;            // how far the liquid's been carried
 uniform vec4 loose_[24]; uniform vec3 charm_[24]; uniform vec3 sits_[2]; uniform vec2 shown_;                 // whether there's a picture on this one, and on the one below
 uniform sampler2D art;              // the picture, a dot of colour for every square, and whether there's white under it
 uniform sampler2D scraped;          // what's left of the silver
-uniform vec2 lamp; uniform vec4 cel[2];      // where the red film's got to, and which way it's lying
+uniform vec2 lamp; uniform float apart_; uniform vec4 cel[2];      // where the red film's got to, and which way it's lying
 uniform float bare_;                // a clear sticker clears up once it's on top
 uniform vec4 cover[2];             // something laid over the whole sticker. 1: a coloured plate, and its colour. 2: clear holo film, and which one
 uniform vec4 post[2], mark[2]; uniform vec3 heat;      // a stamp: where, which way up, how big, which one. and where it's warm
@@ -80,7 +80,8 @@ uniform vec3 by1_, by2_, amb_, side_, rise_; uniform vec2 slid_, slope_, fl_; un
 #define MADE 0.
 #define WIN1 (lamp1_.ww * .8)
 #define WIN2 (lamp2_.w * .5)
-#define WIN3 (lamp1_.ww * .6)
+#define SIZED(s) (lamp1_.ww * .6)
+#define SIZED2(s) (lamp2_.ww * .5)
 #define FL1 fl_.x
 #define FL2 fl_.y
 #else
@@ -88,7 +89,8 @@ uniform vec3 by1_, by2_, amb_, side_, rise_; uniform vec2 slid_, slope_, fl_; un
 #define MADE 1.
 #define WIN1 vec2(.31, .21)
 #define WIN2 .065
-#define WIN3 vec2(.12, .085)
+#define SIZED(s) (s)
+#define SIZED2(s) (s)
 #define FL2 1.
 #endif
 #define BYS1 dot(BY1, vec3(.21, .72, .07))
@@ -113,61 +115,26 @@ vec2 h2(vec2 p) { return vec2(h1(p), h1(p + 17.7)); }
 mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
 float box(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
 
-/* wavelength in nanometres to light */
-vec3 spectrum(float l) {
-  vec3 c = exp(-pow((l - vec3(612., 542., 452.)) / vec3(44., 38., 32.), vec2(2.).xxx));
-  c.r += .28 * exp(-pow((l - 425.) / 22., 2.));
-  return c;
-}
+/* wavelength in nanometres to light, as an eye sees it. it's all worked out once, down in dye(), and looked up here: what every colour really is, what a screen can do about it, and what a grating sends you of it.
+   the real ones are less than nothing in places, because no screen does a colour that pure, so if they're going to be added up do that first */
+uniform sampler2D dyes;
+float lobe_(float l, float m, float a, float b) { l = (l - m) / (l < m ? a : b); return exp(-.5 * l * l); }
+vec3 dye3_(float l, float wide, float row) { return textureLod(dyes, vec2(((l - 300.) / wide + .5) / 601., (row + .5) / 3.), 0.).rgb; }
+vec3 pure_(float l) { return dye3_(l, 1., 0.); }
+vec3 spectrum(float l) { return dye3_(l, 1., 1.); }
+vec3 orders_(float u, float gap) { return dye3_(u, 2., 2.) * gap; }
+vec3 fit_(vec3 c) { const vec3 Y = vec3(.2126, .7152, .0722); float y = max(dot(c, Y), 0.); c -= min(0., min(c.r, min(c.g, c.b))); return c * y / max(dot(c, Y), 1e-5); }      // what a screen can't do gets white let into it, and it stays as bright as it was
+/* these grooves weren't cut, they're photographs of light waves, so they're smooth like a sine wave. each rainbow gets J_m(d / 2)^2. about 110 nm deep sends the most into the first one, and the mirror nearly goes out */
+vec4 wave_(float d) { float x = d * .25, y = x * x; vec4 j = vec4(1. - y * (1. - y * (.25 - y * (.027778 - y * .001736))), x * (1. - y * (.5 - y * (.083333 - y * .006944))), y * .5 * (1. - y * (.333333 - y * (.041667 - y * .002778))), x * y / 6. * (1. - y * (.25 - y * .025))); return j * j; }
 /* a patch of foil is a tiny grating: it splits light along g, and only when
    the light, the groove and your eye line up. */
 vec3 grating(vec3 h, float a, float gap) {
-  vec2 g = vec2(cos(a), sin(a));
-  float u = abs(dot(h.xy, g)), off = dot(h.xy, vec2(-g.y, g.x));
-  vec3 c = spectrum(u * gap) + .6 * spectrum(u * gap / 2.) + .35 * spectrum(u * gap / 3.);
-  return c * exp(-off * off * 7.);
+  vec2 g = vec2(cos(a), sin(a)); float off = dot(h.xy, vec2(-g.y, g.x));
+  return orders_(abs(dot(h.xy, g)) * gap, gap) * exp(-off * off * 7.);
 }
-#if defined ALL || defined M7 || defined M8 || defined M11 || defined M12 || defined M1 || defined M40 || defined M41 || defined COAT || defined LAID
-/* a wavelength as an eye sees it. the 1931 curves, in the fit by wyman, sloan and shirley */
-float lobe_(float l, float m, float a, float b) { l = (l - m) / (l < m ? a : b); return exp(-.5 * l * l); }
-vec3 seen_(float l) {
-  vec3 c = vec3(1.056 * lobe_(l, 599.8, 37.9, 31.) + .362 * lobe_(l, 442., 16., 26.7) - .065 * lobe_(l, 501.1, 20.4, 26.2), .821 * lobe_(l, 568.8, 46.9, 40.5) + .286 * lobe_(l, 530.9, 16.3, 31.1), 1.217 * lobe_(l, 437., 11.8, 36.) + .681 * lobe_(l, 459., 26., 13.8));
-  c = vec3(dot(c, vec3(3.2406, -1.5372, -.4986)), dot(c, vec3(-.9689, 1.8758, .0415)), dot(c, vec3(.0557, -.2040, 1.0570))); return c - min(0., min(c.r, min(c.g, c.b)));      // too pure for a screen, so let in some white
-}
-/* a pressed foil, strictly. s is eye plus lamp. a groove only sends you colour if the lamp's in the plane across it, give or take the lamp's own width, and the colour is spacing x s.
-   the grooves are 30 nanometres deep under lacquer. that's deeper for blue than for red, so blue gets thrown sideways more and the bare mirror's left a little yellow */
-const float DEPTH = 565.;      // 4 pi x 1.5 x 30 nm
-float tube_ = 0.;       // a strip light's long, and it stops dead at the ends
+#if defined ALL || defined M7 || defined M8 || defined M11
 vec2 on_ = vec2(0.); float dusk_ = 1.;      // which lamp round the room you've got it turned to, and how nearly you're between two
-float wide_ = .035;      // the lamp's width along the grooves' own plane
-vec3 strict_(vec2 s, float a, float gap) {
-  vec2 g = vec2(cos(a), sin(a)); float u = abs(dot(s, g)), off = dot(s, vec2(-g.y, g.x)); vec3 c = vec3(0.); if (off * off > .08) return c;
-  for (float i = -1.; i < 2. + min(time, 0.); i++) for (float m = 1.; m < 3.; m++) {
-    float l = (u + i * wide_) * gap / m; if (l < 390. || l > 720.) continue;
-    float d = DEPTH / l, J = m < 1.5 ? d * .5 * (1. - d * d / 8. + d * d * d * d / 192.) : d * d / 8. * (1. - d * d / 12.); c += seen_(l) * J * J;
-  }
-  return c / 3. * (tube_ > 0. ? smoothstep(tube_ + .006, tube_ - .006, abs(off)) : exp(-off * off / (2. * .07 * .07)));
-}
-#if defined EYE
-float soft_(float l, float m, float a, float c, float b) { float d = l < m ? a : c, e = (a + c) * .5; d = (l - m) / sqrt(d * d + b * b); return e / sqrt(e * e + b * b) * exp(-.5 * d * d); }
-vec3 blurred_(float l, float b) {      // seen_, from a light that wide. every bump just gets wider and lower, so it's once round and not five times
-  vec3 c = vec3(1.056 * soft_(l, 599.8, 37.9, 31., b) + .362 * soft_(l, 442., 16., 26.7, b) - .065 * soft_(l, 501.1, 20.4, 26.2, b), .821 * soft_(l, 568.8, 46.9, 40.5, b) + .286 * soft_(l, 530.9, 16.3, 31.1, b), 1.217 * soft_(l, 437., 11.8, 36., b) + .681 * soft_(l, 459., 26., 13.8, b));
-  c = vec3(dot(c, vec3(3.2406, -1.5372, -.4986)), dot(c, vec3(-.9689, 1.8758, .0415)), dot(c, vec3(.0557, -.2040, 1.0570))); return c - min(0., min(c.r, min(c.g, c.b)));
-}
-vec3 broad_(vec2 s, float a, float gap, float w) {      // a real light's as big as it is. a window gives every groove more to choose from, so more of them light up, and the colours run together
-  vec2 g = vec2(cos(a), sin(a)); float u = abs(dot(s, g)) * gap, off = dot(s, vec2(-g.y, g.x)), t = .0049 + w * w * .5, b = w * .7 * gap; if (off * off > t * 8.) return vec3(0.);
-  vec3 c = vec3(0.); float l = u, d = DEPTH / clamp(l, 390., 720.); d *= d; if (l > 380. - 2. * b && l < 720. + 2. * b) c = blurred_(l, b) * d * .25 * (1. - d / 8. + d * d / 192.) * (1. - d / 8. + d * d / 192.);
-  l = u * .5; b *= .5; d = DEPTH / clamp(l, 390., 720.); d *= d; if (l > 380. - 2. * b && l < 720. + 2. * b) c += blurred_(l, b) * d * d / 64. * (1. - d / 12.) * (1. - d / 12.);
-  return c * clamp(w / .05, 1., 2.6) * exp(-off * off / (2. * t));
-}
-#define LIT1_(s, a, g) broad_(s, a, g, lamp1_.w)
-#define LIT2_(s, a, g) broad_(s, a, g, lamp2_.w)
-#else
-#define LIT1_ strict_
-#define LIT2_ strict_
-#endif
-vec3 left_() { vec3 d = DEPTH / vec3(610., 545., 455.); d *= d; d = 1. - d / 4. + d * d / 64.; return d * d; }      // what the mirror keeps
-vec3 whole_, plain_;      // all the light coming off the foil, with the dashes and without
+vec3 whole_, plain_, lamp_3; vec2 e_2, la_2, lb_2, lobe_2;      //  all the light coming off the foil, with the dashes and without
 #endif
 /* nearest shard: xy its id, z distance to the crack */
 vec3 shard(vec2 p) {
@@ -270,6 +237,25 @@ vec4 felt(int sheet, vec2 g) { return sheet == 0 ? textureLod(feel, g / half_ * 
 int stamp(int k) { return k == 1 || k == 9 || k == 12 ? 2 : k == 5 || k == 8 || k == 11 || k == 7 ? 1 : 0; }
 
 vec2 press_;                            // which way the foil's been bent
+#if defined ALL || defined M7 || defined M8 || defined M11 || defined M1 || defined M40 || defined M41 || defined COAT || defined LAID
+/* rainbow holograms get shot through a slit, so i'm treating each patch like one: not one clean beam but a streak, wide along the grooves, narrow across. that's why nothing on it ever goes quite dark */
+vec2 lip_(vec2 t) { t = clamp(t + .5, 0., 1.); return t * t * (3. - 2. * t); }
+float glow2_(vec2 d, vec2 n, vec2 size, vec2 lobe) { vec2 p = vec2(dot(d, n), dot(d, vec2(-n.y, n.x))), w = 4.47 * lobe, e = lip_((p + size) / w) - lip_((p - size) / w); return e.x * e.y; }      // a square lamp as big as size, blurred by lobe. a sharp foil gives it a sharp edge
+float hall_(vec2 l) { float r2 = dot(l, l); return r2 > 1. ? 0. : (.10 + .42 * dim_(l)) * exp(-1.5 * r2); }
+vec3 soak_ = vec3(0.);      // how much blue, green and red gets soaked up on the way in and out
+vec3 streak_(vec2 eye, vec2 la, vec2 lb, float ang, float gap, vec2 lobe, float on, float deep_n, vec3 lamp) {      // deep_n's how deep the grooves are, and lamp's half the width and height of the first one, and how bright it is beside the walls
+  vec2 n = vec2(cos(ang), sin(ang)), g = n / gap, one = SIZED(vec2(length(n * lamp.xy), length(n.yx * lamp.xy))), two = SIZED2(lamp.xy * .65); vec3 c = vec3(0.), all_ = vec3(0.); float flat_ = hall_(-eye) + lamp.z * (FL1 * glow2_(-eye - la, n, one, vec2(.012)) + .27 * FL2 * glow2_(-eye - lb, n, two, vec2(.012)));
+  for (float i = 0.; i < 10. + min(time, 0.); i++) {
+    float l = 408. + 31. * i; vec4 j = wave_(18.85 * deep_n / l); vec3 h = pure_(l); all_ += h; float q = flat_ * j.x;
+    for (float m = -3.; m < 4.; m++) if (m != 0. && (deep_n > 80. || abs(m) < 2.5)) { vec2 to = g * l * m - eye; if (dot(to, to) < 1.) q += (abs(m) < 1.5 ? j.y : abs(m) < 2.5 ? j.z : j.w) * (hall_(to) + lamp.z * (FL1 * glow2_(to - la, n, one, lobe) + .27 * FL2 * glow2_(to - lb, n, two, lobe))); }
+#if defined ALL || defined M41
+    h *= exp(-dot(soak_, vec3(lobe_(l, 440., 60., 42.), lobe_(l, 540., 42., 36.), lobe_(l, 625., 40., 80.))));
+#endif
+    c += h * mix(flat_, q, on);
+  }
+  return fit_(c / all_);
+}
+#endif
 float silver_ = 0.; float mirror_; vec3 cast3_ = vec3(1.);                          // how much of the room the bare metal is showing you
 #if defined ALL || defined M3
 /* ---------- pixel ----------
@@ -312,13 +298,15 @@ vec3 square_(int sheet, vec2 g); float there_(int sheet, vec2 g);
 /* what one little patch of grating sends you. t is which way its grooves run */
 vec3 split_(vec3 v, vec3 a, vec3 b, float t, float gap, float tight) {
   vec2 d = vec2(cos(t), sin(t)), n = vec2(-d.y, d.x), p = (v + a).xy, q = (v + b).xy; float u = abs(dot(p, d)) * gap, w = abs(dot(q, d)) * gap, x = dot(p, n), y = dot(q, n);
-  return BY1 * (spectrum(u) + .7 * spectrum(u * .5)) * exp(-x * x * tight) + .7 * BY2 * (spectrum(w) + .7 * spectrum(w * .5)) * exp(-y * y * tight);
+  return BY1 * orders_(u, gap) * exp(-x * x * tight) + .7 * BY2 * orders_(w, gap) * exp(-y * y * tight);
 }
 #endif
 #if defined ALL || defined M2
-/* rings, and the grooves go round with them, so each one's a little flat lens: wide apart in the middle, close together at the rim. face on you only get the middle, tip it and the light runs out to the edge */
+/* grooves every way at once. some of them always face the lamp, whichever side you're on, so only how far you're tipped counts. they share the light out round a whole circle, and the wider the circle the thinner it gets. the lamp's 10 cm across from 2 m, so it's never only one colour */
+vec3 every_way_(vec2 h, float gap) { float r = length(h), u = r * gap, d = gap * .0145; return .125 / max(r, .08) * (orders_(u - d, gap) + orders_(u + d, gap)); }
+/* rings. what's different from one to the next is how far apart the grooves are and which way they run */
 vec3 rings_(vec2 g, float s, vec3 v, vec3 a, vec3 b, out float keep) {
-  float px = 2. * zoom / res.y, q = floor(s * 97.), die = mod(q, 3.), lit = 0., in2 = 0., room_ = 1., gap = 1320., pale = .24, glow = .16, more = 0.; vec3 c; keep = .72;      // the colour's only worked out once, at the end, for whatever's on top
+  float px = 2. * zoom / res.y, q = floor(s * 97.), die = mod(q, 3.), lit = 0., in2 = 0., room_ = 1., gap = 1320., pale = .24, glow = .16, more = 0.; bool all_round = false; vec3 c; keep = .72;      // the colour's only worked out once, at the end, for whatever's on top
   vec2 lean_ = normalize((v + a).xy + 1e-4); float to = atan(lean_.y, lean_.x);
   if (die > .5 && die < 1.5) {
     /* eyeballs. they're on a honeycomb, rows level, about 2 mm apart, i checked that on three stickers. two in three are a ring with its own middle, the rest are just a small dot.
@@ -328,7 +316,7 @@ vec3 rings_(vec2 g, float s, vec3 v, vec3 a, vec3 b, out float keep) {
     t0 = sin(to - t0 * 3.1416); t1 = sin(to - t1 * 3.1416); lit = mix(exp(-24. * t0 * t0), exp(-24. * t1 * t1), mid) * 20.; in2 = smoothstep(u, -u, l - R_); room_ = mix(1., mix(.70, .52, mid), in2); gap += 90. * (h1(n + 19.) - .5);
   } else {
     /* the other two are both discs thrown down on each other. they're about evenly far apart, 13% give or take, but there's no rows in it, so the rows get bent. i measured that off the lit middles of a real one.
-       rain on a street: big calm circles, wide grooves in the middle and close ones at the rim, so the light runs from the middle out to the edge.
+       rain on a street: big calm circles. the grooves don't go round with them, or a rim would only light in two spots, and on a real one the whole rim lights. so i think there's grooves running every way at once, everywhere on it. far apart in the middle, closer further out, and a bit wider again at the rim.
        moss balls: little ones, 36 spokes, big or small it's always 36, and a spoke's a string of dots. the middle's a hole and you see the one underneath through it. each ring of dots is turned a hair different from the next */
     bool rain = die < .5; float Z = rain ? 5. : 9.6, top = -99., hole = 0., R_ = 1.; vec2 w = rot(.25) * g * Z + q * 1.7, o = floor(w - .27 * vec2(sin(w.y * .9 + q) + .6 * sin(w.x * .7 + q * 2.), sin(w.x * .8 + q * 1.3) + .6 * sin(w.y * .6 - q))), e = vec2(0.), id = o;
     for (int i = 0 + int(min(time, 0.)); i < 9; i++) {
@@ -339,9 +327,10 @@ vec3 rings_(vec2 g, float s, vec3 v, vec3 a, vec3 b, out float keep) {
     }
     float l = length(e), k = h1(id + 9.);
     if (rain) {
-      l /= R_; float u = px * Z / R_, far = smoothstep(.62, .80, l), x = smoothstep(1. - max(.07, u * 2.5), 1. - u * .5, l), y = dot(e, lean_) / R_ / max(l, .01); y = exp(-2.2 * (1. - y * y)) * (y > 0. ? 1. : .40);      // the rim's all one spacing, and on the real one an arc's all one colour, so ask along the light and not along the groove
-      gap = mix(860. / max(l, .13), 1240., far); pale = .62 * (1. - far) + .30 * x; glow = 0.; in2 = step(-98., top);
-      lit = mix(.15 + 1.6 * smoothstep(.18, .10, l), .14 + .55 * smoothstep(.72, .97, l) + 2.1 * smoothstep(.86, .97, l), far) * mix(mix(1., .30, smoothstep(.12, .3, l)), 1.25, y) * 1.35; keep = mix(.70, mix(.80, 1.06, l), in2); room_ = 1.; more = .30 * x * y * in2;
+      l /= R_; float u = px * Z / R_, far = smoothstep(.62, .70, l), x = smoothstep(1. - max(.07, u * 2.5), 1. - u * .5, l);      // the rim's all one spacing, because on the real one it's all one colour
+      gap = mix(860. / max(l, .13), 2000., far);      // it goes back out again at the rim. by eye. in one frame of a real one the rim's the same colour as a ring nearer the middle
+      pale = .62 * (1. - far) + .30 * x; glow = 0.; in2 = step(-98., top);
+      lit = mix(.17 + .60 * smoothstep(.18, .10, l), .12 + 2. * smoothstep(.68, .99, l), far); all_round = true; keep = mix(.70, mix(.80, 1.06, l), in2); room_ = 1.; more = .30 * x * in2;
     } else if (top > -98.) {
       float an = atan(e.y, e.x) * 5.7296 + h1(id.yx * 1.31 + 6.7), wide = .27 - .05 * k, aa = clamp(px * Z / (l * .1745), .03, .5), rho = (l - hole) / .078, j = floor(rho), fine = smoothstep(.55, .20, px * Z / .078), far = smoothstep(.5, .3, aa), a1 = max(aa, .10);
       float sp = smoothstep(wide + a1, wide - a1, abs(fract(an) - .5)) * mix(1., .72 + .42 * h1(vec2(floor(an), k)), far);
@@ -350,8 +339,9 @@ vec3 rings_(vec2 g, float s, vec3 v, vec3 a, vec3 b, out float keep) {
     }
     if (!rain) keep = .80 * (1. + .45 * (h1(floor(rot(.6) * w * 30.)) - .5) * smoothstep(.06, .02, px * Z));
   }
-  c = split_(v, a, b, to, gap, .8); float grey = dot(c, vec3(.34)); c = (mix(c, vec3(grey), pale) + glow * grey * in2) * lit * in2;
-  float hot = min(1., max(c.r, max(c.g, c.b))); keep *= die < .5 ? 1. - .72 * hot : mix(1., mix(room_, .16, min(1., 1.3 * hot)), in2); keep += more; return c;
+  if (all_round) { vec3 at_ = vec3(g, 0.); v = normalize((at_ + v * D) * 2.6 - at_); a = normalize(at_ + a * 4.27); b = normalize(at_ + b * 3.71); }      // at arm's length, with the lamps across the room. i'd guess the real ones were filmed like that, and it's why a rim's all one colour
+  c = all_round ? BY1 * every_way_((v + a).xy, gap) + .7 * BY2 * every_way_((v + b).xy, gap) : split_(v, a, b, to, gap, .8); float grey = dot(c, vec3(.34)); c = (mix(c, vec3(grey), pale) + glow * grey * in2) * lit * in2;
+  float hot = min(1., max(c.r, max(c.g, c.b))); keep *= die < .5 ? 1. - .72 * hot : mix(1., mix(room_, .16, min(1., 1.3 * hot)), in2); keep += more * hot; return c;
 }
 #endif
 #if defined ALL || defined M0
@@ -502,13 +492,10 @@ vec3 foiled(int k, vec2 p, float s, vec3 v, vec3 a, vec3 b, int sheet, int pic, 
 #if defined ALL || defined M7 || defined M8 || defined M11
   if (k == 8 || k == 7 || k == 11) {                                          // one lamp, across the room, and you're holding it at arm's length
     vec3 at_ = vec3(g, 0.), far_ = normalize((at_ + v * D) * 2.6 - at_), la_ = normalize(at_ + a * 4.27), lb_ = normalize(at_ + b * 3.71);
-    tube_ = k == 11 ? .17 : 0.; vec2 bow = vec2(k == 11 ? .068 : .03, .09) * g + .035 * vec2(sin(g.y * 3.1 + s * 9.), cos(g.x * 2.3 + s * 5.)), sa = far_.xy + la_.xy + bow + on_, sb = far_.xy + lb_.xy + bow + on_;      // no card's ever quite flat, and it bends the mirror and the colours alike
-    float bare_ = .85 * room(bow - far_.xy * 1.25) + dusk_ * (1.4 * exp(-dot(sa, sa) * 102.) + .7 * exp(-dot(sb, sb) * 102.)); const vec3 ALU = vec3(.912, .914, .920);
-    if (k == 7) wide_ = .052;      // a broader lamp than secret's. that's what softens the colours
-    c = dusk_ * (BY1 * LIT1_(sa, f.x, f.y) + .5 * BY2 * LIT2_(sb, f.x, f.y)); whole_ = ALU * (bare_ * mix(vec3(1.), left_(), f.z) + 8.5 * c * f.z);
-    plain_ = ALU * (bare_ * left_() + .52 * (.4 + .6 * a.z) + 7. * dusk_ * (BY1 * LIT1_(sa, 1.5708, f.y) + .5 * BY2 * LIT2_(sb, 1.5708, f.y)));      // the letters' grooves lie flat, an eighth of a turn from the dashes, so they take turns. satin, or they'd vanish in a dark room
-    if (k == 11) { whole_ = ALU * (bare_ * left_() + 8.5 * c * f.z + 5.5 * dusk_ * (1. - f.z) * (BY1 * LIT1_(sa, 0., 830.) + .8 * BY2 * LIT2_(sb, 0., 830.))); }      // the ground's all one grating, so when it goes it all goes
-    tube_ = 0.; c *= 5.; if (k == 7) plain_ = whole_ + ALU * .48 * (.4 + .6 * a.z);      // surge runs under everything, letters too
+    vec2 bow = vec2(k == 11 ? .068 : .03, .09) * g + .035 * vec2(sin(g.y * 3.1 + s * 9.), cos(g.x * 2.3 + s * 5.)), e_ = far_.xy + bow, la2_ = la_.xy + on_, lb2_ = lb_.xy + on_, lobe = k == 7 ? vec2(.05, .07) : k == 8 ? vec2(.03, .07) : vec2(.03, .02);      // no card's ever quite flat, and it bends the mirror and the colours alike
+    vec3 ALU = vec3(.912, .914, .920) * (BY1 + .01) / (BYS1 + .01), lamp = k == 7 ? vec3(.07, .06, 32.) : k == 8 ? vec3(.045, .045, 60.) : vec3(.035, .20, 60.); lamp.z *= dusk_;      // surge has a broad one, and that's what softens it. secret has a bare bulb. starlight has a strip light, so the flood stops dead where that does
+    whole_ = ALU * streak_(e_, la2_, lb2_, k == 11 && f.z < .5 ? 0. : f.x, f.y, lobe, k == 11 ? 1. : f.z, 60., lamp); c = whole_ * .5;      // starlight's ground is all one grating, so when it goes it all goes. secret's only a mirror between the dashes
+    plain_ = k == 7 ? whole_ + ALU * .48 * (.4 + .6 * a.z) : ALU; e_2 = e_; la_2 = la2_; lb_2 = lb2_; lobe_2 = lobe; lamp_3 = lamp;      // surge runs under everything, letters too. on the others the letters' grooves lie flat, an eighth of a turn from the dashes, so they take turns. satin, or they'd vanish in a dark room
   }
 #endif
 #if defined ALL || defined M2
@@ -531,6 +518,7 @@ vec3 foiled(int k, vec2 p, float s, vec3 v, vec3 a, vec3 b, int sheet, int pic, 
 vec3 lettering(int k, vec3 ink_, vec2 g, vec3 v, vec3 a, vec3 b, vec2 e) {
   vec3 ha = normalize(v + a); int t = stamp(k); vec2 n = e * .5;
 #if defined ALL || defined M7 || defined M8 || defined M11
+  if (k == 8 || k == 11) plain_ *= streak_(e_2, la_2, lb_2, 1.5708, k == 8 ? 958. : 830., lobe_2, 1., 60., lamp_3) + .52 * (.4 + .6 * a.z);
   if (k == 8 || k == 7 || k == 11) { float m = max(ink_.r, max(ink_.g, ink_.b)) + 1e-4; return pow(ink_ / m, vec3(.8)) * sqrt(m) * 1.15 * plain_; }      // the letters are bare foil under coloured lacquer, which is all gold foil ever was
 #endif
 #if defined ALL || defined M5 || defined M7 || defined M8 || defined M11
@@ -603,6 +591,10 @@ float moon(vec2 m) {
   return clamp(c, .10, 1.) * (1. - .22 * pow(min(length(m), 1.), 6.));
 }
 
+#if defined ALL || defined M15 || defined M21
+/* how much shorter the light comes back. it's half the angle between your eye and the lamp that counts, measured in the liquid, where they're both bent nearer to straight up. same side? then it hardly moves */
+float twist_(vec3 eye, vec3 lamp) { vec2 e = eye.xy / 1.55, l = lamp.xy / 1.55; return .5 * length(vec3(e, sqrt(1. - min(dot(e, e), .42))) + vec3(l, sqrt(1. - min(dot(l, l), .42)))); }
+#endif
 #if defined ALL || defined M15
 /* ---------- oil ----------
    the sticker everybody called oily. it's really liquid crystal, black vinyl underneath and a soft clear lid welded on round the edge
@@ -630,9 +622,9 @@ vec3 oily(int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float sd, vec3 v,
   float back_ = tanh(1.45 * h); back_ *= back_; vec3 c = vec3(.0025, .003, .004), hue = vec3(0.);
   for (float i = 0.; i < 2. + min(time, 0.); i++) {                      // a lamp each
     vec3 l = i < 1. ? a : b, H = normalize(v + l); vec2 o = H.xy - n; float along = dot(o, d), over = dot(o, n_);
-    float lam = pitch * cos(.5 * (asin(length(v.xy) / 1.55) + asin(min(length(l.xy), 1.) / 1.55))) * 1.045;
+    float lam = pitch * twist_(v, l) * 1.045;
     vec3 s_ = spectrum(lam); s_ += spectrum(lam - 14.) + spectrum(lam + 14.); s_ /= 2.2;
-    c += s_ * back_ * (i < 1. ? 1. : .45) * (.035 + .80 * exp(-along * along * 10. - over * over * 4.5)) * (.84 + .85 * hair + .22 * silk);
+    c += s_ * back_ * (i < 1. ? BY1 : .45 * BY2) * (.035 + .80 * exp(-along * along * 10. - over * over * 4.5)) * (.84 + .85 * hair + .22 * silk);
   }
   vec2 N = -slope * .055; vec2 w = 2. * N - v.xy + vec2(0., .06);      // the lid gives, so the window bends in it
   c += .045 * max(room(w) - .12, 0.) + .75 * BY1 * sheen(ha - vec3(N, 0.), 420.) + .25 * BY2 * sheen(hb - vec3(N, 0.), 260.);
@@ -644,9 +636,9 @@ vec3 oily(int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float sd, vec3 v,
 #if defined ALL || defined M16 || defined M38 || defined M39
 /* which way it was done. 0 one level, 1 etched and filled with enamel, 2 bevelled up to a ridge, 3 sculptured, 4 two levels, 5 punched in dots, 6 cast, with a pebbled ground */
 vec2 bent_(int how, float d, vec2 up, float w) {
-  float t = (d - w * .55) / w, one = exp(-t * t * 2.2); if (how == 1) { t = (d + w * .28) / (w * .5); return -up * exp(-t * t * 3.) * .9; }
+  float t = (d - w * .55) / w, one = exp(-t * t * 2.2);
   if (how == 2) return up * .50 * smoothstep(w * .5, -w * .1, d) * (both_ ? smoothstep(-.060, -.034, d) : 1.); if (how == 3) return up * .95 * pow(clamp((d + .060) / .062, 0., 1.), 1.25) * smoothstep(w * .9, w * .1, d);
-  if (how == 4) { float u = (d + w * 1.75) / w; return up * (one + exp(-u * u * 4.)) * .60; } return how == 5 ? vec2(0.) : up * one * (how == 6 ? .75 : .62);
+  if (how == 4) { float u = (d + w * 1.75) / w; return up * (one + exp(-u * u * 4.)) * .60; } return how == 5 || how == 1 ? vec2(0.) : up * one * (how == 6 ? .75 : .62);      // etching doesn't bend anything
 }
 vec2 up_(int sheet, int pic, vec2 g, float e) { vec2 E = vec2(e, 0.); return vec2(depth_(sheet, pic, g + E) - depth_(sheet, pic, g - E), depth_(sheet, pic, g + E.yx) - depth_(sheet, pic, g - E.yx)) / (2. * e); }
 #endif
@@ -671,20 +663,87 @@ vec3 label(int sheet, vec2 g, vec3 G, float k, float sd, vec3 v, vec3 a, vec3 b)
 #if defined ALL || defined M39
 /* ---------- blind embossed ----------
    a paper wafer, squeezed between a raised die and a hollow one. nothing's printed. you only see it because the light's low, so you get to hold the lamp */
-float wafer(vec2 g) { vec2 q = abs(g) - half_ + .05; float s = q.x > q.y ? g.y : g.x; return box(g, half_ - .050, .07) + .013 * (1. - abs(sin(s * 36.96))); }
-float tall_(int sheet, vec2 g) { float d = depth_(sheet, 0, g), w = mix(.017, .007, fine(g)), f = box(g, half_ - .118, .035); return smoothstep(w, -w * .4, d) * mix(1., .70, fine(g)) * mix(1., .42, digits_(sheet, g)) + .7 * exp(-f * f * 12000.) + .4 * smoothstep(.004, -.004, wafer(g)); }
+/* the edge and the border, in mm. x is how far you are from where the paper's cut, less than nothing on it. y is how high the border stands. every pair's copied off something real, at its real size:
+   0 and 1 german letter seals, with lines and with a rope. 2 shells on a ribbed ribbon, and 3 a little wave, valentines from about 1850 and 1875. 4 finland's stamps, 1867. 5 france, 1861, with big holes. 6 bordeaux, 1870.
+   7 the netherlands, 1925, with holes left out. 8 a photo mount, about 1895. 9 lace paper, about 1850. 10 handmade paper. how high they stand is by eye, nobody's measured it */
+int rim_ = 0; float rim2_ = .5;
+const float IN_[11] = float[11](1.94, 1.94, -9., 1., 2., 1.5, 1.94, 1.94, 1.2, .6, 1.6);
+float line_(vec2 g, float in_, float wide) { float f = box(g, half_ - in_ / 38.8, max(.153 - in_ / 38.8, .004)) * 38.8 / wide; return exp(-f * f); }      // they all turn the corner round the same point
+/* once round the card, clockwise, in mm, this far in. and how long the whole way is */
+vec2 round_(vec2 g, float in_) { float r = .153 - in_ / 38.8; vec2 b = half_ - .153, p = abs(g) - b; float q = b.x + b.y + r * 1.5708, s = p.x < 0. ? abs(g.x) : p.y < 0. ? b.x + r * 1.5708 - p.y : b.x + r * atan(p.x, max(p.y, 1e-4)); return vec2(g.y > 0. ? g.x > 0. ? s : 4. * q - s : g.x > 0. ? 2. * q - s : 2. * q + s, 4. * q) * 38.8; }
+/* one straight row of cuts, as a stamp gets them. a is how far along, y how far out, W where the next row crosses. a gap always lands on the crossing */
+float row_(float a, float y, float W, vec2 g) {
+  if (rim_ == 7) { float q = W / 3. / floor(W / 4.8 + .5), i = mod(floor((W - a) / q), 6.); return max(y + .12 * (fbm(g * 60.) - .47), i > .5 && i < 4.5 ? .5 - length(vec2((fract((W - a) / q) - .5) * q, y)) : -1.); }      // four holes, and two that were never punched. that's what's on the corners too
+  if (rim_ == 4) {      // the corner's a plain shoulder. then whole tongues, as many as fit
+    float E = W - 1.9, P = E * 2. / floor(E * 2. / 2.67 + .5), s = abs(mod(a - E + P * .5, P) - P * .5), t = P * .5 - s;
+    return y > .62 || a > E ? length(vec2(max(a > E ? a - E : s, 0.), max(y - .62, 0.))) - .5 : y < -.32 ? P * .5 - .535 - length(vec2(t, y + .32)) : s - mix(.535, .5, (y + .32) / .94);      // narrow tongues, wide gaps
+  }
+  float P = rim_ == 5 ? 2.97 : 2.07; P = W * 2. / floor(W * 2. / P + .5); float t = abs(mod(a - W + P * .5, P) - P * .5), s = P * .5 - t;      // s is how far along you are from the middle of a tooth, and t from the middle of a gap
+  if (rim_ == 5) return max(y + .16 * (fbm(g * 60.) - .47), .93 - length(vec2(t, y)));
+  return (y - .55 + 1.1 * (sqrt(s * s + .01) - .1) / (P * .5)) * .68;
+}
+vec2 rims_(vec2 g) {
+  vec2 m = (half_ - abs(g)) * 38.8, A = abs(g) * 38.8, W = half_ * 38.8; float v = min(m.x, m.y), in_ = IN_[rim_], d = -5., h = 0.; if (v > 7.) return vec2(d, 0.);
+  float sharp = smoothstep(.30, .15, 2. * zoom / res.y * 38.8);      // ribs too fine for the screen go flat, or they'd crawl
+  if (in_ > 0.) {
+    vec2 Y = in_ - m; W -= in_;
+    if (rim_ == 4) d = min(box(g, (W - 1.12) / 38.8, .012) * 38.8, min(row_(A.x, Y.y, W.x, g), row_(A.y, Y.x, W.y, g)));
+    else if (rim_ > 4 && rim_ < 8) d = max(row_(A.x, Y.y, W.x, g), row_(A.y, Y.x, W.y, g));      // the two rows cross, and what's inside both is the paper
+    else if (rim_ == 8) { float y = box(g, half_ - in_ / 38.8, .02) * 38.8; bool up = m.x > m.y; float a = (up ? A.x : A.y) * (up ? 29.05 / (W.x - 11.2) : 18.35 / (W.y - 11.2)), w = 10.7, e = 1.65, c = 0.; if (a > 5.35) { w = 6.5; e = 1.05; c = a < 11.85 ? 8.6 : 15.1; if (a > 18.35) { w = 10.7; e = 1.65; c = 23.7; } }      // small, small, large, stretched to fit. the corners are set first, and left alone
+      float R = (w * w * .25 + e * e) / (2. * e); d = max(y, !up && a > 18.35 || a > 29.05 ? -5. : R - length(vec2(a - c, min(-v + in_ - R + e, 0.)))); }
+    else if (rim_ == 10) d = box(g, half_ - in_ / 38.8, .07) * 38.8 + 4. * (fbm(g * 38.8 * .2 + 7.) - .47);
+    else {      // bumps. there's a whole one on every corner, and the rest come out even between those
+      float P = rim_ == 3 ? 2.05 : rim_ == 9 ? 4.9 : mix(2.4, 5.2, rim2_), e = P * (rim_ == 3 ? .20 : .24), R = rim_ == 9 ? 3. : (P * P * .25 + e * e) / (2. * e), o = rim_ == 9 ? 0. : e * .5; vec2 C = W + o - R, n = C * 2. / P, q = C * 2. / (rim_ == 9 ? floor((n - 1.) * .25 + .5) * 4. + 1. : floor(n + .5)), at_ = vec2(0., 1.);
+      d = max(Y.x, Y.y) + (rim_ == 9 ? 2.2 : e * .5 + .15);
+      for (int k = 0; k < 4; k++) { bool up = k < 2; float a = up ? A.x : A.y, c = up ? C.x : C.y, w = up ? q.x : q.y, i = max(floor((c - a) / w) + float(k & 1), 0.), low = rim_ == 9 && mod(i, 4.) > 1.5 ? 1.1 : 0.; if (!up && i < .5) continue; vec2 u = vec2((a - c + i * w) * (rim_ == 9 && i > .5 ? 4.9 / w : 1.), (up ? Y.y : Y.x) + R - o + low); float l = length(u) - R; if (l < d) { d = l; at_ = u; } }
+      if (rim_ == 9) h = .16 * smoothstep(-.95, -.70, d) * smoothstep(-.05, -.2, d) * mix(.7, .72 + .28 * cos(atan(at_.x, at_.y) * 34.2), sharp);
+    }
+  }
+  W = half_ * 38.8;
+  if (rim_ == 1) { vec2 t = round_(g, 4.58); float f = box(g, half_ - .118, .035) * 38.8; h = .30 * sqrt(max(1. - f * f / .14, 0.)) * mix(.8, .65 + .35 * cos((t.x + f * 1.1) * 6.2832 * floor(t.y / .9 + .5) / t.y), sharp) + .12 * (line_(g, 3.9, .12) + line_(g, 5.3, .12)); }
+  else if (rim_ == 2) {      // the corners come first: a shell on the slant, and a block with a bead in it. then whole shells and whole ribs, stretched to fit between
+    vec2 E = W - 4.2, c = A - E; bool up = c.x < c.y; float a = up ? A.x : A.y, y = up ? c.y : c.x, w = (up ? E.x : E.y) - 2.7, P = w * 2. / floor(w / 3.92 + .5), u = abs(mod(a + w, P) - P * .5) * 7.84 / P;
+    if (y > 0.) {
+      if (a > w) { y = (c.x + c.y) * .7071; u = abs(c.x - c.y) * .7071; }
+      float fan = min(length(vec2(u, y - 1.35)) - 1.5, length(vec2(u - 2.2, y - .85)) - 1.5), hole = length(vec2(u / 2.3, y / 1.05)) - 1.;
+      h = .34 * smoothstep(.06, -.45, fan) * smoothstep(-.02, .14, hole) * mix(.8, .80 + .20 * cos(atan(u, y + .6) * 33.), sharp); h = max(h, .28 * smoothstep(.22, .06, min(abs(u), abs(u - 1.15 - y * .15))) * smoothstep(.1, -.1, hole));
+    } else if (min(c.x, c.y) > -1.8) { vec2 q = abs(c + .9); h = .26 * smoothstep(.9, .8, max(q.x, q.y)) - .12 * smoothstep(.72, .62, max(q.x, q.y)) + .22 * sqrt(max(1. - dot(q, q) / .25, 0.)); }
+    else { float l = (up ? E.x : E.y) - 1.8; h = .26 * smoothstep(0., .10, -y) * smoothstep(1.8, 1.7, -y) * mix(.75, .76 - .24 * cos((a - l) * 3.14159 * floor(l * 4. + .5) / l), sharp); }
+  } else if (rim_ == 3) { float t = round_(abs(g), 4.15).x, q = round_(g, 4.15).y * .25, c = (half_.x - .153) * 38.8 + 1.40, l = t < c ? c : q - c, k = 3.14159 * floor(l / .745 + .5) / l, f = -box(g, half_ - .107, .046) * 38.8; t = abs(t - c);      // a crest on every corner, and whole waves between
+    h = .20 * (line_(g, 3.2, .16) + line_(g, 5.1, .16)) + .18 * smoothstep(.24, .02, abs(f - .40 * cos(t * k)) / sqrt(1. + 2.85 * sin(t * k) * sin(t * k))); }
+  else if (rim_ != 9) h = .25 * line_(g, 4.58, .41) + (rim_ == 0 ? .14 * line_(g, 5.35, .16) : 0.);
+  return vec2(d, h);
+}
+/* how high the paper stands, in mm. the slopes and the shadows both come from this, so they always agree. how: 0 flat, 2 bevelled, 3 rounded, 4 two steps */
+vec2 edge_;
+float tall_(int sheet, vec2 g, int how) {
+  float was = big_; if (both_) big_ = smoothstep(.10, .045, pic_(sheet, g)); float small = fine(g), high = .60 * mix(1., .70, small) * mix(1., .42, digits_(sheet, g)); big_ = was; if (small > .5) how = 0;      // a thin line only goes half as deep as it's wide
+  float D_ = depth_(sheet, 0, g), u_ = half_.x / 384., d = (D_ - clamp(D_ * .5, -u_, u_)) * 38.8 / mix(1., .41, small),      // the distances jump by two dots over an outline, so that comes off
+     t = clamp((.30 - d) / 1.5, 0., 1.), u = clamp((d + 1.9) / 2.2, 0., 1.);
+  float h = how == 2 ? .5 * (t + t * t * (3. - 2. * t)) : how == 3 ? sqrt(max(1. - u * u, 0.)) * smoothstep(.35, 0., d) : how == 4 ? .55 * smoothstep(.66, 0., d) + .45 * smoothstep(-.60, -1.20, d) : smoothstep(.80, -.25, d);
+  vec2 e_ = edge_ = rims_(g); return max(high * h, e_.y) + (back_ ? 0. : .32 * smoothstep(.06, rim_ == 10 ? -2.8 : -.42, e_.x));      // where the paper stops there's nothing of it round the back
+}
 vec3 pressed(int sheet, vec2 g, vec3 G, float sd, float light, vec3 v, vec3 a) {
-  float px = 2. * zoom / res.y, small = fine(g), w = mix(.017, .007, small), d = depth_(sheet, 0, g), f = box(g, half_ - .118, .035), rim = wafer(g); int how = int(fract(sd * 7.) * 4.); how = small > .5 || how == 0 || both_ && how == 1 ? 0 : how + 1;
-  vec2 up = up_(sheet, 0, g, mix(.0085, .003, small)), E = vec2(.004, 0.), fu = vec2(box(g + E, half_ - .118, .035) - box(g - E, half_ - .118, .035), box(g + E.yx, half_ - .118, .035) - box(g - E.yx, half_ - .118, .035)) / .008, wu = vec2(wafer(g + E) - wafer(g - E), wafer(g + E.yx) - wafer(g - E.yx)) / .008;
-  vec2 n = bent_(how, d, up, w) * .95 + fu * f * 210. * exp(-f * f * 9000.) * .55 + wu * smoothstep(-.030, .0, rim) * smoothstep(px, -px, rim) * .55;
+  float px = 2. * zoom / res.y, small = fine(g), d = depth_(sheet, 0, g); rim_ = int(fract(sd * 13.) * 11.); rim2_ = fract(sd * 91.); if (both_ && rim_ == 2) rim_ = 9;      // shells need the room a picture takes
+  int how = int(fract(sd * 7.) * 4.); how = how == 0 || both_ && how == 1 ? 0 : how + 1;
+  vec2 at_ = sheet == 0 ? lamp : vec2(-.7, .5); vec3 to = vec3(at_ - g, .42); if (back_) to = a * .9; vec3 L = normalize(to); float far_ = 1. / (1. + dot(to, to) * .55);
+  float up_to = back_ ? -.8 : 1., h = 0., flat2 = max(length(L.xy), .02), up2 = atan(L.z / flat2), far2 = min(.92 / tan(max(up2 - .08, .05)), 6.), cast_ = 0.;      // nothing's more than .92 mm up, so that's as far as a shadow goes
+  /* either side of here for the slope, then here, then 24 steps towards the lamp. it's all one loop because windows writes the whole edge out again every time it's asked for, and seven of them took it two minutes */
+  vec2 E = vec2(.004, 0.), e = vec2(mix(.0040, .0026, small), 0.), n = vec2(0.), edge2_ = vec2(0.);
+  for (float i = 0.; i < 29. + min(time, 0.); i++) {
+    float s = far2 * (i - 4.5) / 24.; float t = tall_(sheet, g + (i < 1. ? e : i < 2. ? -e : i < 3. ? e.yx : i < 4. ? -e.yx : i < 5. ? vec2(0.) : L.xy / flat2 * s / 38.8), how);
+    if (i < 4.) n -= t * (i < 1. ? vec2(1., 0.) : i < 2. ? vec2(-1., 0.) : i < 3. ? vec2(0., 1.) : vec2(0., -1.)) / (2. * e.x * 38.8);
+    else if (i < 5.) { h = t; edge2_ = edge_; }
+    else cast_ = max(cast_, clamp(.5 + (atan((t - h) * up_to / s) - up2) / .16, 0., 1.));      // how much of the lamp's behind something. it's a bulb and not a dot, so the further off the edge is the softer the shadow
+  }
+  float rim = edge2_.x / 38.8;
   vec2 z = g * 3.2 + sd * 9.; n += vec2(fbm(z + E * 9.) - fbm(z - E * 9.), fbm(z + E.yx * 9.) - fbm(z - E.yx * 9.)) * .42 * smoothstep(-.02, .03, d) * smoothstep(.22, .05, d);      // pressing puckers it
-  if (back_) n = -n * .8; float flat_ = smoothstep(.0, -.012, d) + .5 * exp(-f * f * 6000.); vec2 y = g * 85.; n += (vec2(fbm(y), fbm(y + 40.)) - .47) * .17 * (1. - .7 * clamp(flat_, 0., 1.));      // and squashes the fibres
+  if (back_) n = -n * .8; float flat_ = smoothstep(.0, -.012, d) + .5 * clamp(edge2_.y / .25, 0., 1.); vec2 y = g * 85.; n += (vec2(fbm(y), fbm(y + 40.)) - .47) * .17 * (1. - .7 * clamp(flat_, 0., 1.));      // and squashes the fibres
   vec3 stock = sd > .72 && light > .5 ? G * .85 + .03 : sd > .72 && G.b > .012 ? vec3(.030, .050, .13) : vec3(.86, .85, .80), under = vec3(.70, .68, .61);
-  float in_ = smoothstep(px, -px, rim); vec2 at_ = sheet == 0 ? lamp : vec2(-.7, .5); vec3 to = vec3(at_ - g, .42); if (back_) { in_ = 1.; to = a * .9; } vec3 L = normalize(to); float far_ = 1. / (1. + dot(to, to) * .55); vec3 N = normalize(vec3(n, 1.));
-  float lit_ = max(dot(N, L), 0.), h = tall_(sheet, g), cast_ = 0.; for (float i = 1.; i < 8. + min(time, 0.); i++) cast_ = back_ ? 0. : max(cast_, tall_(sheet, g + normalize(at_ - g + 1e-4) * i * .0042) - h - i * .0042 * L.z / max(length(L.xy), .05) * 62.);      // paper goes in about six tenths of a millimetre and then it tears. a thin line only goes half as deep as it's wide
-       // what's in its own shadow
-  vec3 c = mix(under, stock, in_) * (.13 + .10 * max(dot(N, a), 0.) + (.14 + .92 * lit_ * (1. - .72 * clamp(cast_, 0., 1.))) * far_ * vec3(1., .955, .87));
-  c += .05 * flat_ * in_ * pow(max(dot(N, normalize(L + v)), 0.), 24.); return c / (1. + .08 * c * c);      // so it never burns out
+  float in_ = back_ ? 1. : smoothstep(px, -px, rim); vec3 N = normalize(vec3(n, 1.));
+  float lit_ = max(dot(N, L), 0.);
+  vec3 c = mix(under, stock, in_) * (.13 + .10 * max(dot(N, a), 0.) * BY1 + (.14 + .92 * lit_ * (1. - .85 * cast_)) * far_ * vec3(1., .955, .87) * (back_ ? BY1 : vec3(1.)));
+  c += .05 * flat_ * in_ * (1. - cast_) * (back_ ? BY1 : vec3(1.)) * pow(max(dot(N, normalize(L + v)), 0.), 24.); return c / (1. + .08 * c * c);      // so it never burns out
 }
 #endif
 #if defined ALL || defined M16
@@ -703,8 +762,8 @@ vec3 cast_(int sheet, vec2 g, vec3 K, float sd, vec3 v, vec3 a, vec3 b) {
   float in_ = smoothstep(.004, -.004, pic_(sheet, g)) * smoothstep(-.10, -.112, box(g, half_, .06)); vec3 N = normalize(vec3(n, 1.)), metal_ = K.b < .3 ? vec3(.70, .47, .20) : vec3(.60, .60, .585); vec2 o = normalize(v + a).xy - N.xy, o2 = normalize(v + b).xy - N.xy;
   float near = min(pic_(sheet, g), depth_(sheet, 0, g)), up_ = smoothstep(.10, .42, h), dirt = mix(.66 + .30 * exp(-max(near, 0.) * 9.) + .34 * (fbm(g * 5. + 7.) - .47), .80 * (1. - smoothstep(.2, .62, h)), up_); dirt = mix(dirt, 1., in_ * (1. - smoothstep(.24, .50, h))); dirt = clamp(dirt + 1.6 * max(-low, 0.) - .6 * max(low, 0.), 0., .95);      // it was dark all over once. it's only been rubbed off what sticks up
   vec3 sky = .5 * (rooms(-v.xy + 2. * n + vec2(.0, .16)) + rooms(-v.xy + 2. * n - vec2(.0, .16)));      // rubbed metal's half a mirror
-  vec3 c = metal_ * (.07 + .26 * max(dot(N, a), 0.) + .50 * sky + .66 * exp(-dot(o, o) * 9.) + .30 * exp(-dot(o2, o2) * 8.));
-  return c * mix(vec3(1.), vec3(.085, .070, .085), dirt) + (metal_ * .6 + .25) * .55 * exp(-dot(o, o) * 38.) * (1. - dirt) * (1. - dirt);
+  vec3 c = metal_ * (.07 + .26 * max(dot(N, a), 0.) + .50 * sky + .66 * BY1 * exp(-dot(o, o) * 9.) + .30 * BY2 * exp(-dot(o2, o2) * 8.));
+  return c * mix(vec3(1.), vec3(.085, .070, .085), dirt) + (metal_ * .6 + .25) * .55 * BY1 * exp(-dot(o, o) * 38.) * (1. - dirt) * (1. - dirt);
 }
 /* four see-through inks straight on the metal, in dots, 133 to the inch. the black's last and a tenth of a millimetre out. there's no white, so white's wherever there isn't any */
 vec4 four_(int sheet, vec2 g, float sd, float px) {
@@ -718,7 +777,7 @@ vec3 plate(int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float sd, float 
   float small = fine(g), w = mix(.019, .0065, small), px = 2. * zoom / res.y; vec2 e = vec2(mix(.007, .0025, small), 0.);
   float d = depth_(sheet, pic, g); vec2 up = vec2(depth_(sheet, pic, g + e) - depth_(sheet, pic, g - e), depth_(sheet, pic, g + e.yx) - depth_(sheet, pic, g - e.yx)) / (2. * e.x);
   int how = int(fract(sd * 7.) * 7.); if (shown_[sheet] > .5) { if (sd < .45) return cast_(sheet, g, K, sd, v, a, b); if (how > 4) how = 0; } if (small > .5 && how != 6 && how != 1) how = 0;
-  float t = (d - w * .55) / w, side = how == 1 || how == 5 ? 0. : exp(-t * t * 2.2), top = smoothstep(w * .15, -w * .35, d); vec2 n = bent_(how, d, up, w) * mix(1., .65, small);      // the shoulder, where it bends
+  float t = (d - w * .55) / w, side = how == 1 || how == 5 ? 0. : exp(-t * t * 2.2), top = smoothstep(w * .15, -w * .35, d); vec2 n = bent_(how, d, up, w) * mix(1., .65, small); if (how == 2) n *= smoothstep(-.047, -.040, d); if (how == 3) n *= .75;      // the shoulder, where it bends. sheet this thin only goes up about a millimetre, however wide the letter is
   float dot_ = 0., cast_ = 0.; if (how == 5) { vec2 id = floor(g / .0185), u = fract(g / .0185) - .5 - (h2(id + 3.) - .5) * .10; float l = length(u); dot_ = smoothstep(.43, .37, l) * smoothstep(-.001, -.004, depth_(sheet, pic, (id + .5) * .0185)); n = -u / max(l, .09) * .62 * dot_; }
   if (how != 1 && how < 5) { vec2 P = vec2(.16, 0.), z = g * 4.2 + sd * 9.; n += vec2(fbm(z + P) - fbm(z - P), fbm(z + P.yx) - fbm(z - P.yx)) * .27 * (1. - .8 * small) * smoothstep(.16, .02, d); }      // pressing thin metal puckers it
   if (how == 6) { cast_ = smoothstep(-w * .05, w * .22, d) * smoothstep(.010, -.002, box(g, half_ - .062, .03)); vec2 E = vec2(.22, 0.), z = g * 44.; n += cast_ * smoothstep(w * .6, w * 1.3, d) * vec2(abs(fbm(z + E) - .47) - abs(fbm(z - E) - .47), abs(fbm(z + E.yx) - .47) - abs(fbm(z - E.yx) - .47)) * 1.05; float bd = (box(g, half_ - .056, .036)) / w; n -= normalize(g / half_ / half_ * abs(g / half_) + 1e-5) * exp(-bd * bd * 2.2) * .6; }
@@ -740,7 +799,7 @@ vec3 plate(int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float sd, float 
 #endif
   pol += .13 + .34 * smoothstep(-.50, .35, sky) - .16 * smoothstep(.03, .0, abs(sky + .16)) + .90 * rooms(shine + 2. * n + 2. * wave + vec2(0., g.y * .16));
   for (float i = 0.; i < 2. + min(time, 0.); i++) {
-    vec3 h = normalize(v + (i < 1. ? a : b)); vec2 o = h.xy - n; float much = i < 1. ? 1. : .5, x = o.x - l3 * .035 - l2 * .02;
+    vec3 h = normalize(v + (i < 1. ? a : b)); vec2 o = h.xy - n; vec3 much = i < 1. ? BY1 : .5 * BY2; float x = o.x - l3 * .035 - l2 * .02;
     float streak = exp(-x * x * mix(210., 60., grease) - o.y * o.y * 4.) * (1. + 1.5 * grain) * mix(1., .55, grease) + grease * .30 * exp(-dot(o, o) * 6.);
     plate_ += much * (1.25 * streak + .07 * exp(-dot(o, o) * 5.));
     vec2 m = o - wave; pol += much * (.95 * exp(-dot(m, m) * 230.) + .16 * exp(-dot(m, m) * 16.));
@@ -751,13 +810,12 @@ vec3 plate(int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float sd, float 
   }
   if (how == 6) tint = dot(K, vec3(.21, .72, .07)) > .02 ? (K.b < .3 ? vec3(.74, .44, .235) : vec3(.70, .69, .66)) : vec3(.62, .60, .56); if (how == 6) plate_ = mix(plate_, vec3(.40 + .35 * a.z), .45);      // all one metal, painted black in the low bits
   vec3 c = tint * plate_; c = mix(c, tint * (.06 + .85 * rooms(shine + 2.2 * n) + .7 * BYS1 * sheen(normalize(v + a) - vec3(n, 0.), 60.).x), side * (1. - top) * .75);      // stretched smooth where it bends
-  if (how != 1 && how != 5) c *= 1. - .50 * (1. - flat_) * exp(-pow((d - w * 1.75) / (w * .55), 2.));      // and it's dark in the corner
-  vec3 L = face * mix(pol, plate_ * 1.15, .30) * (1. + .30 * grain) + .05 * pol * pol; if (how == 4) L *= 1. - .30 * exp(-pow((d + w * 1.0) / (w * .5), 2.));
-  if (how == 1) {                                        // enamel, sitting a bit low, and it's sucked up at the sides
-    float in_ = mix(smoothstep(-w * .30, -w * .50, d), k, small); vec2 m = -up * .10 * smoothstep(-w * 1.4, -w * .5, d); vec3 h = normalize(v + a) - vec3(m, 0.);
-    c = mix(c, tint * (.05 + .8 * rooms(shine + 2. * n)), smoothstep(w * .10, -w * .05, d)); c = mix(c, K * (.42 + .55 * a.z) * (1. - .38 * smoothstep(-w * 1.1, -w * .4, d) * smoothstep(-.3, .6, dot(up, a.xy) + .2)) + .06 * room(shine + 2. * m) + .55 * sheen(h, 260.), in_);
+  vec3 L = face * mix(pol, plate_ * 1.15, .30) * (1. + .30 * grain) + .05 * pol * pol;
+  if (how == 1) {                                        // enamel. it's only a tenth of a millimetre deep and that's nearly full, so there's no side to see and no shadow. it dips a hair in the middle, and that's all that gives it away
+    float in_ = mix(smoothstep(px * .6, -px * .6, d), k, small); vec2 m = -up * .10 * smoothstep(-.0125, -.0005, d); vec3 h = normalize(v + a) - vec3(m, 0.), h2_ = normalize(v + b) - vec3(m, 0.);
+    c = mix(c, K * (.42 + .55 * a.z) + .045 * rooms(shine + 2. * m) + .55 * BY1 * sheen(h, 260.) + .25 * BY2 * sheen(h2_, 260.), in_);
   } else if (how == 5) c = mix(c, vec3(.86, .87, .90) * (.10 + .85 * rooms(shine + 2.4 * n) + .8 * BYS1 * sheen(normalize(v + a) - vec3(n, 0.), 30.).x), dot_);      // it goes through the colour to the bare metal
-  else if (how == 6) { vec3 o = normalize(v + a) - vec3(n, 0.); c = mix(c, min(G, vec3(.05)) * .15 + .005 + .050 * sheen(o, 14.) + .16 * sheen(o, 120.) + .012 * room(shine + 2. * n), cast_); }
+  else if (how == 6) { vec3 o = normalize(v + a) - vec3(n, 0.); c = mix(c, min(G, vec3(.05)) * .15 + .005 + BY1 * (.050 * sheen(o, 14.) + .16 * sheen(o, 120.)) + .012 * room(shine + 2. * n), cast_); }
   else c = mix(c, L, max(top, k * .999) * smoothstep(w * .5, w * .1, d));
   if (flat_ > 0.) c = mix(c, mix(tint, vec3(.84, .85, .87) * pow(max(K, vec3(.004)), vec3(.82)) + .008, k) * plate_, flat_);
   float rim = box(g, half_, .075); c *= 1. - .35 * smoothstep(-.030, -.012, rim) * smoothstep(-.002, -.010, rim); return c;
@@ -769,15 +827,15 @@ vec3 hollow_(vec2 g, float sd, vec3 K, vec3 v, vec3 a, vec3 b) {
   bool on_ = shown_.x > .5; float small = fine(g), w = mix(.019, .0065, small) * 1.25; vec2 e = vec2(mix(.007, .0025, small), 0.), n = vec2(0.); int how = int(fract(sd * 7.) * 7.);
   vec3 bare = vec3(.60, .61, .63); bool poured = on_ && sd < .45; if (on_ && how > 4 || small > .5 && how != 6 && how != 1) how = 0;
   if (poured || how == 6) bare = K.b < .3 ? vec3(.62, .40, .20) : vec3(.58, .57, .55);      // those are the same metal right through
-  if (!poured) {                                         // poured ones are flat behind
-    float d = depth_(0, 0, g); vec2 up = vec2(depth_(0, 0, g + e) - depth_(0, 0, g - e), depth_(0, 0, g + e.yx) - depth_(0, 0, g - e.yx)) / (2. * e.x); n = -bent_(how, d, up, w) * .85;
+  if (how == 6) poured = true; if (!poured) {            // poured ones are flat behind
+    float d = depth_(0, 0, g); vec2 up = vec2(depth_(0, 0, g + e) - depth_(0, 0, g - e), depth_(0, 0, g + e.yx) - depth_(0, 0, g - e.yx)) / (2. * e.x); n = -bent_(how, d, up, w) * .85; if (how == 2) n *= smoothstep(-.047, -.040, d); if (how == 3) n *= .75;
     if (how == 5) { vec2 id = floor(g / .0185), u = fract(g / .0185) - .5 - (h2(id + 3.) - .5) * .10; float l = length(u); n = u / max(l, .09) * .55 * smoothstep(.47, .37, l) * smoothstep(-.001, -.004, depth_(0, 0, (id + .5) * .0185)); }
-    vec2 P = vec2(.16, 0.), z = g * 4.2 + sd * 9.; n -= vec2(fbm(z + P) - fbm(z - P), fbm(z + P.yx) - fbm(z - P.yx)) * .27 * smoothstep(.16, .02, d);
+    if (how != 1 && how < 5) { vec2 P = vec2(.16, 0.), z = g * 4.2 + sd * 9.; n -= vec2(fbm(z + P) - fbm(z - P), fbm(z + P.yx) - fbm(z - P.yx)) * .27 * smoothstep(.16, .02, d); }
   }
   float roll = poured ? 0. : grain_b(vec2(g.x * 3., g.y * 420.)) - .5; if (poured) { vec2 z = g * 150.; n = (vec2(fbm(z), fbm(z + 40.)) - .47) * .50 + (vec2(fbm(g * 6.), fbm(g * 6. + 9.)) - .47) * .22; }      // it still looks like the sand it was poured in
   vec3 N = normalize(vec3(n, 1.)); float sky = 0.; for (float i = -2.; i <= 2. + min(time, 0.); i++) sky += room(-v.xy + 2. * n + vec2(i * .07, i * .11 + roll * .10)); sky /= 5.;      // straight off the rollers: half a mirror, and dull
   vec3 c = bare * (.05 + .22 * max(dot(N, a), 0.) + .52 * sky);
-  for (float i = 0.; i < 2. + min(time, 0.); i++) { vec2 o = normalize(v + (i < 1. ? a : b)).xy - n; c += bare * (i < 1. ? 1. : .5) * (.55 * exp(-dot(o, o) * 11.) + .30 * exp(-dot(o, o) * 60.)) * (1. + .5 * roll); }
+  for (float i = 0.; i < 2. + min(time, 0.); i++) { vec2 o = normalize(v + (i < 1. ? a : b)).xy - n; c += bare * (i < 1. ? BY1 : .5 * BY2) * (.55 * exp(-dot(o, o) * 11.) + .30 * exp(-dot(o, o) * 60.)) * (1. + .5 * roll); }
   return c;
 }
 #endif
@@ -816,19 +874,6 @@ vec3 ghost_(int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float sd, float
 }
 #endif
 /* the ones that aren't foil. G and K are the two colours, k is where the letters are */
-/* one chip of shell. it's clear layers a few hundred nanometres thick, and the colour is only how thick.
-   none of them lie quite flat, so they light up one at a time */
-vec3 chip(vec2 id, vec2 q, float gold, vec3 v, vec3 a, vec3 b) {
-  vec2 j = h2(id + 3.), n = (h2(id + 8.) - .5) * mix(.62, .44, gold); float thick = 289. + 32. * j.x + 82. * step(.84, j.y) + 9. * sin(q.x * 90. + q.y * 60. + j.x * 40.); vec3 c = vec3(0.);
-  for (float i = 0.; i < 2.; i++) {                      // a lamp each
-    vec3 h = normalize(v + (i < 1. ? a : b)); float in_ = dot(h, v), way = 3.3 * thick * sqrt(1. - (1. - in_ * in_) / 2.72);      // there and back through one layer. 1.65 is how much shell bends light
-    vec3 hue = spectrum(way / 2. - 17.) + spectrum(way / 2. + 17.) + .8 * spectrum(way / 3.); hue = mix(mix(hue, vec3(dot(hue, vec3(.33))), .26), vec3(1., .50, .10), gold); vec2 o = h.xy - n; float l = dot(o, o);
-    c += (hue * (mix(.09, .075, gold) + mix(1.6, .95, gold) * exp(-l * mix(17., 15., gold))) + mix(vec3(.30), vec3(.55, .42, .22), gold) * exp(-l * 90.)) * (i < 1. ? 1. : .55);
-  }
-  return c;
-}
-/* a honeycomb: from the middle of the cell, and which cell */
-vec4 comb(vec2 p) { vec2 r = vec2(1., 1.7320508), h = r * .5, A = mod(p, r) - h, B = mod(p - h, r) - h; A = dot(A, A) < dot(B, B) ? A : B; return vec4(A, floor((p - A) * 8. + .5)); }
 /* enamel: every petal's a little fence of gold wire with melted glass inside. these say what colour the glass is, and how far off the wire you are */
 bool mum(vec2 q, float R, float s, out vec3 c, out float w) {
   float r = length(q) / R, t = atan(q.y, q.x) / 6.2832 + s; c = vec3(0.); w = 1.; if (r > 1.) return false;
@@ -836,7 +881,8 @@ bool mum(vec2 q, float R, float s, out vec3 c, out float w) {
   if (r < was) { c = vec3(.90, .52, .04); w = (was - r) * R; return true; }
   for (float i = 0.; i < 5.; i++) {                      // rings of petals, the inside ones on top
     float at_ = (wild ? .13 : .14) + i * (wild ? .125 : .165), m = floor((wild ? 8. : 6.) + i * (wild ? 2.6 : 4.6)), f = fract(t * m + .5 * mod(i, 2.)) * 2. - 1., long_ = wild ? .36 : .195, end = at_ + long_ * pow(max(1. - f * f, 0.), wild ? .8 : .5);
-    if (r < end) { c = mix(root, tip, smoothstep(0., .75, (r - was) / max(end - was, .01))); w = min(min(end - r, r - was), (1. - abs(f)) * 3.14159 * max(r, at_) / m) * R; return true; }
+    if (r < end) { c = mix(root, tip, smoothstep(0., .75, (r - was) / max(end - was, .01))); w = min(min(end - r - (i > 3. ? .0030 / R : 0.), r - was), (1. - abs(f)) * 3.14159 * max(r, at_) / m) * R; return true; }      // nothing gets drawn outside, so the last wire's all on this side
+   
     was = max(was, end);
   }
   return false;
@@ -844,7 +890,7 @@ bool mum(vec2 q, float R, float s, out vec3 c, out float w) {
 bool frond(vec2 q, float l, float s, out vec3 c, out float w) {
   float x = q.x / l, y = abs(q.y) / l; c = vec3(0.); w = 1.; if (x < 0. || x > 1. || y > .5) return false;
   float d = .43 * pow(sin(3.14159 * pow(x, .72)), .75) * (.70 + .30 * abs(cos(x * 10.5))) - y; if (d < 0.) return false;
-  float n = fract((x - y * .75) * 3.34 + .5); w = min(min(d * .8, y), min(n, 1. - n) * .24) * l;
+  float n = fract((x - y * .75) * 3.34 + .5); w = min(min(d * .8 - .0030 / l, y), min(n, 1. - n) * .24) * l;
   c = mix(vec3(.035, .20, .075), s < .4 ? vec3(.42, .40, .035) : s < .7 ? vec3(.06, .36, .22) : vec3(.40, .10, .03), smoothstep(.25, 1., x + y * .8)); return true;
 }
 bool moth(vec2 q, float R, out vec3 c, out float w) {    // well, a butterfly
@@ -852,18 +898,24 @@ bool moth(vec2 q, float R, out vec3 c, out float w) {    // well, a butterfly
   float body = length(p * vec2(6.5, 1.55) - vec2(0., -.03)) - .5; if (body < 0.) { c = vec3(.10, .13, .03); w = min(-body * .16, abs(fract(q.y * 9.) - .5) * .11) * R; return true; }
   float t = atan(p.y + .02, p.x), r = length(p + vec2(0., .02)); bool top = t > -.10; float a = top ? (t + .10) / 1.20 : (-.10 - t) / 1.22; if (a > 1.) return false;
   float end = top ? .50 + .56 * pow(a, .8) * (1.25 - .85 * a * a) : .74 - .34 * abs(a - .42) + .17 * smoothstep(.12, .0, abs(a - .62)), rays = top ? 7. : 6., f = fract(a * rays) * 2. - 1.; end *= 1. - .035 * (1. - f * f) * 2.; if (r > end) return false;
-  float u = r / end, edge_ = min(min(end - r, (1. - abs(f)) * r * .085), min(a, 1. - a) * r * 1.2), scal = .84 - .07 * f * f;
+  float u = r / end, edge_ = min(min(end - r - .0030 / R, (1. - abs(f)) * r * .085), min(a, 1. - a) * r * 1.2), scal = .84 - .07 * f * f;
   if (u > scal) { c = top ? vec3(.055, .11, .035) : vec3(.05, .15, .13); w = min(edge_, (u - scal) * end); }
   else if (u > .50) { c = top ? mix(vec3(.80, .52, .07), vec3(.72, .20, .02), smoothstep(.80, .52, u)) : mix(vec3(.36, .42, .40), vec3(.10, .34, .20), smoothstep(.80, .55, u)); w = min(edge_, min(scal - u, u - .50) * end); }
   else { c = top ? vec3(.34, .30, .07) : vec3(.55, .28, .24); w = min(min((.50 - u) * end, min(a, 1. - a) * r * 1.2), .010 + abs(fract(u * 9. + .5 * abs(fract(a * 9.) - .5)) - .5) * .06); if (u > .43) { c = vec3(.05, .36, .55); w = min((.50 - u), (u - .43)) * end; } }
   w *= R; return true;
 }
-/* silver with lines cut in it by a machine, at the bottom of clear glass. the light goes down through the colour, and back up through it again */
+/* silver with lines cut in it by a machine, at the bottom of clear glass. 1 mm of it, and it bends the light: 1.6. so it goes down through the colour on a slant, and comes back up through it again.
+   a line in .4 mm, and they wave every 2.4, like a buckle and a box of faberge's. a cut line only flashes when it lies square to the light. that's where the soft bands come from, and the single lines hardly show */
+const float DEEP = .0258;
+vec3 bent(vec3 v) { v.xy /= 1.6; return vec3(v.xy, sqrt(1. - dot(v.xy, v.xy))); }
 vec3 cut(vec2 g, vec3 tint, vec3 v, vec3 a, vec3 b, float s) {
-  vec2 p = g - v.xy / max(v.z, .12) * .035, q = p - vec2(.25, .10); float r = length(q), t = atan(q.y, q.x), ph = s < .5 ? t * 120. + 4. * sin(r * 40.) : p.y * 330. + 5. * sin(p.x * 21.);
-  vec2 way = s < .5 ? vec2(-q.y, q.x) / max(r, .03) : vec2(0., 1.); vec2 n = way * .12 * cos(ph) * smoothstep(.02, .16, r) * smoothstep(2.4, 1.2, fwidth(ph)) + (s < .5 ? q / max(r, .03) * .22 * cos(r * 40.) : vec2(.26 * cos(p.x * 21.), 0.)); vec3 c = vec3(0.);
-  for (float i = 0.; i < 2.; i++) { vec2 o = normalize(v + (i < 1. ? a : b)).xy - n; float l = dot(o, o); c += (.16 + .95 * exp(-l * 7.) + .8 * exp(-l * 45.)) * (i < 1. ? 1. : .5); }
-  return c * pow(max(tint, vec3(.004)), vec3(.55 + .45 / max(v.z, .3)));
+  vec3 E = bent(v), c = vec3(0.); vec2 p = g - E.xy / E.z * DEEP, q = p - vec2(.25, .10), w; float r = max(length(q), .002), ph;
+  if (s < .5) { float t = atan(q.y, q.x) * 48. + r * 26., A = .009 * smoothstep(0., .40, r); ph = r + A * sin(t); q /= r; w = q * (1. + A * 26. * cos(t)) + vec2(-q.y, q.x) * A * 48. / r * cos(t); }      // round and round
+  else { float t = 101.5 * (p.y + .23 * p.x); ph = p.x + .009 * sin(t); w = vec2(1. + .21 * cos(t), .913 * cos(t)); }      // or side by side
+  float l = max(length(w), 1e-4), fine_ = smoothstep(.50, .22, 2. * zoom / res.y * l / .0103), u = fract(ph / .0103), rise = .30 * (1. - 2. * u) * smoothstep(0., 3. * zoom / res.y * l / .0103, min(u, 1. - u));      // every cut's a round scoop, so there's a thin ridge between one and the next
+   w /= l; vec3 deep = log(max(tint, vec3(.004))) * .5;
+  for (float i = 0.; i < 2.; i++) { vec3 L = bent(i < 1. ? a : b), H = E + L; vec2 o = H.xy / H.z; float x = dot(o, w), y = dot(o, vec2(-w.y, w.x)); c += (i < 1. ? BY1 : .5 * BY2) * exp(deep * (1. / E.z + 1. / L.z)) * exp(-y * y * 42.) * mix(.24 * (tanh(7.4 * (x + .3)) - tanh(7.4 * (x - .3))), exp(-(x - rise) * (x - rise) * 38.), fine_); }
+  return c * 1.6 + .38 * exp(deep * (1. / E.z + 1.15));      // the silver's as bright as the room is, lamp or no lamp
 }
 /* silk's shiny along its length, so the same thread's light one way and dark the other. t is the way it runs, rise is how much it climbs, u counts the threads */
 const float YARN = .0088;
@@ -945,6 +997,30 @@ vec3 glitter(vec4 s, vec3 K, vec3 G, float sd, vec3 v, vec3 a, vec3 b) {
   return col * col * (.15 + .75 * exp(-l * 1.6) + .30 * exp(-m * 2.) + .10 * own) + (mix(col, rain, .45) + .22) * (4.2 * exp(-l * 17.) + 1.6 * exp(-m * 22.));      // mostly dull, and then one goes off
 }
 #endif
+#if defined ALL || defined M30
+/* each flake's a sandwich: chromium, silica, aluminium, silica, chromium. 5 nm, a few hundred, 80, and the same again. these are what comes back off that, worked out layer by layer, in daylight.
+   517 nm of silica, then 392 with a yellow pigment in the ink, then 432. across: face on up to 60 degrees, an eighth at a time of the sine squared. a print gives back two thirds of what the bare layers do */
+const vec3 FLAKE[21] = vec3[21](
+  vec3(.000, .546, .146), vec3(.000, .394, .277), vec3(.000, .224, .455), vec3(.163, .079, .630), vec3(.446, .000, .707), vec3(.746, .006, .605), vec3(.971, .128, .354),
+  vec3(.946, .419, .000), vec3(.760, .567, .000), vec3(.482, .684, .000), vec3(.188, .723, .000), vec3(.000, .654, .027), vec3(.000, .492, .088), vec3(.000, .298, .142),
+  vec3(.789, .008, .579), vec3(.956, .092, .393), vec3(1.027, .235, .197), vec3(.943, .420, .060), vec3(.684, .613, .013), vec3(.317, .744, .059), vec3(.000, .738, .190));
+vec3 flake_(int which, float s2) { float x = clamp(s2 * 8., 0., 5.999); int i = int(x) + which * 7; return .66 * mix(FLAKE[i], FLAKE[i + 1], fract(x)); }
+#endif
+#if defined ALL || defined M27
+/* one bit of one ridge, and lean is how far it tips, along to. the silver comes off it like off a mirror, so it only shines if that bit faces the lamp. the colour's from the foil it was pressed into, plain rainbow foil with its grooves lying level, and they've been tipped along with it.
+   nothing in here knows which way the lines run except through the lean. no ridges, and every patch is the same */
+vec4 ridge_(vec2 to, float lean, vec3 p) {
+  const float gap = 1150.; vec2 d = p.xy / length(p) - to * lean / sqrt(1. + lean * lean), q = p.xy - to * lean * p.z;
+  return vec4(orders_(abs(q.y) * gap, gap) * exp(-q.x * q.x * 17.), exp(-dot(d, d) * 70.));
+}
+/* wide is how many ridges fit in a pixel. if you can make one out, it's the bit under this pixel. too small to see? then it's the whole ridge at once. a round one's mostly sides, so most of it's steep */
+vec4 ridges_(vec2 to, float steep, float wave, float wide, float sharp, vec3 p) {
+  vec4 all = vec4(0.), bit = vec4(0.);
+  if (sharp < 1.) for (float i = .5; i < 24.; i++) all += ridge_(to, cos(i * .1309) * steep, p) / 24.;
+  if (sharp > 0.) for (float i = -1.5; i < 2.; i++) bit += ridge_(to, cos(wave + 1.5708 * wide * i) * steep, p) / 4.;
+  return mix(all, bit, sharp);
+}
+#endif
 vec3 stuff(int fin, int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float d, float sd, vec3 v, vec3 a, vec3 b, float light) {
   vec4 f = felt(sheet, g); vec3 ha = normalize(v + a); vec2 e = vec2(.016, 0.), E = vec2(.03, 0.);
 #if defined ALL || defined M19
@@ -1009,9 +1085,9 @@ vec3 stuff(int fin, int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float d
 #endif
 #if defined ALL || defined M21
   if (fin == 21) {                                       // liquid crystal: black until something warm comes along
-    float t = f.r + .24 * fbm(g * 1.5 + sd * 9.) - .02;
-    vec3 c = spectrum((648. - 208. * smoothstep(.12, 1.02, t)) * (.80 + .20 * smoothstep(.72, 1., ha.z))); c /= .22 + max(c.r, max(c.g, c.b));      // seen from the side it's bluer
-    c = c * smoothstep(.08, .30, t) * (1. - .7 * smoothstep(.98, 1.2, t)) * .80 * (.6 + .4 * v.z) + .008;
+    float t = 1.5 * f.r - .333 + .24 * (fbm(g * 1.5 + sd * 9.) - .47), nm = 385. + 332. * exp(-max(t, -.3) / .66); vec3 c = vec3(0.);      // it's 21 degrees till you touch it. 0 is 23, where it goes red, and 1 is 29, where it's blue. somebody measured one, and this is the curve it made
+    for (float i = 0.; i < 14. + min(time, 0.); i++) { float z = mod(i, 7.) * .6667 - 2.; bool one = i < 7.; c += (one ? BY1 : .45 * BY2) * exp(-.5 * z * z) * pure_(nm * twist_(v, one ? a : b) * (1. + .065 * z)); }      // it's a wide smear of colour and not a pure one, and the tighter it's wound the more comes back. past violet you can't see it, and then it's only black
+    c = fit_(c * .175 * (1.32 - .00214 * (nm - 390.))) * (.6 + .4 * v.z) + .008;
     c = c * (1. - .75 * d) + .16 * BY1 * sheen(ha, 60.) + .02 * room(-v.xy);
     return mix(c, K * (.95 + .2 * BY1 * sheen(ha, 6.)), k);
   }
@@ -1067,7 +1143,7 @@ vec3 stuff(int fin, int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float d
 #endif
 #if defined ALL || defined M26
   while (fin == 26) {                                       // a picture and a message in faint blue, under a mess of red. you need the red film to see them
-    float px = 2. * zoom / res.y; bool wide_ = half_.x > half_.y; vec3 q = wide_ ? vec3((g - vec2(half_.x - .045, -half_.y + .045)) * vec2(1., -1.) / .0345 + 32., .0345) : square_(sheet, g), paper_ = vec3(.80, .77, .69), blue = vec3(.60, .86, .93), red = vec3(.985, .15, .20);      // inks, so what each one lets back
+    float px = 2. * zoom / res.y; bool wide_ = half_.x > half_.y; vec3 q = wide_ ? vec3((g - vec2(half_.x - .045, -half_.y + .045)) * vec2(1., -1.) / .0345 + 32., .0345) : square_(sheet, g), paper_ = vec3(.80, .77, .69), blue = vec3(.47, .82, .92), red = vec3(.90, .15, .20);      // inks, so what each one lets back. the red keeps a bit of the red too, so it leaves a ghost under the film
     vec2 u = g * 30., n = floor(u); float quiet = fine(g);
     float mess = step(.44, h1(n + sd * 40.)) * .85 + .15, bits = step(.5, h1(floor(u * 2.) + 7.)); mess = mix(mess, bits, step(.6, h1(floor(u / 3.) + 3.))); mess = max(mess, .5 * step(.35, h1(n + 31.))) * mix(.45 + .55 * h1(n + 2.), 1., .6 * step(.5, h1(floor(u / 5.) + sd * 9.))) * (1. - quiet);
     float twice_ = .62 * step(.60, h1(floor(u * vec2(1., .5) + vec2(floor(u.y) * .5, 0.)) + sd * 23. + 5.)) * h1(n + 77.) * (1. - quiet);      // it's been through twice, and red on red's darker. the film can't tell
@@ -1101,25 +1177,22 @@ vec3 stuff(int fin, int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float d
       vec2 w = shown_[sheet] > .5 ? g - sits_[sheet].xy - vec2(16., -16.) * sits_[sheet].z : g - (vec2(h1(vec2(floor(sd * 97.), 5.)), h1(vec2(floor(sd * 97.), 9.))) - .5) * half_ * vec2(1.1, .5) - vec2(0., .12); float r = length(w), t = fract(4. * atan(w.y, w.x) / 6.2832 + .95 * log(r + .05)) * 4., z = fract(t);
       ang = floor(t) * .7854 + .2; near = min(z, 1. - z) * .218 * r;
     }
-    float flat_ = smoothstep(.016 + px, .016, h) * (1. - k), seam = mix(.45, 1., smoothstep(0., 1.3 * px + .001, near)) * (1. - flat_);      // it's left plain for a hair around the letters
+    float flat_ = smoothstep(.016 + px, .016, h) * (1. - k), seam = mix(.45, 1., smoothstep(0., 1.3 * px + .001, near)) * (1. - flat_);      // there's a dark line printed round the letters, so you can read them
     float on_ = 0.; vec3 ink_ = vec3(0.);
     if (shown_[sheet] > .5) {                            // printed first and pressed after, so the lines go through the ink. each patch of colour's cut its own way
-      on_ = there_(sheet, g) * (1. - k) * (1. - flat_); vec4 d_ = dye_(sheet, g); ink_ = ink_at(sheet, g, px).rgb; if (d_.a > .5 && on_ > .0) { ang = 3.1416 * fract(floor((1. - d_.a) * 36.43 + .5) * .382 + .13); seam = 1.; }
+      on_ = there_(sheet, g) * (1. - k) * (1. - flat_); vec4 d_ = dye_(sheet, g); ink_ = ink_at(sheet, g, px).rgb; if (d_.a > .5 && on_ > .0) { ang = 3.1416 * fract(floor((1. - d_.a) * 36.43 + .5) * .382 + .13); seam = 1. - flat_; }
     }
     if (k > .5) { ang = .7854; seam = 1.; freq = 190.; }
     to = vec2(cos(ang), sin(ang)); float run = dot(g, to);
-    float wide = freq * 2. * zoom / res.y, sharp = smoothstep(.45, .22, wide), wave = 6.2832 * run * freq; vec2 n = to * cos(wave) * .46, along = vec2(-to.y, to.x), hb = normalize(v + b).xy;
-    float la = 1.45 * exp(-pow(dot(ha.xy - n, to), 2.) * 15. - pow(dot(ha.xy, along), 2.) * 30.), lb = exp(-dot(hb - n, hb - n) * 34.);                                    // each line shines from one side of itself
-    float ma = .62 * exp(-pow(dot(ha.xy, along), 2.) * 30.), mb = .40 * exp(-pow(dot(hb, along), 2.) * 34.);                  // too small to see? then all of them at once
-    float cut = mix(1., .7 + .6 * h1(vec2(floor(run * freq), floor(dot(g, along) * 26.))), sharp);                           // no cut's quite like the next
-    la = mix(ma, la, sharp) * seam * cut; lb = mix(mb, lb, sharp) * seam * cut; la *= 1. - .78 * k * light; lb *= 1. - .78 * k * light;      // dark ink's no mirror
-    float turn = atan(to.y, to.x); vec3 hueA = spectrum(560. + 105. * sin(turn * .5 + 5. * ha.x + 4. * ha.y + g.x * .8 + id)), hueB = spectrum(540. + 100. * sin(turn * .5 - 5. * hb.x + 2. + g.y + id));
-    vec3 base = mix(G * mix(.95, .50, light) * (.80 + .35 * a.z), K * mix(.60, .85, light) * (.82 + .2 * a.z), k) * (1. - .30 * sharp * (.5 + .5 * sin(wave))) * (1. - .55 * d * (1. - k)), metal_ = mix(G, K, k); metal_ = metal_ / (.25 + max(metal_.r, max(metal_.g, metal_.b)));
-    hueA /= .22 + max(hueA.r, max(hueA.g, hueA.b)); hueB /= .22 + max(hueB.r, max(hueB.g, hueB.b)); hueA = mix(hueA, vec3(dot(hueA, vec3(.4))), .22); hueB = mix(hueB, vec3(dot(hueB, vec3(.4))), .22);
-    vec3 c = base + la * (metal_ * .55 + hueA * .95 + .34) + lb * (metal_ * .42 + hueB * .42);
+    float wide = freq * 2. * zoom / res.y, sharp = smoothstep(.45, .22, wide), wave = 6.2832 * run * freq, steep = 3.1416 * freq * .033 / 38.8; vec2 along = vec2(-to.y, to.x);      // .033 mm high. a patent for these dies says .008 and lets you go to .018, and ours is more so you can see it on a screen
+    float cut = mix(1., .7 + .6 * h1(vec2(floor(run * freq), floor(dot(g, along) * 26.))), sharp) * seam * (1. - .78 * k * light);                           // no cut's quite like the next, and dark ink's no mirror
+    vec4 A_ = vec4(0.), B_ = A_; if (BYS1 > 0.) A_ = ridges_(to, steep, wave, wide, sharp, v + a) * 1.45 * cut; if (BYS2 > 0.) B_ = ridges_(to, steep, wave, wide, sharp, v + b) * cut;      // a lamp that's off sends nothing
+    A_.rgb *= BY1; B_.rgb *= BY2; vec3 la = A_.a * BY1, lb = B_.a * BY2;
+    vec3 base = mix(G * mix(.95, .50, light) * (.80 + .35 * a.z), K * mix(.60, .85, light) * (.82 + .2 * a.z), k) * (1. - .30 * sharp * (.5 + .5 * sin(wave))) * (1. - .55 * d * (1. - k)), over = mix(G, K, k); over = pow((over + .0015) / (.0015 + max(over.r, max(over.g, over.b))), vec3(.55));
+    vec3 c = base + over * (la * 2.1 + lb * 1.1 + A_.rgb * 2.2 + B_.rgb * 1.1);      // the ground's ink is see-through and goes on last, so whatever the foil sends back comes out its colour
     if (on_ > 0.) {                                      // clear inks let the foil flash through in their own colour. white and black don't, they only gleam
       float w = hides_(5, ink_) * mix(.62, 1., smoothstep(.10, .03, max(ink_.r, max(ink_.g, ink_.b)))), hi = max(ink_.r, max(ink_.g, ink_.b)); vec3 t = ink_ / (.12 + hi), body = ink_ * (.50 + .52 * a.z) * (1. - .20 * sharp * (.5 + .5 * sin(wave)));
-      c = mix(c, body * mix(.44, .54, w) + la * mix(t * (.85 + .75 * hueA) + .16, ink_ * (.62 + .45 * hueA) + .05 + .20 * hi, w) + lb * mix(t * (.30 + .35 * hueB), ink_ * (.18 + .22 * hueB) + .02, w), on_);
+      c = mix(c, body * mix(.44, .54, w) + la * mix(t * .85 + .16, ink_ * .62 + .05 + .20 * hi, w) + lb * mix(t * .30, ink_ * .18 + .02, w) + mix(t, ink_ * .6, w) * (A_.rgb * 1.2 + B_.rgb * .6), on_);
     }
     return c + .015 * BY1 * sheen(ha, 7.);
   }
@@ -1221,10 +1294,12 @@ vec3 stuff(int fin, int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float d
     vec3 stock = mix(vec3(.80, .78, .70), .30 + .60 * tint, .16) * (.96 + .08 * fbm(g * 60.)); vec3 c = mix(stock, line_, engraved_ * clear_ * .80) * (.62 + .42 * a.z) + .02 * BY1 * sheen(ha, 10.);
     vec2 th = vec2(abs(g.x + half_.x - .112) - .015, abs(fract(g.y * 5. + .2) - .5) - .30); float thread = step(max(th.x, th.y), 0.) * smoothstep(.01, .02, h);      // a thread woven in and out of the paper
     c = mix(c, vec3(.20) + BY1 * grating(v + a, .8 + 1.2 * floor(g.y * 5. + .2), 1500.) * 1.1 + .3 * BY1 * sheen(ha, 14.), thread);
-    vec3 A_ = sd < .34 ? vec3(.004, .30, .135) : sd < .67 ? vec3(.44, .20, .012) : vec3(.40, .012, .20), B_ = sd < .34 ? vec3(.010, .040, .42) : sd < .67 ? vec3(.012, .26, .085) : vec3(.020, .20, .30);
-    float turn = look.y * 1.5 + look.x * 1.9 + .10 * g.y, flip = smoothstep(-.11, .11, turn), roll = (g.y + half_.y * .34) - (tilt.y * 1.5 + tilt.x * .85) * half_.y;
+    /* the flakes lie flat, so it's only how far you tip it that counts, never which way. the room comes back off them like off any mirror, but a lamp's glint is halfway between it and you, and that's hardly moving */
+    vec3 in_v = vec3(v.xy / 1.5, 0.), in_a = vec3(a.xy / 1.5, 0.); in_v.z = sqrt(1. - dot(in_v, in_v)); in_a.z = sqrt(1. - dot(in_a, in_a)); vec2 loll = (h2(floor(g * 260.) + 5.) - .5) * .10; int which = sd < .34 ? 0 : sd < .67 ? 1 : 2;
+    vec3 shift_ = flake_(which, dot(v.xy + loll, v.xy + loll)), lit_ = flake_(which, 1.125 * (1. - dot(in_v, in_a)));
+    float roll = (g.y + half_.y * .34) - (tilt.y * 1.5 + tilt.x * .85) * half_.y;
     float grain = h1(floor(g * 260.)), bar_ = exp(-roll * roll * 38.) + .45 * exp(-pow(abs(roll) - .42, 2.) * 60.), rim_ = inks(sheet, (g + vec2(-.0035, .0045)) / half_ * .5 + .5, .4)[pic] - inks(sheet, (g - vec2(-.0035, .0045)) / half_ * .5 + .5, .4)[pic];
-    vec3 ovi = mix(A_, B_, flip); ovi = ovi * (.42 + .30 * a.z + 1.7 * bar_ * (.75 + .5 * grain)) + bar_ * (.10 + .10 * step(.93, grain)) + .5 * step(.985, grain) * ovi - rim_ * .16;
+    vec3 ovi = shift_ * (.42 + .30 * a.z + .5 * step(.985, grain)) + lit_ * 1.7 * bar_ * (.75 + .5 * grain) + bar_ * (.10 + .10 * step(.93, grain)) - rim_ * .16;
     float serial = digits_(sheet, g); vec3 plain = serial > .5 ? vec3(.42, .02, .03) : vec3(.012, .022, .05); ovi = mix(max(ovi, 0.), plain, step(.5, max(quiet, serial)) * step(kp, k));                                       // the small print's ordinary, and the serial number's red
     return mix(c, ovi, max(k, kp));      // it's a twentieth of a millimetre thick, at most. nothing that thin has a shadow
   }
@@ -1285,9 +1360,9 @@ vec3 stuff(int fin, int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float d
   while (fin == 36) {                                    // sequins that flip. the print goes right across them, and there's another one on the back
     const vec2 STEP = vec2(.074, .0315); float px = 2. * zoom / res.y, z[14], d_[14], best = -1., next_ = -1.; int one = -1, two = -1; vec2 look = v.xy / max(v.z, .12), hook[14], on[14]; float turn[14], tall[14], row = floor(g.y / STEP.y + .5);
     for (int i = 0; i < 14; i++) {
-      float n = row + float(i / 2) - 3., x = g.x / STEP.x - .5 * mod(n, 2.); vec2 at = vec2((floor(x) + float(i % 2) + .5 * mod(n, 2.)) * STEP.x, n * STEP.y); float lazy = h1(at * 23. + 1.), t = .30 + .34 * lazy, f = sheet == 0 ? texelFetch(feel, clamp(ivec2((at / half_ * .5 + .5) * vec2(textureSize(feel, 0))), ivec2(0), textureSize(feel, 0) - 1), 0).g : 0.;
-      float w = mix(.13, 3.0116, smoothstep(t - .08, t + .08, f)), up = -cos(w) - look.y * sin(w); vec2 q = g - at; float y = q.y / (abs(up) < .04 ? .04 * (up < 0. ? -1. : 1.) : up); q = vec2(q.x + look.x * y * sin(w), y);
-      hook[i] = at; on[i] = q; turn[i] = w; tall[i] = up; vec2 e = q - vec2(0., HOLE); float l = length(e); d_[i] = (l - DISC) / max(length(e * vec2(1., 1. / max(abs(up), .08))) / max(l, .0001), 1.); z[i] = w < .45 ? 100. + n * .1 : w > 2.69 ? 200. - n * .1 : 300. + sin(w) + .1 * lazy;      // they can't go through each other. hanging, the row above's on top. flipped, it's the row below. standing up, it's over everybody
+      float n = row + float(i / 2) - 3., x = g.x / STEP.x - .5 * mod(n, 2.); vec2 at = vec2((floor(x) + float(i % 2) + .5 * mod(n, 2.)) * STEP.x, n * STEP.y); ivec2 big = textureSize(feel, 0);
+      float w = sheet == 0 ? .13 + texelFetch(feel, clamp(ivec2(int(floor(x)) + i % 2, int(n)) + big / 2, ivec2(0), big - 1), 0).r : .13, up = -cos(w) - look.y * sin(w); vec2 q = g - at; float y = q.y / (abs(up) < .04 ? .04 * (up < 0. ? -1. : 1.) : up); q = vec2(q.x + look.x * y * sin(w), y);
+      hook[i] = at; on[i] = q; turn[i] = w; tall[i] = up; vec2 e = q - vec2(0., HOLE); float l = length(e); d_[i] = (l - DISC) / max(length(e * vec2(1., 1. / max(abs(up), .08))) / max(l, .0001), 1.); z[i] = w < 1.5708 ? 100. + n * .1 : 200. - n * .1;      // they can't go through each other. hanging, the row above's on top. flipped, it's the row below
       if (d_[i] < px) { if (z[i] > best) { two = one; next_ = best; one = i; best = z[i]; } else if (z[i] > next_) { two = i; next_ = z[i]; } }
     }
     vec3 c = G * .10 * (.7 + .3 * sin(g.x * 700.) * sin(g.y * 700.)); 
@@ -1354,9 +1429,10 @@ vec3 stuff(int fin, int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float d
 #endif
 #if defined ALL || defined M34
   while (fin == 34) {                                    // cloisonne, the way namikawa did it. flowers on mirror black, or on clear glass with engraved silver under it
-    vec3 L = vec3(.21, .72, .07), gold = vec3(1., .50, .10) * (.16 + .42 * a.z * a.z) + vec3(1., .8, .45) * (.9 * BYS1 * sheen(ha, 26.).x + .4 * BYS2 * sheen(normalize(v + b), 20.).x); bool clear_ = dot(G, L) > dot(K, L);
-    float h = depth_(sheet, pic, g), quiet = fine(g), px = 2. * zoom / res.y, wire = max(.0030, px * .55), w = 1.; vec2 look = v.xy / max(v.z, .12); vec3 c, cell; float grit = .80 + .26 * fbm(g * 46.) + .16 * h1(floor(g * 210.));
-    c = min(G, vec3(.012)) * .5 + vec3(.0012, .0016, .0022); if (clear_) c = mix(G * (.42 + .40 * a.z), cut(g, G, v, a, b, .9), .50);
+    vec3 L = vec3(.21, .72, .07), gold = vec3(1., .50, .10) * (.16 + .42 * a.z * a.z * BYS1) + vec3(1., .8, .45) * (.9 * BYS1 * sheen(ha, 26.).x + .4 * BYS2 * sheen(normalize(v + b), 20.).x); bool clear_ = dot(G, L) > dot(K, L);
+    float h = depth_(sheet, pic, g), quiet = fine(g), px = 2. * zoom / res.y, wire = max(.0030, px * .55), w = 1.; vec3 in_ = bent(v), c, cell, top = .013 * max(room(-v.xy * 1.25 + g * .30) - .1, 0.) * vec3(.55, .78, 1.) + .34 * BY1 * sheen(ha, 260.);      // it's polished level, glass and wire both, so you can see the window in all of it
+     float grit = .80 + .26 * fbm(g * 46.) + .16 * h1(floor(g * 210.));
+    c = min(G, vec3(.012)) * .5 + vec3(.0012, .0016, .0022); if (clear_) c = cut(g, G, v, a, b, .9);
     {
       bool leaf_ = false; vec3 lc = vec3(0.); float lw = 1.;
       if (h > -.004 && quiet < .5) {
@@ -1370,64 +1446,35 @@ vec3 stuff(int fin, int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float d
         if (!got && leaf_) { got = true; cell = lc; w = lw; }
         vec2 mo = vec2(-.50, half_.x > half_.y ? .22 : .02) * half_; float mr = .185;
         if (!got && depth_(sheet, pic, mo) > mr * .95 && length(g - mo) < mr * 1.5) got = moth(rot(.5 - sd * .5) * (g - mo), mr, cell, w);
-        if (got) { cell *= grit * (.62 + .50 * a.z); cell += .05 * cell / (.05 + max(cell.r, max(cell.g, cell.b))) * smoothstep(.0, .02, w); c = mix(gold, cell, smoothstep(wire - px * .5, wire + px * .5, w)); }
+        if (got) { cell *= grit * (.62 + .50 * a.z * BYS1); cell += .05 * cell / (.05 + max(cell.r, max(cell.g, cell.b))) * smoothstep(.0, .02, w); c = mix(gold, cell, smoothstep(wire - px * .5, wire + px * .5, w)); }
       }
-      if (!clear_) c += (.013 * max(room(-v.xy * 1.25 + g * .30) - .1, 0.)) * vec3(.55, .78, 1.);      // black glass, so you can see the window in it
     }
     vec3 word;
-    if (quiet > .5) return mix(c, clear_ ? K * .8 : gold, k) + .30 * BY1 * sheen(ha, 260.);
+    if (quiet > .5) return mix(c, clear_ ? K * .8 : gold, k) + top;
     /* the letters are the deepest cells. you can see the gold going down the side */
-    float deep_ = inks(sheet, (g - look * .030) / half_ * .5 + .5, .2)[pic]; word = clear_ ? mix(K, vec3(.002, .004, .012), .35) * (.7 + .5 * a.z) * grit + .010 * room(-v.xy * 1.25 + g * .30) : cut(g, K, v, a, b, 1. - sd);
+    float deep_ = inks(sheet, (g - in_.xy / in_.z * DEEP) / half_ * .5 + .5, .2)[pic]; word = clear_ ? mix(K, vec3(.002, .004, .012), .35) * (.7 + .5 * a.z * BYS1) * grit : cut(g, K, v, a, b, 1. - sd);
     if (!clear_) word = mix(gold * K * .55, word, deep_);
     c = mix(c, word, k); float ring = abs(h - .004) - max(.0065, px * .8); c = mix(c, gold, smoothstep(px * .7, -px * .3, ring));
-    return c + .34 * BY1 * sheen(ha, 260.);
-  }
-#endif
-#if defined ALL || defined M33
-  while (fin == 33) {                                    // mother of pearl, cut in hundreds of bits and set in black lacquer with gold leaf, the way the somada family did it
-    vec3 L = vec3(.21, .72, .07), lac = dot(G, L) < dot(K, L) ? G : K; lac *= min(1., .010 / max(dot(lac, L), .001)); bool pearly = sd < .5;
-    float h = depth_(sheet, pic, g), quiet = fine(g), px = 2. * zoom / res.y; vec3 c = lac * (.5 + .5 * a.z);
-    if (h > .0 && quiet < .5) {                          // the ground: flowers of six, in whatever the letters aren't, and what goes between them
-      float S = 1. / .150;
-      vec4 u = comb(g * S); float t = atan(u.y, u.x), k6 = floor(t / 1.0472 + .5), aa = px * S * .8; vec2 e = rot(-k6 * 1.0472) * u.xy;
-      float petal = (abs(e.x - .245) / .165 + abs(e.y) / .082 - 1.) * .073; vec2 id = u.zw + k6 * 1.7;
-      float k3 = floor(t / 1.0472) + .5; vec2 w = rot(-k3 * 1.0472) * u.xy - vec2(.57735, 0.), at_ = g * S - u.xy + .57735 * vec2(cos(k3 * 1.0472), sin(k3 * 1.0472)); float tri = max(w.x, -w.x * .5 + abs(w.y) * .866) - .082;
-      vec2 mid = petal < aa ? rot(k6 * 1.0472) * vec2(.245, 0.) : tri < aa ? rot(k3 * 1.0472) * vec2(.57735, 0.) : vec2(0.); mid = (g * S - u.xy + mid) / S;      // a piece goes in whole, or it doesn't go in
-      float edge_ = step(.066, depth_(sheet, pic, mid)) * step(fine(mid), .01) * step(box(mid, half_, .06), -.092);
-      vec3 bits = vec3(0.); float on = 0.;
-      if (petal < aa) { on = smoothstep(aa, -aa, petal); bits = chip(id, g, float(pearly), v, a, b); }
-      else if (tri < aa) { on = smoothstep(aa, -aa, tri); bits = chip(floor(at_ * 8. + .5), g, float(!pearly), v, a, b); }
-      c = mix(c, bits, on * edge_);
-      float wire = abs(h - .017) - .0055, twist = .55 + .45 * sin((g.x + g.y) * 260.); c = mix(c, chip(floor(g * 30.), g, 1., v, a, b) * twist * 1.25, smoothstep(px, -px * .5, wire));      // two brass wires twisted together, all round the letters
-    }
-    vec3 word;
-    if (quiet > .5) word = vec3(.86, .45, .09) * (.45 + .5 * a.z) + .25 * BY1 * sheen(ha, 9.) * vec3(1., .8, .5);
-    else if (pearly) { vec3 s = shard(g * 25. + sd * 50.); word = mix(lac, chip(s.xy, g, step(.93, h1(s.xy + 6.)), v, a, b) * 1.35 + vec3(.010, .030, .032), smoothstep(.02, .10, s.z)); }      // crushed, and packed in
-    else {                                               // or gold, in little boxes
-      vec4 u = comb(g * 24.); float t = atan(u.y, u.x) + 1.5708, n3 = floor(t / 2.0944), in3 = (fract(t / 2.0944) - .5) * 2.0944, l = length(u.xy), gap = min(.5 - max(abs(u.x), abs(u.x) * .5 + abs(u.y) * .866), l * sin(1.0472 - abs(in3)));
-      word = mix(lac, chip(u.zw + n3 * 2.3, g, step(h1(u.zw + n3), .88), v, a, b) * 1.55 + vec3(.05, .022, .003), smoothstep(.02, .02 + px * 30., gap));
-    }
-    c = mix(c, word, k);
-    vec2 win = -v.xy * 1.2 + vec2(.30, .55) * g; return c + .30 * BY1 * sheen(ha, 260.) + .009 * smoothstep(.10, .13, win.y + .25 * win.x) * smoothstep(.34, .31, win.y + .25 * win.x);       // and it's all one flat shiny surface
+    return c + top;
   }
 #endif
 #if defined ALL || defined M32
-  while (fin == 32) {                                    // clear plastic between two polarizers. nothing in it is coloured: strain twists the light, and each colour twists its own amount
-    float h = depth_(sheet, pic, g), out_ = max(h, 0.), in_ = max(-h, 0.), quiet = smoothstep(.40, .27, half_.y - g.y); vec2 q = g / half_;
-    vec2 n = vec2(depth_(sheet, pic, g + e) - depth_(sheet, pic, g - e), depth_(sheet, pic, g + e.yx) - depth_(sheet, pic, g - e.yx)) / .032;
-    float a_ = sd * 40.; vec2 at_ = g - vec2(cos(a_), sin(a_)) * half_ * 1.12;
-    vec2 s_ = 900. * strained(sheet, g) + 26. * vec2(sin(q.x * 2.1 + sd * 9.), cos(q.y * 1.7 + sd * 5.)) - 1500. * push(at_, .13);      // the letters were pushed in. and that's where the hot plastic went in
-    if (sheet == 0) s_ -= 1500. * push(g - lamp, .17);      // and so is your thumb. pushes add up like arrows do, so some cancel out
-    float strain = length(s_) * (1. - quiet) + 30. * quiet;
-    float turn = 1.5708 * smoothstep(-.08, .48, tilt.x * 1.1 + tilt.y * .7);      // turn the front filter and every band walks outwards. a quarter turn and black is white
-    vec3 S = sin(3.14159 * strain / vec3(620., 540., 455.) + turn), c = S * S;
-    c = mix(vec3(dot(c, vec3(.3, .55, .15))), c, 1.25 * exp(-strain / 5200.)); c = max(c, 0.); c *= c * (1.02 - .18 * dot(g, g));
-    c = mix(c, vec3(.006), k * (1. - quiet)); c = mix(c, .92 * pow(sin(3.14159 * 275. / vec3(620., 540., 455.) + turn), vec3(2.)), k * quiet);      // the letters are solid black. the small print's a scrap of film that turns light over, so it's always the opposite of what's round it
+  while (fin == 32) {                                    // clear plastic between two polarizers. nothing in it is coloured: strain holds half the light back a bit, and each colour minds by its own amount
+    float h = depth_(sheet, pic, g); vec2 q = g / half_, n = vec2(depth_(sheet, pic, g + e) - depth_(sheet, pic, g - e), depth_(sheet, pic, g + e.yx) - depth_(sheet, pic, g - e.yx)) / .032;
+    /* hot plastic came in at one spot and ran out from there, and it froze while it was still being pulled. most near the spot, less further off. that's what fills a cassette or a cd case with colour. all of it's in nanometres of delay */
+    float a_ = sd * 40.; vec2 f = g - vec2(cos(a_), sin(a_)) * half_ * 1.12; float r = length(f) + 1e-4;
+    vec2 s_ = 2600. / (1. + r / .35) * vec2(f.x * f.x - f.y * f.y, 2. * f.x * f.y) / (r * r) + 70. * vec2(sin(q.x * 2.1 + sd * 9.), cos(q.y * 1.7 + sd * 5.)) + 900. * strained(sheet, g);      // and the letters were pushed in
+    if (sheet == 0) s_ -= 450. * push(g - lamp, .17) / .2984;      // and so is your thumb. pushes add up like arrows do, so some cancel out
+    float strain = length(s_), way = s_.x / max(strain, 1e-3), T = 3.14159 * smoothstep(-.08, .48, tilt.x * 1.1 + tilt.y * .7); vec3 c = vec3(0.), all = vec3(0.);      // tip it and the front filter turns. a quarter turn and black is white
+    for (float l = 400.; l < 701.; l += 20.) { float d = 6.2832 * strain / l, t = .5 * (1. - cos(d) * cos(T) + sin(d) * sin(T) * way); vec3 w = pure_(l); all += w; c += w * t * t; }      // there's white behind it, so the light goes through all of it twice
+    c = max(c / all, 0.) * (1.02 - .18 * dot(g, g)); if (half_.y - g.y < .36) { float w = 0.; for (float i = 0.; i < 8.; i++) w = max(w, inks(sheet, (g + .0095 * vec2(cos(i * .7854), sin(i * .7854))) / half_ * .5 + .5, .2)[pic]); c = mix(c, vec3(.74), w); }
+    c = mix(c, vec3(.006), k);      // black ink, like on a cassette. the small print's got the white under it showing all round, or a dark band would swallow it
     vec3 N = normalize(vec3(-n * smoothstep(.020, .0, abs(h)) * .9, 1.));      // the edge of the plastic, catching the lamp
-    return c + .010 + (.16 * pow(max(dot(N, ha), 0.), 60.) + .022 * room(-v.xy * 1.2 + N.xy)) * (1. - .5 * quiet);
+    return c + .010 + .16 * BY1 * pow(max(dot(N, ha), 0.), 60.) + .022 * room(-v.xy * 1.2 + N.xy);
   }
 #endif
   /* 22, road sign: glass beads sealed in little cells under a clear skin. they send light back where it came from, so it's your torch that lights it.
+     and only while it's right beside your eye. that's apart_, in degrees. half of it's lost by .45, and at 2 there's a fiftieth left. that's from a typical curve in a us government report and the european minimum. how it fades as it leans is from the minimums too
      the seams are only glue, so they're pale by day and dark at night. it goes through the ink twice, and black ink gives nothing back */
   vec2 p = g / .098, r = vec2(1., 1.732), A = mod(p, r) - r * .5, B = mod(p - r * .5, r) - r * .5, c = dot(A, A) < dot(B, B) ? A : B;
   float edge = .5 - max(dot(abs(c), r * .5), abs(c.x)), px = 2. * zoom / res.y / .098, on = max(light > .5 ? 1. - k : k, k * step(.1, K.r + K.g)), wall = smoothstep(.030, .068, edge);
@@ -1435,12 +1482,12 @@ vec3 stuff(int fin, int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float d
   float cell_ = .8 + .4 * h1(floor(p - c + .5)), cut = box((p - c) * .098, half_ - .05, .045); vec2 ball = g * vec2(200., 230.); ball.x += .5 * mod(floor(ball.y), 2.); vec2 bead = floor(ball); ball = fract(ball) - .5 + (h2(bead + 2.) - .5) * .3; vec3 base = mix(G * 1.3 + .010, K, k), day = base * (.16 + .16 * a.z) + .06 * (1. - wall) * (1. - k) + .16 * BY1 * sheen(ha, 14.);
   float R_ = dot(g - lamp, g - lamp), by_day = exp(-R_ * 3.4) * cell_ * (.7 + .6 * h1(bead)) * wall * on;
   if (sheet == 0 && night > 0.) {
-    float beam = exp(-R_ * 6.5) + .07 * exp(-R_ * 1.3), turn = 6.2832 * h1(bead + 5.) + dot(v.xy, h2(bead + 9.) - .5) * 90.;      // no two beads are quite round, so they come and go as it tilts
+    float near_ = (334. * exp(-pow(apart_ / .45, 2.5)) + 70. / (1. + apart_ * apart_ / .4225)) / 357., beam = (exp(-R_ * 6.5) + .07 * exp(-R_ * 1.3)), turn = 6.2832 * h1(bead + 5.) + dot(v.xy, h2(bead + 9.) - .5) * 90.;      // no two beads are quite round, so they come and go as it tilts
     float beads = .62 + .62 * h1(bead) + .34 * sin(turn) + 1.6 * step(.975, h1(bead + 31.)) * max(sin(turn * 1.7), 0.);
     beads *= mix(1.45 * smoothstep(.56, .22, length(ball)) + .12, 1., smoothstep(.18, .40, px * 21.));      // round, once you're near enough to see it
-    float lean = smoothstep(.74, .99, v.z), pillow = mix(.72, 1., smoothstep(.03, .26, edge)), live = cell_ * mix(1., .45, smoothstep(-.045, -.012, cut)) * mix(.22, 1., lean);      // it fades as it leans away. cells that got cut open let the water in
+    float lean = 1. / (1. + 1.77 * (1. - v.z * v.z)), pillow = mix(.72, 1., smoothstep(.03, .26, edge)), live = cell_ * mix(1., .45, smoothstep(-.045, -.012, cut)) * lean * near_;      // it fades as it leans away. the card already looks smaller when it leans, so that part isn't counted again. cells that got cut open let the water in
     vec3 ink_ = mix(G, K, k), back = ink_ * mix(vec3(1.), ink_ / max(ink_.r, max(ink_.g, ink_.b) + 1e-4), .45) * 8.5 * beam * live * beads * pillow * wall;      // in through the ink and out again
-    back += mix(G, K, inks(sheet, g / half_ * .5 + .5, 5.)[pic]) * beam * beam * lean * .55; back += max(dot(back, vec3(.21, .72, .07)) - 2.2, 0.) * .10;                           // bright enough to smear
+    back += mix(G, K, inks(sheet, g / half_ * .5 + .5, 5.)[pic]) * beam * beam * lean * near_ * .55; back += max(dot(back, vec3(.21, .72, .07)) - 2.2, 0.) * .10;                           // bright enough to smear
     glow_ = (1. - exp(-back)) * smoothstep(.0, -.006, box(g, half_ - .05, .045)) + .42 * sheen(v, 4500.) * beam;      // the skin on top is only shiny, so its glint moves when you tilt. the rest stays with your torch
   }
   return day + (base * 1.5 + .22 * by_day) * by_day * (1. - (sheet == 0 ? night : 0.));
@@ -1559,11 +1606,11 @@ float sky_(vec2 l, vec2 la, vec2 lb) {
 vec3 split_(vec2 eye, vec2 la, vec2 lb, float ang, float gap, float deep_n, float on) {
   vec2 g = vec2(cos(ang), sin(ang)) / gap; vec3 c = vec3(0.), all_ = vec3(0.); float flat_ = sky_(-eye, la, lb);
   for (float i = 0.; i < 10. + min(time, 0.); i++) {
-    float l = 408. + 31. * i, d = 18.85 * deep_n / l, q = flat_ * vee_(d, 0.); vec3 h = seen_(l); all_ += h;
+    float l = 408. + 31. * i, d = 18.85 * deep_n / l, q = flat_ * vee_(d, 0.); vec3 h = pure_(l); all_ += h;
     for (float m = 1.; m < 4.; m++) q += vee_(d, m) * (sky_(g * l * m - eye, la, lb) + sky_(-g * l * m - eye, la, lb));
     c += h * mix(flat_, q, on);
   }
-  return c / all_;
+  return fit_(c / all_);
 }
 #endif
 #if defined ALL || defined M12
@@ -1604,24 +1651,6 @@ vec3 cuts_(vec2 p, float size) {                         // cut a sheet in two, 
   }
   return vec3(id, h1(cell + id), near * size);
 }
-/* these grooves weren't cut, they're photographs of light waves, so they're smooth like a sine wave. each rainbow gets J_m(d / 2)^2. */
-vec4 wave_(float d) { float x = d * .25, y = x * x; vec4 j = vec4(1. - y * (1. - y * (.25 - y * (.027778 - y * .001736))), x * (1. - y * (.5 - y * (.083333 - y * .006944))), y * .5 * (1. - y * (.333333 - y * (.041667 - y * .002778))), x * y / 6. * (1. - y * (.25 - y * .025))); return j * j; }
-/* rainbow holograms get shot through a slit, so i'm treating each patch like one: not one clean beam but a streak, wide along the grooves, narrow across. that's why nothing on it ever goes quite dark */
-float glow2_(vec2 d, vec2 n, vec2 size, vec2 lobe) { vec2 s2 = size * size / 3. + lobe * lobe; float u = dot(d, n), w = dot(d, vec2(-n.y, n.x)); return size.x * size.y * .6366 / sqrt(s2.x * s2.y) * exp(-.5 * (u * u / s2.x + w * w / s2.y)); }
-float hall_(vec2 l) { float r2 = dot(l, l); return r2 > 1. ? 0. : (.10 + .42 * dim_(l)) * exp(-1.5 * r2); }
-vec3 soak_ = vec3(0.);      // how much blue, green and red gets soaked up on the way in and out
-vec3 streak_(vec2 eye, vec2 la, vec2 lb, float ang, float gap, vec2 lobe, float on) {
-  vec2 n = vec2(cos(ang), sin(ang)), g = n / gap; vec3 c = vec3(0.), all_ = vec3(0.); float flat_ = hall_(-eye) + 90. * FL1 * glow2_(-eye - la, n, WIN3, vec2(.012)) + 24. * FL2 * glow2_(-eye - lb, n, vec2(.065), vec2(.012));
-  for (float i = 0.; i < 10. + min(time, 0.); i++) {
-    float l = 408. + 31. * i; vec4 j = wave_(18.85 * 110. / l); vec3 h = seen_(l); all_ += h; float q = flat_ * j.x;
-    for (float m = -3.; m < 4.; m++) if (m != 0.) { vec2 to = g * l * m - eye; if (dot(to, to) < 1.) q += (abs(m) < 1.5 ? j.y : abs(m) < 2.5 ? j.z : j.w) * (hall_(to) + 90. * FL1 * glow2_(to - la, n, WIN3, lobe) + 24. * FL2 * glow2_(to - lb, n, vec2(.065), lobe)); }
-#if defined ALL || defined M41
-    h *= exp(-dot(soak_, vec3(lobe_(l, 440., 60., 42.), lobe_(l, 540., 42., 36.), lobe_(l, 625., 40., 80.))));
-#endif
-    c += h * mix(flat_, q, on);
-  }
-  return c / all_;
-}
 vec2 dots_(vec2 p, float wide, float less, float keep, vec2 id) {      // rounds and hexagons, thrown down on top of each other. whatever's still showing at the bottom is id
   for (float i = 0.; i < 4. + min(time, 0.); i++) {
     float s_ = wide / (1. + i * less); vec2 z = rot(i * 1.1 + .3) * p / s_ + i * 5.3, n = floor(z), j = h2(n + i); float R = .38 + .09 * h1(n + 3. + i); z = fract(z) - mix(vec2(R), vec2(1. - R), j);
@@ -1658,7 +1687,7 @@ vec3 glass_(int sheet, int pic, vec2 g, vec2 p, vec3 G, vec3 K, float k, float e
   film_(kind_, p, ang, gap, lobe, on);
   vec3 at_ = vec3(g, 0.), far_ = normalize((at_ + v * D) * 2.6 - at_), la_ = normalize(at_ + a * 4.27), lb_ = normalize(at_ + b * 3.71);
   vec2 bow = vec2(.03, .07) * g + (kind_ == 1 ? .06 : .13) * vec2(sin(g.y * 2.6 + g.x * 1.1 + sd * 90.), cos(g.x * 2.1 - g.y * 1.3 + sd * 50.));      // no sticker's ever quite flat. two or three degrees is plenty, and the light comes and goes in big soft patches
-  vec3 f = vec3(.912, .914, .920) * (streak_(far_.xy + bow, la_.xy, lb_.xy, ang, gap, lobe, on) + .008) * (1. - .35 * smoothstep(px + .0012, .0006, abs(seam_))), dye = mix(vec3(1.), pow(G / max(G.r, max(G.g, G.b)), vec3(.9)), .84), dyeK = pow(K / max(K.r, max(K.g, K.b)), vec3(.8));
+  vec3 f = vec3(.912, .914, .920) * (streak_(far_.xy + bow, la_.xy, lb_.xy, ang, gap, lobe, on, 110., vec3(.12, .085, 90.)) + .008) * (1. - .35 * smoothstep(px + .0012, .0006, abs(seam_))), dye = mix(vec3(1.), pow(G / max(G.r, max(G.g, G.b)), vec3(.9)), .84), dyeK = pow(K / max(K.r, max(K.g, K.b)), vec3(.8));
   // printed ink's a screen of tiny dots, so a bit of the foil always peeps out bare
   float lit_ = .42 + .62 * a.z, pic_ = smoothstep(px, -px, box(g, half_ - .046, .022)), key = max(smoothstep(.026, .021, depth_(sheet, pic, g)), k); vec3 gloss = .10 * BY1 * sheen(normalize(v + a), 60.);
   bool bright_ = dot(K, vec3(.21, .72, .07)) > .06; vec3 c = mix(f, f * dye * .80 + G * .16 * lit_, pic_);
@@ -1684,7 +1713,7 @@ vec3 sheer_(vec2 g, float sd, vec3 v, vec3 a, vec3 b) {
   }
   vec3 at_ = vec3(g, 0.), far_ = normalize((at_ + v * D) * 2.6 - at_), la_ = normalize(at_ + a * 4.27), lb_ = normalize(at_ + b * 3.71);
   vec2 bow = vec2(.03, .07) * g + (kind_ == 1 ? .06 : .13) * vec2(sin(g.y * 2.6 + g.x * 1.1 + sd * 90.), cos(g.x * 2.1 - g.y * 1.3 + sd * 50.));
-  return .17 * .55 * streak_(far_.xy + bow, la_.xy, lb_.xy, ang, gap, lobe, on) + .24 * BY1 * sheen(normalize(v + a), 700.);      // a cheap film only gets about half of what the sums say
+  return .17 * .55 * streak_(far_.xy + bow, la_.xy, lb_.xy, ang, gap, lobe, on, 110., vec3(.12, .085, 90.)) + .24 * BY1 * sheen(normalize(v + a), 700.);      // a cheap film only gets about half of what the sums say
 }
 #endif
 #if defined ALL || defined M40
@@ -1702,7 +1731,7 @@ vec3 over_(int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float sd, vec3 v
    a sheet of see-through coloured plastic, a millimetre and a half, with the foil on the back of it and the words printed on the front.
    the light goes through the colour twice, down and back up, and the more it's slanted the more colour it goes through. so it gets deeper when you tilt it.
    and there's a real gap. the words throw a shadow on the foil, and where the foil's a plain mirror you can see the backs of them in it */
-const float PLATE = .069;                                // 1.5 mm, blown up like the rest
+const float PLATE = .0387;                               // 1.5 mm
 vec2 slant_(vec2 d) { d /= 1.49; return d / sqrt(1. - dot(d, d)) * PLATE; }      // it bends on the way in
 vec3 lid_(vec3 c, vec2 g, vec3 dye, vec3 far_, vec3 la_, vec3 lb_, vec3 a) {
   float edge = box(g, half_, .075), cut_ = smoothstep(-.030, -.010, edge);      // light runs along inside a sheet like this and comes out at the edge, and that's the longest way through so it's the deepest colour
@@ -1719,7 +1748,7 @@ vec3 acrylic_(int sheet, int pic, vec2 g, vec3 G, vec3 K, float k, float sd, vec
   vec2 bow = vec2(.03, .07) * g + (kind_ == 1 ? .06 : .13) * vec2(sin(g.y * 2.6 + g.x * 1.1 + sd * 90.), cos(g.x * 2.1 - g.y * 1.3 + sd * 50.));
   float in_ = 1. / sqrt(1. - dot(v.xy, v.xy) / 2.22), out_ = 1. / sqrt(1. - dot(la_.xy, la_.xy) / 2.22);
   vec3 dye = clamp(G / max(G.r, max(G.g, G.b)), .035, 1.); soak_ = -log(dye.bgr) * .5 * (in_ + out_) * 1.7 + .06;
-  vec3 c = .92 * vec3(.912, .914, .920) * (streak_(far_.xy + bow, la_.xy, lb_.xy, ang, gap, lobe, on) + .008); soak_ = vec3(0.);
+  vec3 c = .92 * vec3(.912, .914, .920) * (streak_(far_.xy + bow, la_.xy, lb_.xy, ang, gap, lobe, on, 110., vec3(.12, .085, 90.)) + .008); soak_ = vec3(0.);
   c += (on > .5 ? .09 : 1.) * dye * .85 * pow(room((bow * 1.6 - far_.xy) * 1.25), 1.4);      // the rest of the room, in the mirror
   float da = depth_(sheet, pic, q + slant_(la_.xy)), back_ = depth_(sheet, pic, q + down);
   c *= 1. - .72 * smoothstep(.005, -.005, da);            // the words are in the way of the lamp
@@ -1902,7 +1931,7 @@ vec3 pressed_(int sheet, int pic, vec2 g, vec2 deep, vec2 look, vec3 v, vec3 a, 
   }
 #endif
   if ((fin == 0 || fin == 2 || fin == 6 || fin == 9) && !back_) { float px = 2. * zoom / res.y; c = mix(c, K.r + K.g > .25 ? vec3(.008, .008, .016) : vec3(.80, .77, .68) * (.42 + .58 * a.z), smoothstep(px, -px, depth_(sheet, pic, g) - mix(.011, .0065, fine(g)))); }      // a line round the words where it's busy, same as over a picture
-  c = mix(c, fin == 6 && fine(g) < .5 ? K * (.34 + 1.5 * mirror_) + mirror_ * mirror_ * .5 * (.3 + K) + max(f - .5, 0.) * .16 : lettering(fin, K, g, v, a, b, wall_), k);
+  if (k > 0.) c = mix(c, fin == 6 && fine(g) < .5 ? K * (.34 + 1.5 * mirror_) + mirror_ * mirror_ * .5 * (.3 + K) + max(f - .5, 0.) * .16 : lettering(fin, K, g, v, a, b, wall_), k);
 #if defined ALL || defined M3
   if (fin == 3 && k > 0. && fine(g) < .5) { vec2 n; vec4 q = dotted(g, n); float j = h1(n + sd * 53.) - .5; vec2 at_ = (n + .5) * DOT; c = mix(c, K * (.50 + .7 * mirror_) + lit(v, a, b, .9 + at_.x * 1.1 + at_.y * .7 + j * .34, 1450. + 160. * j, q.xy, 9.) * q.z * 1.5 * mix(vec3(1.), K / max(K.r, max(K.g, K.b)), .55), k); }
 #endif
@@ -2182,9 +2211,8 @@ vec3 reel(int sheet, vec2 p, vec3 c, vec3 v, vec3 a) {
   vec2 hs = half_.x > half_.y ? vec2(.56, .20) : vec2(.42, .16), f = p - v.xy / max(v.z, .12) * .006 - cel[sheet].xy; mat2 turn = mat2(cel[sheet].z, -cel[sheet].w, cel[sheet].w, cel[sheet].z); float in_ = box(turn * f, hs, .006);
   if (in_ > .15) return c;
   c *= 1. - .42 * smoothstep(.016, -.010, box(turn * (p - cel[sheet].xy + a.xy * .012), hs, .008)) * smoothstep(-.004, .004, in_);      // it's lying on it, so there's hardly a shadow
-  float back_ = min(c.r / (.80 * (.62 + .42 * a.z)), 1.1); vec3 red = vec3(.80, .035, .04) * back_;      // only red gets through. the paper and the red both send it back, so they look the same, and the blue doesn't
-  red += .5 * smoothstep(.006, .0, abs(in_ + .005)) * vec3(.9, .25, .25) + .40 * BY1 * sheen(normalize(v + a) - vec3(f * .35, 0.), 300.) + .07 * room(-v.xy * 1.2 + f * .5);
-  return mix(c, red * (.62 + .42 * a.z), smoothstep(.003, -.003, in_));
+  vec3 film = vec3(.80, .035, .04), red = .5 * smoothstep(.006, .0, abs(in_ + .005)) * vec3(.9, .25, .25) + .40 * BY1 * sheen(normalize(v + a) - vec3(f * .35, 0.), 300.) + .07 * room(-v.xy * 1.2 + f * .5);      // what it shines back by itself
+  return mix(c, c * film * film + red * (.62 + .42 * a.z), smoothstep(.003, -.003, in_));      // the light's been through it twice, down and back up. paper and red ink send the red back, blue doesn't
 }
 #endif
 
@@ -2330,9 +2358,9 @@ vec3 under_(int f, vec2 g, vec3 G, vec3 K, vec3 v, vec3 a, vec3 b) {
   if (f == 29) return vec3(.0065, .0062, .0070) * (.4 + a.z);      // gold like that comes on black vinyl
   float lit = .22 + .62 * max(a.z, 0.) + .14 * max(b.z, 0.);
 #if defined ALL || defined M3 || defined M21 || defined M22 || defined M23 || defined M25 || defined M26 || defined M28 || defined M30 || defined M31 || defined M32 || defined M38 || defined M40
-  if (f == 3 || f > 20 && f != 24 && f != 33 && f != 34 && f != 36 && f != 37) { vec2 t = inks(0, g / half_ * .5 + .5, 2.2); lit *= 1. - .11 * (dot(G, vec3(.21, .72, .07)) > .1 ? t.r : 1. - t.r) - .03 * shown_.x * there_(0, g); }      // and it's thin, so whatever's dark on the front comes through a bit. not through foam, though
+  if (f == 3 || f > 20 && f != 24 && f != 34 && f != 36 && f != 37) { vec2 t = inks(0, g / half_ * .5 + .5, 2.2); lit *= 1. - .11 * (dot(G, vec3(.21, .72, .07)) > .1 ? t.r : 1. - t.r) - .03 * shown_.x * there_(0, g); }      // and it's thin, so whatever's dark on the front comes through a bit. not through foam, though
 #endif
-  if (f == 15 || f == 21 || f == 33) return vec3(.0065, .0062, .0070) * (.4 + a.z);      // liquid crystal's always on black, or you'd never see it. and lacquer's black already
+  if (f == 15 || f == 21) return vec3(.0065, .0062, .0070) * (.4 + a.z);      // liquid crystal's always on black, or you'd never see it. and lacquer's black already
 #if defined ALL || defined M10 || defined M14
   if (f == 10 || f == 14) { vec2 o = normalize(v + a).xy, o2 = normalize(v + b).xy; return vec3(.912, .914, .920) * (.05 + .62 * room(-v.xy * 1.25) + .8 * exp(-dot(o, o) * 60.) + .35 * exp(-dot(o2, o2) * 60.)); }      // the picture's only there from the front. from here it's a mirror
 #endif
@@ -2367,7 +2395,7 @@ vec4 face(int sheet, vec2 p, vec3 v, vec3 a, vec3 b, float aa) {
     float r = (p.x / half_.x * .5 + .5) * ridges, n = floor(r); s = fract(r) * 2. - 1.;
     g.x = mix(p.x, ((n + .5) / ridges * 2. - 1.) * half_.x, .8 - .6 * number(p) * smoothstep(.012, .02, 2. * half_.x / ridges));       // a phone's ridges are wider than the digits
     /* which picture: your angle through this ridge */
-    float x_ = look.x + g.x / (D * 2.6), u = .805 * x_ / sqrt(1. + x_ * x_ + look.y * look.y) + (h1(vec2(n, 3.)) - .5) * .010;       // where the lens lands you on the print, in lenses. it's sliced to suit arm's length and you're nearer, so it doesn't all turn at once
+    float x_ = look.x + g.x / (D * 2.6), u = .797 * x_ + (h1(vec2(n, 3.)) - .5) * .010;       // where the lens lands you on the print, in lenses. you go in through the middle of the curve, and nothing bends there, so it's a straight line down. it's sliced to suit arm's length and you're nearer, so it doesn't all turn at once
     u += .16 * inhand;      // cut so the way you hold it is well inside the one picture
     u = fract(u + .5) - .5; float to_ = abs(u) < .25 ? u : sign(u) * .5 - u, soft = .022 + .30 * x_ * x_; m = smoothstep(-soft, soft, to_);      // go too far and you're under the next lens along, and it's the first picture again
     m = mix(m, 1. - m, .07 * (1. - smoothstep(.03, .10, abs(to_))));                   // the other one never quite leaves
@@ -2508,7 +2536,7 @@ void main() {
   /* the edge of the plastic */
   vec2 back = (eye - ray * (eye.z + mix(.045, .010, inhand)) / ray.z).xy;
   float side = smoothstep(aa, -aa, box(back, half_, R0));
-  col = mix(col, vec3(.16, .2, .3) + .3 * max(0., la.x * sign(back.x)) * vec3(.3, .35, .4), side);
+  col = mix(col, vec3(.16, .2, .3) + .3 * max(0., la.x * clamp(back.x / half_.x, -1., 1.)) * vec3(.3, .35, .4), side);
 
   vec3 v = normalize(eye - q), a = normalize(la - q), b = normalize(lb - q);
 #if defined EYE
@@ -2595,8 +2623,8 @@ void main() {
     float lit = .35 + .65 * max(ba.z, 0.), k = inks(0, flap / half_ * .5 + .5, .2).r, rim = smoothstep(-aa, aa, box(flap, half_ - .05, .045));
     vec3 gel = mix(ground[0] / max(ground[0].r, max(ground[0].g, ground[0].b)), vec3(1.), .62);
     vec3 film = mix(ground[0] * lit, col * gel * .84 + .012, bare_);
-    if (shown_.x > .5) film = mix(film, vec3(.74, .75, .77) * lit, there_(0, flap));      // from behind, all you get is the white
-    film = mix(film, print_[0] * .62 * lit, k * .94);
+    if (shown_.x > .5) k = max(k, there_(0, flap));
+    film = mix(film, vec3(.74, .75, .77) * lit, k);      // the white went on first, under the words as well, so from behind that's all you get
 #if defined ALL || defined LAID
     if (cover[0].x == 2.) film += .36 * sheer_(flap, cover[0].y, bv, ba, -bent(b, d, th));
 #endif
@@ -2604,7 +2632,7 @@ void main() {
     film += .30 * exp(-dot(hv.xy, hv.xy) * 40.) + .05 * room(-bv.xy) + .16 * smoothstep(-.012, 0., box(flap, half_, R0));
     if (mark[0].z > 0.) film = mix(film, BARE * .8 * lit, smoothstep(aa, -aa, edge(int(mark[0].z), mat2(post[0].z, -post[0].w, post[0].w, post[0].z) * (flap - post[0].xy), mark[0].xy)));
     col = mix(col, film, up);
-  } else if (up > 0. && pass_ != 2) col = mix(col, (foil.x == 15 || foil.x == 21 || foil.x == 29 || foil.x == 33 || foil.x == 34 ? vec3(.012) : vec3(.70, .705, .70)) * (.22 + .62 * max(-bent(a, d, th).z, 0.)) * lit_, up);      // till its back's ready
+  } else if (up > 0. && pass_ != 2) col = mix(col, (foil.x == 15 || foil.x == 21 || foil.x == 29 || foil.x == 34 ? vec3(.012) : vec3(.70, .705, .70)) * (.22 + .62 * max(-bent(a, d, th).z, 0.)) * lit_, up);      // till its back's ready
 #if defined EYE
   col *= amb_;
 #endif
@@ -2641,9 +2669,9 @@ function draw() {                             // and not two kinds of GAMES in a
 
 const NAMES = ['GALAXY', 'CRACKED ICE', 'DISC', 'PIXEL', 'SEAL', 'REFRACTOR', 'GLITTER', 'SURGE', 'SECRET', 'RELIEF', 'GHOST', 'STARLIGHT',
   'PRISM', '', 'HOLOGRAM', 'OIL', 'METAL', 'CLEAR', 'LENTICULAR', 'PUFFY', 'FUZZY', 'LIQUID CRYSTAL', 'ROAD SIGN', 'SCRATCH',
-  'WATER', 'GLOW', 'DECODER', 'TEXTURED', 'MOTION', 'GOLD LEAF', 'SHIFTING INK', 'MAGNETIC', 'POLARIZED', 'MOTHER OF PEARL', 'CLOISONNÉ', 'EMBROIDERED', 'SEQUINS', 'SHAKER', 'LABEL TAPE', 'BLIND EMBOSSED', 'HOLO OVERLAY', 'COLOURED ACRYLIC', 'GRAINED FOIL', 'SILVER CLOTH'];
+  'WATER', 'GLOW', 'DECODER', 'TEXTURED', 'MOTION', 'GOLD LEAF', 'SHIFTING INK', 'MAGNETIC', 'POLARIZED', '', 'CLOISONNÉ', 'EMBROIDERED', 'SEQUINS', 'SHAKER', 'LABEL TAPE', 'BLIND EMBOSSED', 'HOLO OVERLAY', 'COLOURED ACRYLIC', 'GRAINED FOIL', 'SILVER CLOTH'];
 const GHOST = 10, OIL = 15, METAL = 16, LENS = 18, PUFFY = 19, FUZZY = 20, WARM = 21, SIGN = 22, SCRATCH = 23, WATER = 24, GLOW = 25, DECODER = 26, LEAF = 29, MAGNET = 31, STRAIN = 32, ENAMEL = 34, THREAD = 35, FLIP = 36, SHAKER = 37, TAPE = 38, BLIND = 39, UNDER_LENS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 11];
-const FOILS = NAMES.map((_, i) => i).filter(i => NAMES[i]), ALIKE = [[15, 21], [9, 19], [1, 6], [3, 11], [9, 16], [10, 14], [5, 7], [0, 6], [23, 26], [15, 24], [9, 27], [18, 28], [16, 29], [9, 29], [26, 31], [20, 31], [29, 33], [15, 33], [33, 34], [20, 35], [35, 36], [20, 36], [19, 37], [6, 37], [1, 40], [1, 41], [40, 41], [4, 42], [6, 42], [16, 42], [42, 43], [35, 43], [39, 43]];
+const FOILS = NAMES.map((_, i) => i).filter(i => NAMES[i]), ALIKE = [[15, 21], [9, 19], [1, 6], [3, 11], [9, 16], [10, 14], [5, 7], [0, 6], [23, 26], [15, 24], [9, 27], [18, 28], [16, 29], [9, 29], [26, 31], [20, 31], [20, 35], [35, 36], [20, 36], [19, 37], [6, 37], [1, 40], [1, 41], [40, 41], [4, 42], [6, 42], [16, 42], [42, 43], [35, 43], [39, 43]];
 const newFoil = () => {                       // nor two that look alike
   const last = seen.foils.slice(-2);
   return next(FOILS, seen.foils, 5, f => ALIKE.some(p => p.includes(f) && p.some(o => o !== f && last.includes(o))) ? 0 : f === LENS ? 2 : 1);
@@ -2877,7 +2905,7 @@ function strips({ says, seed }) {               // the tape's in green and what'
   strip('I LIKE', m + small * .3, m, Math.max(8, Math.round(small * .8 / 8) * 8)); pen.fillStyle = '#f00'; pen.textAlign = 'right'; pen.font = FACE(Math.max(8, Math.floor(small * .55 / 8) * 8)); pen.fillText(String(alternatives.indexOf(says[0]) + 1).padStart(3, '0') + '/' + alternatives.length, w - m, m); pen.textAlign = 'left';
   lines.forEach((l, j) => strip(l, m + size * .3 + (z * 7 % 1) * size * .25, h - m - size * 1.3 - (lines.length - 1 - j) * size * 2.15, size));
 }
-const CLOTH = 43, GRAINED = 42, painted = s => (s.pic ??= s.foil[0] in ON && !s.slip ? picture_(s.says[0], s.foil[0] === METAL && s.seed[0] < .45 ? CAST : s.foil[0]) || 0 : 0) > 0, ON = { [CLOTH]: 17, [GRAINED]: 2, [DECODER]: 4, [SCRATCH]: 8, 3: 256, [INKED]: 512, [GLOW]: 2048, [THREAD]: 4096, [SHAKER]: 8224, [FLIP]: 16384, [SHEER]: 32, [SIGNED]: 65536, [RIDGED]: 1024, [PRESSED]: 1024, [CAST]: 32768, [BLIND]: 32768, [METAL]: 1024, [PUFFY]: 4096, [FUZZY]: 4096, ...Object.fromEntries(BEHIND.map(f => [f, 1024])) }, TWINS = { 1: 279, 279: 1, 1798: 2165, 2165: 1798 }, scene = s => s.foil[0] === RIDGED && TWINS[s.pic] || s.foil[0] === 3 || s.foil[0] === FLIP || [INKED, GLOW].includes(s.foil[0]) && weigh(s.pic).sliced || ![CLOTH, GRAINED, DECODER].includes(s.foil[0]) && !pictures[s.pic][4], flush = s => { const k = pictures[s.pic][4]; return !k || k.length > 9 && [...atob(k)].some((c, i, m) => i < 4 && c !== '\0' || i % 4 === 3 && c.charCodeAt() > 127 && m.filter((x, j) => j % 4 === 3 && x.charCodeAt() > 127).length > 3); };      // does it go off the top or the side
+const CLOTH = 43, GRAINED = 42, painted = s => (s.pic ??= s.foil[0] in ON && !s.slip && !(s.foil[0] === BLIND && Math.floor(s.seed[0] * 13 % 1 * 11) === 2) ? picture_(s.says[0], s.foil[0] === METAL && s.seed[0] < .45 ? CAST : s.foil[0]) || 0 : 0) > 0, ON = { [CLOTH]: 17, [GRAINED]: 2, [DECODER]: 4, [SCRATCH]: 8, 3: 256, [INKED]: 512, [GLOW]: 2048, [THREAD]: 4096, [SHAKER]: 8224, [FLIP]: 16384, [SHEER]: 32, [SIGNED]: 65536, [RIDGED]: 1024, [PRESSED]: 1024, [CAST]: 32768, [BLIND]: 32768, [METAL]: 1024, [PUFFY]: 4096, [FUZZY]: 4096, ...Object.fromEntries(BEHIND.map(f => [f, 1024])) }, TWINS = { 1: 279, 279: 1, 1798: 2165, 2165: 1798 }, scene = s => s.foil[0] === RIDGED && TWINS[s.pic] || s.foil[0] === 3 || s.foil[0] === FLIP || [INKED, GLOW].includes(s.foil[0]) && weigh(s.pic).sliced || ![CLOTH, GRAINED, DECODER].includes(s.foil[0]) && !pictures[s.pic][4], flush = s => { const k = pictures[s.pic][4]; return !k || k.length > 9 && [...atob(k)].some((c, i, m) => i < 4 && c !== '\0' || i % 4 === 3 && c.charCodeAt() > 127 && m.filter((x, j) => j % 4 === 3 && x.charCodeAt() > 127).length > 3); };      // does it go off the top or the side
 let artwork, cuts;
 /* what goes with it. some things have a picture of their own. somebody's name never gets somebody else's face */
 const weighed = {}, weigh = n => weighed[n] ??= (() => {      // how many squares they are, where, and whether the edge of the picture goes through them
@@ -3132,13 +3160,26 @@ function loaded() {                           // can it draw what's on the table
   if (ahead !== soon) { ahead = soon; for (const l of layers(sheets[1], soon)) build(l[0]); if (behind(sheets[1])) build(behind(sheets[1])); else build(needs(sheets[1], { ...sheets[0], stamp: null, small: [], slip: 0, cover: null })); }
   return true;
 }
+/* every colour there is, once. the 1931 curves, in the fit by wyman, sloan and shirley, 300 to 900 nm. row 0's the real thing, row 1's what a screen can do.
+   row 2 is a grating's first rainbow with the second on top of it, by how far the light's been bent, 300 to 1500. the second's spread twice as wide, so it's half as bright again, and wider grooves squeeze them both together */
+let dyes;
+function dye() {
+  const lobe = (l, m, a, b) => Math.exp(-.5 * ((l - m) / (l < m ? a : b)) ** 2), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], Y = [.2126, .7152, .0722];
+  const pure = l => { const c = [1.056 * lobe(l, 599.8, 37.9, 31) + .362 * lobe(l, 442, 16, 26.7) - .065 * lobe(l, 501.1, 20.4, 26.2), .821 * lobe(l, 568.8, 46.9, 40.5) + .286 * lobe(l, 530.9, 16.3, 31.1), 1.217 * lobe(l, 437, 11.8, 36) + .681 * lobe(l, 459, 26, 13.8)]; return [dot(c, [3.2406, -1.5372, -.4986]), dot(c, [-.9689, 1.8758, .0415]), dot(c, [.0557, -.204, 1.057])]; };
+  const fit = c => { const y = Math.max(dot(c, Y), 0), low = Math.min(0, ...c), d = c.map(x => x - low), k = .62 * y / Math.max(dot(d, Y), 1e-5); return d.map(x => x * k); };
+  const J = (m, x) => { let t = 1, n = 0; for (let i = 1; i <= m; i++) t *= x / 2 / i; for (let k = 0; k < 12; k++) { n += t; t *= -x * x / 4 / (k + 1) / (k + 1 + m); } return n * n; }, deep = 18.85 * 110 / 2;      // 110 nm deep. nobody's measured these, and that's the depth you'd aim for
+  const out = new Float32Array(601 * 12), put = (row, i, c) => out.set(c, (row * 601 + i) * 4);
+  for (let i = 0; i < 601; i++) { const u = 300 + i * 2, a = fit(pure(u)), b = fit(pure(u / 2)), p = J(1, deep / u), q = J(2, deep * 2 / u) * .5; put(0, i, pure(300 + i)); put(1, i, fit(pure(300 + i))); put(2, i, u < 380 ? [0, 0, 0] : a.map((x, n) => (x * p + b[n] * q) * .0022)); }
+  return out;
+}
 function start() {
-  par = gl.getExtension('KHR_parallel_shader_compile'); made.clear(); prog = rear = ahead = tiny = null; plies = []; U = Object.fromEntries(['lamp1_', 'lamp2_', 'by1_', 'by2_', 'amb_', 'side_', 'rise_', 'slid_', 'slope_', 'fl_', 'inhand', 'res', 'half_', 'tilt', 'ridges', 'time', 'zoom', 'foil', 'seed', 'peel', 'ink', 'ink2', 'far', 'far2', 'bare_', 'ground', 'print_', 'kind', 'feel', 'lamp', 'wet', 'night', 'post', 'mark', 'cover', 'heat', 'bits', 'glit', 'nickel', 'scraped', 'art', 'loose_', 'charm_', 'shown_', 'sits_', 'cuts', 'cel', 'drawn', 'kat_', 'kfold_', 'kmore_', 'kline_', 'kown_', 'kextra_', 'kdent_', 'ktorn_', 'ktear_', 'kleft_', 'pass_'].map(n => [n, { n }]));
-  gl.uniform1i(U.ink, 0); gl.uniform1i(U.ink2, 1); gl.uniform1i(U.far, 2); gl.uniform1i(U.far2, 3); gl.uniform1i(U.feel, 4); gl.uniform1i(U.bits, 6); gl.uniform1i(U.glit, 7); gl.uniform1i(U.nickel, 8); gl.uniform1i(U.scraped, 9); gl.uniform1i(U.drawn, 10); gl.uniform1i(U.art, 11); gl.uniform1i(U.cuts, 12);
+  par = gl.getExtension('KHR_parallel_shader_compile'); made.clear(); prog = rear = ahead = tiny = null; plies = []; U = Object.fromEntries(['lamp1_', 'lamp2_', 'by1_', 'by2_', 'amb_', 'side_', 'rise_', 'slid_', 'slope_', 'fl_', 'inhand', 'res', 'half_', 'tilt', 'ridges', 'time', 'zoom', 'foil', 'seed', 'peel', 'ink', 'ink2', 'far', 'far2', 'bare_', 'ground', 'print_', 'kind', 'feel', 'lamp', 'apart_', 'wet', 'night', 'post', 'mark', 'cover', 'heat', 'bits', 'glit', 'nickel', 'scraped', 'art', 'loose_', 'charm_', 'shown_', 'sits_', 'cuts', 'cel', 'drawn', 'kat_', 'kfold_', 'kmore_', 'kline_', 'kown_', 'kextra_', 'kdent_', 'ktorn_', 'ktear_', 'kleft_', 'pass_', 'dyes'].map(n => [n, { n }]));
+  gl.uniform1i(U.ink, 0); gl.uniform1i(U.dyes, 13); gl.uniform1i(U.ink2, 1); gl.uniform1i(U.far, 2); gl.uniform1i(U.far2, 3); gl.uniform1i(U.feel, 4); gl.uniform1i(U.bits, 6); gl.uniform1i(U.glit, 7); gl.uniform1i(U.nickel, 8); gl.uniform1i(U.scraped, 9); gl.uniform1i(U.drawn, 10); gl.uniform1i(U.art, 11); gl.uniform1i(U.cuts, 12);
   build(['FLAT']); for (const l of layers(...sheets)) build(l[0]);
   tex = [0, 1].map(() => gl.createTexture()); map = [0, 1].map(() => gl.createTexture()); touch = gl.createTexture(); tray = gl.createTexture(); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, tray); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST); spill();
   film = gl.createTexture(); gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, film); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, FILM, FILM * 2); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST); develop(); gl.activeTexture(gl.TEXTURE0);
   drawn = gl.createTexture(); gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, drawn); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+  dyes = gl.createTexture(); gl.activeTexture(gl.TEXTURE13); gl.bindTexture(gl.TEXTURE_2D, dyes); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, 601, 3, 0, gl.RGBA, gl.FLOAT, dye()); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
   artwork = gl.createTexture(); gl.activeTexture(gl.TEXTURE11); gl.bindTexture(gl.TEXTURE_2D, artwork); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, 32, 1024); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
   cuts = gl.createTexture(); gl.activeTexture(gl.TEXTURE12); gl.bindTexture(gl.TEXTURE_2D, cuts); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RG16F, FIELD_ * 2, FIELD_ * 2); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
   scraped = gl.createTexture(); gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_2D, scraped); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.R8, RUB, RUB); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR);
@@ -3148,7 +3189,7 @@ function start() {
 
 /* ---------- your hand ---------- */
 const hand = { x: -.8, y: .1 }, at = { x: -.8, y: .1, vx: 0, vy: 0 };
-let night = 0, hot = [0, 0, 0];
+let night = 0, apart_ = .2, hot = [0, 0, 0];
 let lastMove = -1e9, busy = -1e9, drift = 0;      // busy's only your hands on it. a phone's never quite still
 let inhand = 0, leaned = -1e9;
 function hold(x, y, leaning) {
@@ -3185,7 +3226,7 @@ function* pouring(s, far, w, h) {
   b.t = 0; s.bits = b;
 }
 function tumble(b, dt, gx, gy, kx = 0, ky = 0, turn = 0) {
-  const P = b.p, still = Math.max(.003, (Math.hypot(gx, gy) - .55) * dt * .5); let moved = false;
+  const P = b.p, still = Math.max(Math.min(.003, dt * .36), (Math.hypot(gx, gy) - .55) * dt * .5); let moved = false;
   if (Math.hypot(gx - b.gx, gy - b.gy) > .7 || b.gx === undefined || kx || ky || turn) { b.gx = gx; b.gy = gy; b.t = 0; for (const o of P) o.rest = 0; }      // tipped it. everybody up
   if ((b.t += dt) > 4) return false;
   for (const o of P) { o.px = o.x; o.py = o.y; o.vx += gx * dt + kx + turn * o.y; o.vy += gy * dt + ky - turn * o.x; o.hx = o.hy = 0; const v = Math.hypot(o.vx, o.vy), k = v > 0 ? Math.max(0, v - .55 * dt) / v * Math.exp(-dt * .9) * Math.min(1, (yank ? 9 : 2.6) / v) : 0; o.vx *= k; o.vy *= k; o.x += o.vx * dt; o.y += o.vy * dt; }
@@ -3305,7 +3346,7 @@ function swim(b, dt, gx, gy) {
     }
     let nx = X + vx * dt, ny = Y + vy * dt;
     if (yank) { const q = Math.sqrt(dt * GAP * .6 * Math.hypot(b.sx * .5, b.sy * .5, sink)), a = Math.random() * 6.28; nx += Math.cos(a) * q; ny += Math.sin(a) * q; }      // they jostle each other as they go, so a lump comes apart
-    if (full[c]) { if (fast < .05 && Math.random() < .006) { rest[i] = 2; continue; } nx -= dx * GAP * .3; ny -= dy * GAP * .3; }      // squeezed out from under, or it gives up and stays there
+    if (full[c]) { if (fast < .05 && Math.random() < dt * .03) { rest[i] = 2; continue; } const up = Math.min(1, dt * 60) * GAP * .9; nx -= dx * up; ny -= dy * up; }      // squeezed out from under, or it gives up and stays there
     if (yank && crowd[c] > 1) { const a = Math.random() * 6.28, far = GAP * Math.min(4, .3 + .25 * crowd[c]); crowd[c]--; nx += (Math.cos(a) - dx * .5) * far; ny += (Math.sin(a) - dy * .5) * far; }      // two of them can't be in the same place
     const ex = nx - b.bx, ey = ny - b.by, d = Math.hypot(ex, ey); if (d < .084 && d > 1e-5) { nx = b.bx + ex / d * .084; ny = b.by + ey / d * .084; }
     const w = inside(b, nx, ny); if (w < .001) { const e = .004, mx = inside(b, nx + e, ny) - inside(b, nx - e, ny), my = inside(b, nx, ny + e) - inside(b, nx, ny - e), l = Math.hypot(mx, my) || 1; nx -= mx / l * (w - .001); ny -= my / l * (w - .001); }
@@ -3583,11 +3624,13 @@ function touching(dt) {
   if (s && s.at && s.what === RECORD && drift > 4 && drift < 11) p = [s.at[0] + .17 * Math.cos(drift * 3.49), s.at[1] + .17 * Math.sin(drift * 3.49)];
   groove(s && s.at && s.what === RECORD ? p : null, s, dt);
   if (f === STRAIN && inhand > .5) { const q = p || [hw * .92, -hh * .30], k = 1 - Math.exp(-dt * 9); lamp = lamp ? [lamp[0] + (q[0] - lamp[0]) * k, lamp[1] + (q[1] - lamp[1]) * k] : q; gl.uniform2f(U.lamp, ...lamp); }
-  else if ((f === SIGN || f === BLIND) && !peel.off) { const q = p || (f === SIGN && inhand > .5 ? [0, hh * .12] : mouse.x === null ? [clamp(at.x, -1, 1) * hw, -clamp(at.y, -1, 1) * hh] : under_(mouse.x, mouse.y)), k = 1 - Math.exp(-dt * 13); lamp = lamp ? [lamp[0] + (q[0] - lamp[0]) * k, lamp[1] + (q[1] - lamp[1]) * k] : q; }      // you're still holding it when you peel
+  else if ((f === SIGN || f === BLIND) && !peel.off) { const q = p || (f === SIGN && inhand > .5 ? [0, hh * .12] : mouse.x === null ? [clamp(at.x, -1, 1) * hw, -clamp(at.y, -1, 1) * hh] : under_(mouse.x, mouse.y)), k = 1 - Math.exp(-dt * 13); const r = peel.grab || f !== SIGN ? q : [clamp(q[0], -hw, hw), clamp(q[1], -hh, hh)], off_ = .2 + Math.atan(Math.hypot(q[0] - r[0], q[1] - r[1]) * 38.8 / 420) * 57.3;
+    lamp = lamp ? [lamp[0] + (r[0] - lamp[0]) * k, lamp[1] + (r[1] - lamp[1]) * k] : r; apart_ += (off_ - apart_) * k; gl.uniform1f(U.apart_, apart_); }      // you're still holding it when you peel. on the card it's by your eye and you're only aiming it. off the card your hand's gone with it, and it's 42 cm away, so a centimetre's more than a degree
   else lamp = p || [clamp(at.x, -1, 1) * hw, -clamp(at.y, -1, 1) * hh]; gl.uniform2f(U.lamp, ...lamp);
   if (f === SCRATCH) { rub = scrape(p, was_, dt); was_ = p; return; }
   if (f === OIL) { if (squeeze(p, was_, dt)) show(); was_ = p; return; }
   if (![METAL, PUFFY, FUZZY, WARM, GLOW, LEAF, FLIP].includes(f)) { nudge = p && was_ ? [...p, p[0] - was_[0], p[1] - was_[1]] : null; was_ = p; return; }
+  if (f === FLIP) { if (stroke(p, was_, dt)) show(); was_ = p; return; }
   const soaks = f === WARM || f === PUFFY || f === GLOW;
   let stir = false;
   if (p) {
@@ -3598,7 +3641,6 @@ function touching(dt) {
       for (let j = Math.max(0, Math.floor(y) - R); j < Math.min(FH, y + R); j++) for (let i = Math.max(0, Math.floor(x) - R); i < Math.min(FW, x + R); i++) {
         const d2 = ((i + .5 - x) ** 2 + (j + .5 - y) ** 2) * cell * cell, o = (j * FW + i) * 4;
         if (soaks) { const q = Math.exp(-d2 / (f === PUFFY ? .009 : f === WARM ? .016 : .022)); skin[o] += (1.12 - skin[o]) * q * (1 - Math.exp(-dt * (f === WARM ? 4.5 : 16) / Math.sqrt(n))); }
-        else if (f === FLIP) { const q = Math.min(1, Math.exp(-d2 / .0075) * Math.abs(dy) / n * 26); skin[o + 1] += ((dy > 0 ? 1 : 0) - skin[o + 1]) * q; if (q > .004) skin[o + 2] = .12; }      // up turns them over, down puts them back. sideways does nothing
         else if (f === METAL) skin[o + 3] = Math.min(1, skin[o + 3] + Math.exp(-d2 / .010) * far / n * 1.7);      // grease
         else if (f === LEAF) skin[o + 3] = Math.min(1, skin[o + 3] + Math.exp(-d2 / .011) * far / n * 2.6);      // a few passes
         else if (far > .0005) {
@@ -3609,9 +3651,6 @@ function touching(dt) {
     }
   }
   was_ = p;
-  if (f === FLIP) for (let o = 1; o < skin.length; o += 4) {     // let go of one halfway and it falls over, whichever way's nearer
-    const x = skin[o]; if (skin[o + 1] > 0) { skin[o + 1] -= dt; stir = true; } else if (x > 0 && x < 1) { skin[o] = clamp(x + (x < .5 ? -1 : 1) * (Math.abs(x - .5) * 5 + .25) * dt, 0, 1); stir = true; }
-  }
   if (soaks) {          // it spreads, and it fades
     const keep = Math.exp(-dt / (f === WARM ? 12 : f === GLOW ? 1e9 : .4)), mix_ = f === GLOW ? 0 : f === PUFFY ? .05 : .16;
     for (let j = 1; j < FH - 1; j++) for (let i = 1; i < FW - 1; i++) {
@@ -3619,6 +3658,35 @@ function touching(dt) {
     }
   }
   if (stir && (!CALM.matches || !soaks || changed())) show();      // the others show even the smallest nudge
+}
+
+/* sequins. each one's got its own dot in the skin, and all that's in it is how far over it is.
+   the front of your fingertip catches the loose end and walks it over. it's on a thread, so where your finger is says what angle it's at: straight up when you're over the thread.
+   they lie on each other like roof tiles, so one can't come up without lifting the row on top of it, and that row lifts the next. it's only a triangle: .070 from the thread to the loose end, and rows .0315 apart.
+   stood straight up it holds the next row at 63 degrees, and then it's 40, 23 and 13. a bit past that it slips by and they drop back, so nothing spreads once your finger's gone */
+const LOW = .13, FLAT = Math.PI - 2 * LOW, DANGLE = .070, NAIL_ = .13, lifts = w => w < 2 ? (w - Math.asin(.45 * Math.sin(w))) * (1 - clamp((w - 1.5708) / .35, 0, 1)) : 0, brush = { low: 0, high: 0, way: 0, still: 0 };
+function stroke(p, was, dt) {
+  const X = .074, Y = .0315, C = Math.ceil(hw / X) + 1, N = Math.ceil(hh / Y) + 1, mx = FW >> 1, my = FH >> 1, dot_ = (i, j) => ((j + my) * FW + i + mx) * 4; let stir = false;
+  for (let j = -N; j <= N; j++) for (let i = -C; i <= C; i++) {      // nobody's holding it, so it falls over, whichever way's nearer
+    const o = dot_(i, j), w = skin[o]; if (w > 0 && w < FLAT) { const u = w - FLAT / 2; skin[o] = clamp(w + (u < 0 ? -1 : 1) * (Math.abs(u) * 8 + 2.5) * dt, 0, FLAT); stir = true; }
+  }
+  if (p) {
+    const from = was || p, dx = p[0] - from[0], dy = p[1] - from[1], far = Math.hypot(dx, dy), n = Math.min(60, Math.ceil(far / .02) || 1); rub = far / dt;
+    if (!was) Object.assign(brush, { low: p[1], high: p[1], way: 0, still: 0 }); brush.still = far > .0005 ? 0 : brush.still + dt; if (Math.abs(dy) > .0005) brush.way = Math.sign(dy);
+    if (brush.way && brush.still < .12) for (let s = 1; s <= n; s++) {      // up turns them over, down puts them back. sideways does nothing
+      const x = from[0] + dx * s / n, y = from[1] + dy * s / n, side = Math.abs(dx) / n, up = brush.way > 0; brush.low = Math.min(y, brush.low + side); brush.high = Math.max(y, brush.high - side);      // the ones you came down on are stuck under your finger
+      for (let j = Math.max(-N, Math.floor((y - NAIL_ - DANGLE) / Y)); j <= Math.min(N, Math.ceil((y + NAIL_ + DANGLE) / Y)); j++) for (let i = Math.max(-C, Math.floor((x - NAIL_) / X) - 1); i <= Math.min(C, Math.ceil((x + NAIL_) / X)); i++) {
+        const ax = Math.abs((i + (j & 1) / 2) * X - x), hook = j * Y; if (ax > NAIL_) continue; const round = Math.sqrt(NAIL_ * NAIL_ - ax * ax), to = up ? hook - y - round : y - round - hook, caught = up ? hook - DANGLE >= brush.low + round : hook + DANGLE <= brush.high - round;
+        if (!caught || to > DANGLE) continue; const o = dot_(i, j), w = clamp(Math.acos(Math.max(-1, to / DANGLE)) - LOW, 0, FLAT); skin[o] = up ? Math.max(skin[o], w) : Math.min(skin[o], FLAT - w); stir = true;
+      }
+    }
+  }
+  if (stir) for (const up of [1, -1]) for (let j = -N * up + up; j !== (N + 1) * up; j += up) for (let i = -C; i <= C; i++) {      // hanging ones get lifted from below, flipped ones from above
+    const o = dot_(i, j), w = up > 0 ? skin[o] : FLAT - skin[o]; if (w > FLAT / 2) continue;
+    const a = dot_(i - 1 + (j & 1), j - up), b = a + 4, over = Math.max(lifts(LOW + (up > 0 ? skin[a] : FLAT - skin[a])), lifts(LOW + (up > 0 ? skin[b] : FLAT - skin[b]))) - LOW;
+    if (over > w) skin[o] = up > 0 ? over : FLAT - over;
+  }
+  return stir;
 }
 
 /* ---------- peeling ---------- */
@@ -3896,6 +3964,7 @@ function frame(now) {
     if (sheets[0].lens && idle > 900 && inhand < .5 && Math.abs(tx) < .5) tx = at.x < 0 ? -.55 : .55;     // it won't balance on its edge
     if (!CALM.matches && inhand < .5) { tx += .025 * Math.sin(now / 1300); ty += .05 * Math.sin(now / 1700); }
   }
+  if (sheets[0].foil[0] === INKED && inhand < .5 && !(typeof turned === 'object' && turned.want)) { tx *= 1 + tx * tx; ty *= 1 + 1.2 * ty * ty; }      // you check money by tipping it right over, fifty degrees. it's slow to start with, so the corner's still where you left it
   const was = at.x; inhand += ((now - leaned < 800 ? 1 : 0) - inhand) * (1 - Math.exp(-dt * 6)); if (inhand < .001) inhand = 0; else if (inhand > .999) inhand = 1;
   const near = zoom_ * (W < H ? 1 - .085 * inhand : 1); if (gl && near !== zoom) { zoom = near; gl.uniform1f(U.zoom, zoom); stale = true; }
   let sheetNow, left = Math.max(0, dt), held = inhand > .5 && dt > .06;      // it got stuck? then the light carries on from there, it doesn't jump
@@ -3922,7 +3991,7 @@ function frame(now) {
     const w = [...top.way, ...under.way]; gl.uniform3fv(U.ground, w.filter((_, i) => i % 2 === 0).flat()); gl.uniform3fv(U.print_, w.filter((_, i) => i % 2).flat());
     gl.uniform2fv(U.kind, [+top.lens, top.slip, +under.lens, under.slip]); gl.uniform4f(U.peel, ...sheetNow);
     since += dt; gl.uniform1f(U.bare_, Math.min(1, since * 1.6));
-    const still = [at.x * .44, at.y * .32, ...sheetNow, ...hot, ...lamp, ...films, ...small.tell([top, under]), Math.min(1, since * 1.6), night, inhand].map(Math.fround).join();
+    const still = [at.x * .44, at.y * .32, ...sheetNow, ...hot, ...lamp, ...films, ...small.tell([top, under]), Math.min(1, since * 1.6), night, inhand, apart_].map(Math.fround).join();
     if (!CALM.matches || stale || still !== shown) { for (const l of plies) over(...l); if (rear) over(rear); shown = still; stale = false; }      // nothing moved? leave it be
     if (now - busy > 350 && (idle > 350 || Math.hypot(at.vx, at.vy) < (inhand > .5 ? .10 + .15 * Math.min(1, (now - busy) / 1200) : .25) || now - busy > 3000) && now > calm && !peel.grab && !peel.off && !nab && !small.held) for (const list of [behind(under), ...layers(under, soon).map(l => l[0])]) {
       const m = list && [...made].find(m => covers(m, list)); if (!m || m.warm || !done(m)) continue;
