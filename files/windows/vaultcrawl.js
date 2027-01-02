@@ -19,7 +19,7 @@ const sprites = new Promise((done) => {
 export default function (holder, reduce) {
   const canvas = document.createElement("canvas"), c = canvas.getContext("2d");
   holder.append(canvas);
-  let W, H, cols, rows, free, image, dots, art = null, notes, links, then, kind, was, since, lit, beasts, book, goal, way, step, still, turns, touched, seed = 0, raf = 0, last = 0;
+  let W, H, cols, rows, free, image, dots, specks, art = null, notes, links, then, kind, was, since, lit, beasts, book, goal, way, step, still, turns, touched, seed = 0, raf = 0, last = 0;
   sprites.then((a) => { art = a; });
 
   function measure() {
@@ -28,6 +28,7 @@ export default function (holder, reduce) {
     canvas.style.width = W + "px"; canvas.style.height = H + "px";
     image = c.createImageData(W, H); dots = new Uint32Array(image.data.buffer);
     cols = Math.ceil(W / T); rows = Math.ceil(H / T);
+    specks = Uint8Array.from({ length: cols * rows * 64 }, (_, i) => noise(i % (cols * 8), i / (cols * 8) | 0) > 0.94);   // once, not for every frame
     free = { top: at(".header-box").bottom - b.top, low: at(".project-text").top - b.top, px: peek.right - b.left, py: peek.top - b.top };
   }
   function fresh() {
@@ -142,7 +143,7 @@ export default function (holder, reduce) {
     for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
       const i = y * cols + x, here = is(x, y), up = is(x, y - 1), left = is(x - 1, y), right = is(x + 1, y), down = is(x, y + 1), turn = clamp((t - since[i]) / 260, 0, 1);
       const flap = turn < 1 && t >= since[i] && !was[i] !== !kind[i] ? (kind[i] ? 1 - turn : turn) * 8 : here ? 0 : 8;   // the square of paper, cut out or laid back
-      const r = noise(x, y), lamp = Math.hypot(x - bx, y - by), home = here === FLOOR ? 0.1 : 0;
+      const r = noise(x, y), lamp = Math.hypot(x - bx, y - by), glow = 0.8 + 2.1 * Math.exp(-lamp * lamp / 13) + (here === FLOOR ? 0.1 : 0) * 3;
       for (let b = 0; b < 8; b++) for (let a = 0; a < 8; a++) {
         let v;
         if (flap > 0 && Math.abs(a - 3.5) < flap / 2 && Math.abs(b - 3.5) < flap / 2) {   // squared paper
@@ -154,11 +155,11 @@ export default function (holder, reduce) {
           if (here === GROUND) {
             if (r > 0.9) { if (b < 4 && Math.abs(a - 3.5) < 1.6 + b) v = b === 3 ? 0.3 : (a + b) % 4 ? 0.5 : 0.85; else if (b > 3 && Math.abs(a - 3.5) < 1) v = 0.4; }   // a mushroom
             else if (r > 0.34) { const q = (a * 5 + (r * 37 | 0)) % 8, tall = 2 + (r * 91 | 0) % 5; if (q < 2 && b >= 7 - tall) v = 0.22 + (7 - b) * 0.06; }   // weeds
-            else if (noise(X, Y) > 0.94) v = 0.32;
+            else if (specks[Y * cols * 8 + X]) v = 0.32;
           }
           else if (here === PATH) v = 0.25 + (noise(X >> 1, Y >> 1) > 0.8 ? 0.1 : 0) - (b === 7 || (a === 7 && y % 2) ? 0.08 : 0);
           else if (here === FLOOR) v = (x + y & 1 ? 0.3 : 0.15) + (a === 0 || b === 0 ? -0.05 : 0);
-          v *= 0.8 + 2.1 * Math.exp(-lamp * lamp / 13) + home * 3;
+          v *= glow;
           if (!up) v = b === 0 ? 0.3 : b === 1 ? 0.75 : b === 2 ? 0.16 : b === 3 ? 0.45 : b < 6 ? v * 0.3 : v;   // the sheets below, where the hole shows them
           if (!left) v = a === 0 ? 0.5 : a === 1 ? 0.1 : v; if (!right) v = a === 7 ? 0.5 : a === 6 ? 0.1 : v;
         }

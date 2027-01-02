@@ -3,6 +3,7 @@
 import { INK, clamp } from "./amber.js";
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], TONES = [0, 24, 52, 84, 118, 152, 186, 214].map((i) => INK[i]);
+const shade = (v, i) => { const g = clamp(v, 0, 1) * 7; return TONES[Math.min(7, Math.floor(g) + (g % 1 > (BAYER[i] + 0.5) / 16 ? 1 : 0))]; };
 const css = (i) => { const n = INK[i]; return "rgb(" + (n & 255) + "," + (n >> 8 & 255) + "," + (n >> 16 & 255) + ")"; };
 export const hash = (a, b = 0) => { const n = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return n - Math.floor(n); };
 export const pick = (list) => list[Math.random() * list.length | 0];
@@ -19,10 +20,9 @@ export function stage(holder, reduce, toy) {
     },
     frame(x, y, w, h, ink, size = 1) { s.box(x, y, w, size, ink); s.box(x, y + h - size, w, size, ink); s.box(x, y, size, h, ink); s.box(x + w - size, y, size, h, ink); },
     tone(x, y, w, h, v) {   // v from 0 to 1, or a function of x and y, in 2 px dots
-      const f = typeof v === "function"; x = Math.round(x) & ~1; y = Math.round(y) & ~1;
+      const flat = typeof v === "function" ? null : BAYER.map((_, i) => shade(v, i)); x = Math.round(x) & ~1; y = Math.round(y) & ~1;
       for (let b = Math.max(0, y); b < Math.min(s.H - 1, y + h); b += 2) for (let a = Math.max(0, x); a < Math.min(s.W, x + w); a += 2) {
-        const g = clamp(f ? v(a - x, b - y) : v, 0, 1) * 7, o = b * s.W + a;
-        const ink = TONES[Math.min(7, Math.floor(g) + (g % 1 > (BAYER[(b >> 1 & 3) * 4 + (a >> 1 & 3)] + 0.5) / 16 ? 1 : 0))];
+        const o = b * s.W + a, i = (b >> 1 & 3) * 4 + (a >> 1 & 3), ink = flat ? flat[i] : shade(v(a - x, b - y), i);
         s.dots[o] = s.dots[o + s.W] = ink; if (a + 1 < s.W) s.dots[o + 1] = s.dots[o + s.W + 1] = ink;
       }
     },
