@@ -3,7 +3,7 @@
 // land is cut anew from the links, by the game's own four plans: notes one after another
 // make a road, many round one a town, each to all a maze, and a note nobody linked stands
 // on a plain. the book and the creatures are the game's; they move when you do.
-import { INK, clamp } from "./amber.js";
+import { sharp, INK, clamp } from "./amber.js";
 
 const NAMES = ["model ships", "paint shelf", "clock repair", "tin robot", "lighthouse", "old piano"];
 const T = 16, BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -18,7 +18,7 @@ const sprites = new Promise((done) => {
 
 export default function (holder, reduce) {
   const canvas = document.createElement("canvas"), c = canvas.getContext("2d");
-  holder.append(canvas);
+  holder.append(canvas); const letters = sharp(canvas);
   let W, H, cols, rows, free, image, dots, specks, art = null, notes, links, then, kind, was, since, lit, beasts, book, goal, way, step, still, turns, touched, seed = 0, raf = 0, last = 0;
   sprites.then((a) => { art = a; });
 
@@ -187,8 +187,8 @@ export default function (holder, reduce) {
     const forms = [...new Set(plans().map((g) => g.form))].sort((a, b) => "maze town road plain".indexOf(a) - "maze town road plain".indexOf(b));
     const says = !links.length ? "tap a note to link it" : links.length + (links.length > 1 ? " links: " : " link: ") + forms.map((f) => "a " + f).join(", "), w = Math.ceil(c.measureText(says).width) + 14;
     box(W - w - 10, free.top + 6, w, 19, 0); words.push([says, W - 10 - w / 2, free.top + 16, 200]);
-    c.putImageData(image, 0, 0);
-    for (const [s, x, y, ink] of words) { const n = INK[ink]; c.fillStyle = "rgb(" + (n & 255) + "," + (n >> 8 & 255) + "," + (n >> 16 & 255) + ")"; c.fillText(s, x, y); }
+    c.putImageData(image, 0, 0); const d = letters(W, H); d.font = c.font; d.textBaseline = "middle"; d.textAlign = "center";
+    for (const [s, x, y, ink] of words) { const n = INK[ink]; d.fillStyle = "rgb(" + (n & 255) + "," + (n >> 8 & 255) + "," + (n >> 16 & 255) + ")"; d.fillText(s, x, y); }
   }
   canvas.addEventListener("click", (e) => {
     const b = canvas.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; touched = true; still = performance.now();
@@ -201,6 +201,6 @@ export default function (holder, reduce) {
   return {
     again() { touched = true; fresh(); },
     windowResized() { measure(); fresh(); },
-    remove() { cancelAnimationFrame(raf); canvas.remove(); }
+    remove() { cancelAnimationFrame(raf); letters.remove(); canvas.remove(); }
   };
 }

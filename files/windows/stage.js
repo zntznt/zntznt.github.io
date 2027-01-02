@@ -1,6 +1,6 @@
 // the canvas under a project window's toy: where there is room, dithered amber, words, taps.
 // a toy gives lay(s) for a new size, paint(s, t), tap(s, x, y) and again().
-import { INK, clamp } from "./amber.js";
+import { INK, clamp, sharp } from "./amber.js";
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], TONES = [0, 24, 52, 84, 118, 152, 186, 214].map((i) => INK[i]);
 const shade = (v, i) => { const g = clamp(v, 0, 1) * 7; return TONES[Math.min(7, Math.floor(g) + (g % 1 > (BAYER[i] + 0.5) / 16 ? 1 : 0))]; };
@@ -10,7 +10,7 @@ export const pick = (list) => list[Math.random() * list.length | 0];
 
 export function stage(holder, reduce, toy) {
   const canvas = document.createElement("canvas"), c = canvas.getContext("2d");
-  holder.append(canvas);
+  holder.append(canvas); const top = sharp(canvas);
   let image, under, words = [], hits = [], raf = 0, last = 0;
   const s = {
     reduce,
@@ -51,10 +51,10 @@ export function stage(holder, reduce, toy) {
     toy.lay(s);
   }
   function paint() {
-    words = []; hits = []; toy.paint(s, performance.now()); c.putImageData(image, 0, 0); c.textBaseline = "middle";
+    words = []; hits = []; toy.paint(s, performance.now()); c.putImageData(image, 0, 0); const d = top(s.W, s.H); d.textBaseline = "middle";
     for (const [text, x, y, ink, align, size, turn] of words) {
-      c.font = size + "px 'Departure Mono', monospace"; c.fillStyle = css(ink); c.textAlign = align;
-      if (turn) { c.save(); c.translate(x, y); c.rotate(turn); c.fillText(text, 0, 0); c.restore(); } else c.fillText(text, x, y);
+      d.font = size + "px 'Departure Mono', monospace"; d.fillStyle = css(ink); d.textAlign = align;
+      if (turn) { d.save(); d.translate(x, y); d.rotate(turn); d.fillText(text, 0, 0); d.restore(); } else d.fillText(text, x, y);
     }
   }
   canvas.addEventListener("click", (e) => {
@@ -66,6 +66,6 @@ export function stage(holder, reduce, toy) {
   return {
     again() { s.touched = performance.now(); toy.again(s); paint(); },
     windowResized: measure,
-    remove() { cancelAnimationFrame(raf); canvas.remove(); }
+    remove() { cancelAnimationFrame(raf); top.remove(); canvas.remove(); }
   };
 }

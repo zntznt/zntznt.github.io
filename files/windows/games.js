@@ -1,23 +1,7 @@
 // the little screen under the shelf: every game plays its own few seconds on it, in red.
 // a scene is drawn from the time alone, so there is nothing to keep or to clean up.
-const INK = ["#110300", "#4A0E00", "#A82000", "#FF3100", "#FFD9C4"].map((v) => { const n = parseInt(v.slice(1), 16); return (255 << 24 | (n & 255) << 16 | n & 0xFF00 | n >> 16) >>> 0; });
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-// letters, three by five
-const TYPE = { A: "25755", B: "65656", C: "34443", D: "65556", E: "74647", F: "74644", G: "34553", H: "55755", I: "72227", K: "55655", L: "44447", M: "57755", N: "65555", O: "25552", P: "65644", R: "65655", S: "34216", T: "72222", U: "55557", V: "55522", W: "55775", X: "55255", Y: "55222", Z: "71247", 0: "75557", 1: "26227", 2: "71747", 3: "71717", 4: "55711", 5: "74717", 6: "74757", 7: "71111", 8: "75757", 9: "75717", "!": "22202", "?": "71202", "#": "57575", ".": "00002", "+": "02720", "-": "00700", ">": "42124", "%": "51245", "*": "05250", "^": "25000", "~": "03600", "=": "07070" };
+import { W, H, aim, RED, BAYER, hash, mod, dot, box, frame, line, ceilish, disc, ring, haze, art, say, dots, ink } from "./kit.js";
 const { floor, sin, cos, abs, min, max, hypot, round, PI } = Math;
-let W = 0, H = 0, dots;
-const hash = (a, c = 0) => { const n = sin(a * 127.1 + c * 311.7) * 43758.5453; return n - floor(n); };
-const mod = (a, n) => ((a % n) + n) % n;
-const dot = (x, y, c) => { x = floor(x); y = floor(y); if (x >= 0 && y >= 0 && x < W && y < H) dots[y * W + x] = INK[c]; };
-const box = (x, y, w, h, c) => { x = round(x); y = round(y); for (let v = y; v < y + h; v++) for (let u = x; u < x + w; u++) dot(u, v, c); };
-const frame = (x, y, w, h, c) => { box(x, y, w, 1, c); box(x, y + h - 1, w, 1, c); box(x, y, 1, h, c); box(x + w - 1, y, 1, h, c); };
-const line = (x, y, u, v, c, skip = 1) => { const n = max(1, ceilish(max(abs(u - x), abs(v - y)))); for (let i = 0; i <= n; i += skip) dot(x + (u - x) * i / n, y + (v - y) * i / n, c); };
-const ceilish = (v) => floor(v + 0.999);
-const disc = (x, y, r, c) => { for (let v = -r; v <= r; v++) for (let u = -r; u <= r; u++) if (u * u + v * v <= r * r + r * 0.5) dot(x + u, y + v, c); };
-const ring = (x, y, r, c, n = r * 7) => { for (let i = 0; i < n; i++) dot(x + cos(i / n * 2 * PI) * r + 0.5, y + sin(i / n * 2 * PI) * r + 0.5, c); };
-const haze = (x, y, w, h, v, c) => { x = round(x); y = round(y); const f = typeof v === "function"; for (let b = max(0, y); b < min(H, y + h); b++) for (let a = max(0, x); a < min(W, x + w); a++) if ((f ? v(a, b) : v) > (BAYER[(b & 3) * 4 + (a & 3)] + 0.5) / 16) dot(a, b, c); };
-const art = (rows, x, y, flip, k = 1) => { rows = rows.split("/"); rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] !== ".") box(floor(x) + (flip ? r.length - 1 - i : i) * k, floor(y) + j * k, k, k, +r[i]); }); };
-const say = (text, x, y, c) => { for (const k of String(text)) { if (k === "@") art(".111./1.1.1/1.111/1..../.111.".replace(/1/g, c), x - 1, y); if (k === "#") art(".1.1./11111/.1.1./11111/.1.1.".replace(/1/g, c), x - 1, y); const g = k !== "#" && TYPE[k]; if (g) for (let j = 0; j < 5; j++) for (let i = 0; i < 3; i++) if (g[j] & 4 >> i) dot(x + i, y + j, c); x += 4; } };
 const land = (f, c, edge) => { for (let x = 0; x < W; x++) { const y = round(f(x)); box(x, y, 1, H - y, c); if (edge) dot(x, y, edge); } };
 const stars = (t, n = 40, c = 2) => { for (let i = 0; i < n; i++) dot(mod(hash(i) * W - t * (1 + i % 3 * 2), W), hash(i, 1) * H, (i + floor(t * 2)) % 9 ? c : 4); };
 const man = (x, y, t, c = 3, skin = 4) => {
@@ -194,7 +178,7 @@ const PLAY = {
   "Pokemon Soul Silver"(t) {
     dusk(0.75, 1, H - 9); clouds(t, 4); const u = loop(t, 8), walk = mod(t * 14, 96), m = W * 0.82; for (let j = 0; j < 4; j++) { box(m - 8 + j, H - 17 - j * 6, 16 - 2 * j, 5, 2); box(m - 13 + j * 1.5, H - 18 - j * 6, 26 - j * 3, 2, 3); dot(m, H - 15 - j * 6, 4); } const bx = mod(t * 16, W + 60) - 30, by = 9 + 3 * sin(t), w = sin(t * 5) * 5; for (let i = 0; i < 12; i++) { line(bx - i, by, bx - i - 3, by - w * (1 - abs(i - 5) / 7), i % 3 ? 3 : 4); } box(bx, by - 1, 5, 2, 4); for (let i = 0; i < 8; i++) dot(bx - 14 - i * 2, by + 1 + sin(t * 6 + i), 3);
     box(0, H - 9, W, 9, 1); const x = W * 0.42, y = H - 1, hop = abs(sin(t * 8)) * 3; who(CAP, x, y, t, false, 2); art("3......3/33....33/.333333./33033033/33333333/.344443./.333333./..3..3..", x - 25, y - 17 - hop, false, 2); for (let i = -1; i < W / 12 + 1; i++) { const a = i * 12 - walk % 12; for (const d of [-3, -1, 1, 3]) line(a + 6, H, a + 6 + d * 1.5, H - 7 + abs(d), abs(d) === 1 ? 3 : 2); } for (let i = 0; i < 9; i++) { const a = mod(i * 31 + t * 9, W), b = mod(hash(i) * H + t * 7 + 3 * sin(t + i), H); dot(a, b, 3); dot(a + 1, b, 2); }
-    if (u > 0.84) { const q = (u - 0.84) / 0.16; if (q < 0.35) { if (q < 0.1) for (let i = 0; i < W * H; i++) dots[i] = INK[4]; } else for (let j = 0; j < H; j += 5) box(j / 5 % 2 ? 0 : W - W * (q - 0.35) * 1.8, j, W * min(1, (q - 0.35) * 1.8), 5, 0); }
+    if (u > 0.84) { const q = (u - 0.84) / 0.16; if (q < 0.35) { if (q < 0.1) for (let i = 0; i < W * H; i++) dots[i] = ink[4]; } else for (let j = 0; j < H; j += 5) box(j / 5 % 2 ? 0 : W - W * (q - 0.35) * 1.8, j, W * min(1, (q - 0.35) * 1.8), 5, 0); }
   },
   "Rimworld"(t) {
     haze(0, 0, W, H, (x, y) => 0.24 + 0.2 * sin(x / 12) * sin(y / 7), 1); const x0 = W * 0.34, w = W * 0.34; box(x0, 9, w, H - 14, 0); haze(x0 + 2, 11, w - 4, H - 18, 0.2, 1); frame(x0, 9, w, H - 14, 3); frame(x0 + 1, 10, w - 2, H - 16, 2); line(x0 + w * 0.5, 10, x0 + w * 0.5, H - 16, 3); box(x0 + w * 0.5, H - 14, 1, 4, 0); for (let i = 0; i < 3; i++) { box(x0 + 5 + i * 9, 13, 6, 4, 2); box(x0 + 5 + i * 9, 13, 2, 4, 4); } box(x0 + w * 0.68, 20, 9, 4, 2); const pawn = (x, y, c, k) => { disc(x, y - 4, 2, k); box(x - 2, y - 2, 5, 4, c); box(x - 1, y + 2, 3, 1, c); };
@@ -277,15 +261,15 @@ const PLAY = {
 };
 
 export default function (canvas, reduce) {
-  const c = canvas.getContext("2d"); let scene, image, raf = 0, from = 0, last = 0;
+  const c = canvas.getContext("2d"); let scene, image, mine, w, h, raf = 0, from = 0, last = 0;
   function fit() {
     const b = canvas.getBoundingClientRect(), size = b.width < 500 ? 2 : 3; if (!b.width) return;
-    W = canvas.width = round(b.width / size); H = canvas.height = round(b.height / size); image = c.createImageData(W, H); dots = new Uint32Array(image.data.buffer);
+    w = canvas.width = round(b.width / size); h = canvas.height = round(b.height / size); image = c.createImageData(w, h); mine = new Uint32Array(image.data.buffer);
   }
   function draw(t) {
-    dots.fill(INK[0]); scene(max(0, t - 0.15));
+    aim(w, h, mine, RED); mine.fill(RED[0]); scene(max(0, t - 0.15));
     const open = 1 + t / 0.3 * H / 2;   // the tube warms up: a line, and then the picture
-    if (open < H / 2) for (let y = 0; y < H; y++) { const d = abs(y - H / 2); if (d > open) dots.fill(INK[0], y * W, y * W + W); else if (d > open - 1.5) dots.fill(INK[4], y * W, y * W + W); }
+    if (open < H / 2) for (let y = 0; y < H; y++) { const d = abs(y - H / 2); if (d > open) mine.fill(RED[0], y * W, y * W + W); else if (d > open - 1.5) mine.fill(RED[4], y * W, y * W + W); }
     c.putImageData(image, 0, 0);
   }
   function tick(now) { raf = requestAnimationFrame(tick); if (now - last < 45) return; last = now; draw((now - from) / 1000); }

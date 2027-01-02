@@ -1,7 +1,7 @@
 // Timecards' window: a wall of cards, each with its own clock. tap one and its time runs,
 // tap it again and it waits, tap another and that one takes over. the clocks are real, and
 // keep going while the window is shut (until the page itself is).
-import { INK } from "./amber.js";
+import { sharp, INK } from "./amber.js";
 
 const NAMES = ["writing", "cooking", "crochet", "studying", "guitar", "reading", "work", "painting", "walking", "naps", "gaming", "chores", "sewing", "drawing"];
 const Q = 3, BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], TAU = Math.PI * 2;
@@ -37,7 +37,7 @@ function clock(ms, fine) {
 
 export default function (holder, reduce) {
   const canvas = document.createElement("canvas"), c = canvas.getContext("2d");
-  holder.append(canvas);
+  holder.append(canvas); const letters = sharp(canvas);
   let W, H, image, dots, cards, face, last = -1, pressed = 0, raf = 0, drawn = 0;
 
   function measure() {
@@ -108,8 +108,8 @@ export default function (holder, reduce) {
     const since2 = performance.now() - pressed;   // the tap lands: one hot frame round the card
     if (!reduce && last >= 0 && since2 < 220 && cards[last]) { const [x, y, w, h] = cards[last], o = Math.round(since2 / 55) * 2; for (const r of [[x - o, y - o, w + 2 * o, 3], [x - o, y + h + o - 3, w + 2 * o, 3], [x - o, y - o, 3, h + 2 * o], [x + w + o - 3, y - o, 3, h + 2 * o]]) box(...r, INK[250]); }
     c.putImageData(image, 0, 0);
-    c.font = "13px 'Departure Mono', monospace"; c.textBaseline = "middle";
-    for (const [s, x, y, ink, align] of words) { const n = INK[ink]; c.fillStyle = "rgb(" + (n & 255) + "," + (n >> 8 & 255) + "," + (n >> 16 & 255) + ")"; c.textAlign = align || "left"; c.fillText(s, x, y); }
+    const d = letters(W, H); d.font = "13px 'Departure Mono', monospace"; d.textBaseline = "middle";
+    for (const [s, x, y, ink, align] of words) { const n = INK[ink]; d.fillStyle = "rgb(" + (n & 255) + "," + (n >> 8 & 255) + "," + (n >> 16 & 255) + ")"; d.textAlign = align || "left"; d.fillText(s, x, y); }
   }
   canvas.addEventListener("click", (e) => {
     const b = canvas.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, hit = ([a, t, w, h]) => x >= a && y >= t && x < a + w && y < t + h;
@@ -125,6 +125,6 @@ export default function (holder, reduce) {
   return {
     again() { on = -1; runs = []; spent.fill(0); last = -1; paint(); },
     windowResized() { measure(); paint(); },
-    remove() { cancelAnimationFrame(raf); canvas.remove(); }
+    remove() { cancelAnimationFrame(raf); letters.remove(); canvas.remove(); }
   };
 }

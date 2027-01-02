@@ -4,25 +4,15 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const html = fs.readFileSync('index.html', 'utf8');
 
-test('new project cards have their own sketches and destinations', () => {
-  for (const name of ['gameknight', 'ghostwriter', 'vaultcrawl', 'draftboard']) {
-    assert.match(html, new RegExp(`data-sketch="${name}" href="https://zntznt\\.com/${name}/"`));
-    assert.match(html, new RegExp(`function ${name}\\(p, holder, st\\)`));
-    assert.match(html, new RegExp(`${name}: ${name}`));
-  }
-});
+const scenes = fs.readFileSync('files/windows/cards.js', 'utf8');
 
-test('canvas setup caps coarse-pointer density without changing the rhythm', () => {
-  const source = html.match(/ {4}function makeCanvas\(p, w, h\) \{[\s\S]*?\n {4}\}/)[0];
-  for (const coarsePointer of [true, false]) {
-    const calls = [];
-    const p = Object.fromEntries(['pixelDensity', 'createCanvas', 'frameRate'].map(name =>
-      [name, (...args) => calls.push([name, ...args])]));
-    vm.runInNewContext(source + '\nmakeCanvas(p, 120, 120);', { p, coarsePointer });
-    assert.deepEqual(calls, [
-      ...(coarsePointer ? [['pixelDensity', 1]] : []),
-      ['createCanvas', 120, 120], ['frameRate', 30]
-    ]);
+test('every project card has its scene, its window and its destination', () => {
+  const cards = [...html.matchAll(/data-sketch="(\w+)" href="https:\/\/zntznt\.com\/([\w-]+)\/"/g)];
+  assert.equal(cards.length, 12);
+  for (const [, name] of cards) {
+    assert.match(scenes, new RegExp(`^  ${name}\\(t\\)`, 'm'));
+    const file = html.match(new RegExp(`\\b${name}: \\["([\\w-]+)", "`))[1];
+    assert.ok(fs.existsSync(`files/windows/${file}.js`) && fs.existsSync(`files/windows/${file}.jpg`), file);
   }
 });
 

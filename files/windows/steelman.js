@@ -1,7 +1,7 @@
 // Steelman's window: does this point hold up? it is written on a steel beam, and the
 // doubts hang over it. a fair doubt cracks the beam where it is weak; the rest bounce off.
 // most of them hold, as in the real one.
-import { INK, clamp } from "./amber.js";
+import { sharp, INK, clamp } from "./amber.js";
 
 const DOUBTS = ["the person", "the crowd", "unproven", "a leap", "word trick", "bad steps"];
 const OKAY = "No fallacy. You might just be skeptical, and that's okay.";
@@ -26,7 +26,7 @@ const css = (i) => "rgb(" + (INK[i] & 255) + "," + (INK[i] >> 8 & 255) + "," + (
 
 export default function (holder, reduce) {
   const canvas = document.createElement("canvas"), c = canvas.getContext("2d"), small = document.createElement("canvas"), s = small.getContext("2d");
-  holder.append(canvas);
+  holder.append(canvas); const letters = sharp(canvas);
   let W, H, w, h, image, dots, beam, plate, button, words, font, weights, turn = 0, point, state, message, hit = null, broke = null, tries, sparks = [], raf = 0, last = 0;
 
   function dot(x, y, v) {   // v from 0 to 1, dithered
@@ -140,19 +140,20 @@ export default function (holder, reduce) {
     const inside = ([x, y, a, b], v, rim) => { block(x / P, y / P, a / P, b / P, rim); block(x / P + 1, y / P + 1, a / P - 2, b / P - 2, v); };
     inside(plate, 0, 0.6); inside(button, 0.86, 1);
     s.putImageData(image, 0, 0); c.imageSmoothingEnabled = false; c.drawImage(small, 0, 0, w * P, h * P);
-    c.textBaseline = "middle"; c.textAlign = "left"; c.font = font + "px 'Departure Mono', monospace";
+    const d = letters(W, H);
+    d.textBaseline = "middle"; d.textAlign = "left"; d.font = font + "px 'Departure Mono', monospace";
     for (const k of words) {
       const y = k.y + sag((k.x + k.wide / 2) / P, t) * P;
-      if (broke && k.weak) { c.fillStyle = css(255); c.fillRect(k.x - 4, y - font * 0.6, k.wide + 8, font * 1.15); c.fillStyle = css(0); } else c.fillStyle = css(broke ? 130 : 225);
-      c.fillText(k.k, k.x, y);
+      if (broke && k.weak) { d.fillStyle = css(255); d.fillRect(k.x - 4, y - font * 0.6, k.wide + 8, font * 1.15); d.fillStyle = css(0); } else d.fillStyle = css(broke ? 130 : 225);
+      d.fillText(k.k, k.x, y);
     }
-    c.textAlign = "center"; c.font = "13px 'Departure Mono', monospace";
-    for (const o of weights) if (!o.out && !o.under) { c.fillStyle = css(state === "done" && o.gone !== "stuck" ? 130 : 0); c.fillText(o.name, o.at[0] + o.w / 2, o.at[1] + o.h / 2); }
-    c.fillStyle = css(0); c.fillText(state === "done" ? "next one >>" : "nothing, it holds", button[0] + button[2] / 2, button[1] + button[3] / 2);
-    c.textAlign = "left"; c.fillStyle = css(200);
+    d.textAlign = "center"; d.font = "13px 'Departure Mono', monospace";
+    for (const o of weights) if (!o.out && !o.under) { d.fillStyle = css(state === "done" && o.gone !== "stuck" ? 130 : 0); d.fillText(o.name, o.at[0] + o.w / 2, o.at[1] + o.h / 2); }
+    d.fillStyle = css(0); d.fillText(state === "done" ? "next one >>" : "nothing, it holds", button[0] + button[2] / 2, button[1] + button[3] / 2);
+    d.textAlign = "left"; d.fillStyle = css(200);
     let size = 25, lines;
-    for (; size >= 11; size -= 2) { c.font = size + "px 'Departure Mono', monospace"; lines = [""]; for (const k of message.split(" ")) { const was = lines[lines.length - 1], more = was ? was + " " + k : k; if (c.measureText(more).width > plate[2] - 20 && was) lines.push(k); else lines[lines.length - 1] = more; } if (lines.length * size * 1.2 < plate[3] - 6) break; }
-    lines.forEach((l, i) => c.fillText(l, plate[0] + 10, plate[1] + plate[3] / 2 + (i - (lines.length - 1) / 2) * Math.max(11, size) * 1.2));
+    for (; size >= 11; size -= 2) { d.font = size + "px 'Departure Mono', monospace"; lines = [""]; for (const k of message.split(" ")) { const was = lines[lines.length - 1], more = was ? was + " " + k : k; if (d.measureText(more).width > plate[2] - 20 && was) lines.push(k); else lines[lines.length - 1] = more; } if (lines.length * size * 1.2 < plate[3] - 6) break; }
+    lines.forEach((l, i) => d.fillText(l, plate[0] + 10, plate[1] + plate[3] / 2 + (i - (lines.length - 1) / 2) * Math.max(11, size) * 1.2));
   }
   canvas.addEventListener("click", (e) => {
     const b = canvas.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, on = (a, t, r, q) => x >= a && y >= t && x < a + r && y < t + q;
@@ -166,6 +167,6 @@ export default function (holder, reduce) {
   return {
     again() { next(); },
     windowResized() { measure(); if (broke) broke.x = weakest(); },
-    remove() { cancelAnimationFrame(raf); canvas.remove(); }
+    remove() { cancelAnimationFrame(raf); letters.remove(); canvas.remove(); }
   };
 }
