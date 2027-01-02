@@ -414,12 +414,15 @@ body.glitching::after {
 .mado-box {
   flex: 1 1 auto;
   min-height: 0;
+  position: relative;
+  /* behind them, faintly, the shelf of games they open */
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='110' height='48' shape-rendering='crispEdges'%3E%3Cpath fill='%230F3A1B' d='M0 8h8v38h-8z'/%3E%3Cpath fill='%231F6B38' d='M0 8h8v1h-8z'/%3E%3Cpath fill='%23041107' d='M2 13h4v9h-4z'/%3E%3Cpath fill='%230B2C14' d='M9 15h6v31h-6z'/%3E%3Cpath fill='%231F6B38' d='M9 15h6v1h-6z'/%3E%3Cpath fill='%2315502A' d='M16 5h11v41h-11z'/%3E%3Cpath fill='%231F6B38' d='M16 5h11v1h-11z'/%3E%3Cpath fill='%231F6B38' d='M18 10h7v2h-7z'/%3E%3Cpath fill='%230B2C14' d='M28 12h7v34h-7z'/%3E%3Cpath fill='%231F6B38' d='M28 12h7v1h-7z'/%3E%3Cpath fill='%23041107' d='M30 17h3v9h-3z'/%3E%3Cpath fill='%230F3A1B' d='M36 17h9v29h-9z'/%3E%3Cpath fill='%231F6B38' d='M36 17h9v1h-9z'/%3E%3Cpath fill='%230B2C14' d='M46 9h5v37h-5z'/%3E%3Cpath fill='%231F6B38' d='M46 9h5v1h-5z'/%3E%3Cpath fill='%23041107' d='M48 14h1v9h-1z'/%3E%3Cpath fill='%230F3A1B' d='M52 6h12v40h-12z'/%3E%3Cpath fill='%231F6B38' d='M52 6h12v1h-12z'/%3E%3Cpath fill='%231F6B38' d='M54 11h8v2h-8z'/%3E%3Cpath fill='%2315502A' d='M65 13h8v33h-8z'/%3E%3Cpath fill='%231F6B38' d='M65 13h8v1h-8z'/%3E%3Cpath fill='%23041107' d='M67 18h4v9h-4z'/%3E%3Cpath fill='%230B2C14' d='M74 20h6v26h-6z'/%3E%3Cpath fill='%231F6B38' d='M74 20h6v1h-6z'/%3E%3Cpath fill='%230B2C14' d='M81 7h10v39h-10z'/%3E%3Cpath fill='%231F6B38' d='M81 7h10v1h-10z'/%3E%3Cpath fill='%231F6B38' d='M83 12h6v2h-6z'/%3E%3Cpath fill='%2315502A' d='M92 10h7v36h-7z'/%3E%3Cpath fill='%231F6B38' d='M92 10h7v1h-7z'/%3E%3Cpath fill='%230F3A1B' d='M100 15h9v31h-9z'/%3E%3Cpath fill='%231F6B38' d='M100 15h9v1h-9z'/%3E%3Cpath fill='%23041107' d='M102 20h5v9h-5z'/%3E%3Cpath fill='%232F8F4C' d='M0 46h110v2H0z'/%3E%3C/svg%3E") 0 100% / auto 33.4%;
 }
 @media (min-width: 650px) { .lambda-text { display: grid; align-items: center; } .lambda-text p { margin: 0; line-height: 1.45; } }
 /* four bars that fill the box */
-.links-box > p { display: flex; flex-direction: column; gap: 0.25em; height: 100%; margin: 0; padding: 0; }
+.inner .links-box > p { display: flex; flex-direction: column; gap: 0.25em; width: 100%; height: 100%; margin: 0; padding: 0; }
 .links-box br { display: none; }
-.links-box a { flex: 1; display: grid; align-items: center; padding: 0.15em 1em; }
+.links-box a { flex: 1; display: grid; place-items: center; padding: 0.15em 1em; }
 .mado-box > a {
   display: flex;            /* box keeps its size; center the gif inside it */
   align-items: center;
@@ -482,6 +485,8 @@ body.glitching::after {
 /* a row's name, sat on the seam above it. takes no room of its own */
 .rail-name { font-weight: normal; height: 0; margin: calc(-1 * var(--line)) 0 0 1em; font-size: 1em; line-height: 1.2; position: relative; z-index: 2; pointer-events: none; }
 .rail-name span { position: absolute; bottom: calc(var(--line) / -2); transform: translateY(50%); background: #3DFF6F; color: #041107; text-transform: uppercase; padding: 0 0.4em; white-space: nowrap; }
+.mado-box .rail-name { position: absolute; top: 0; left: 0.6em; margin: 0; }
+.mado-box .rail-name span { bottom: auto; top: calc(var(--line) / -2); transform: translateY(-50%); }
 .rail-name:has(+ .buttons.open) { visibility: hidden; }   /* the bubble needs the spot */
 .sigil-track { display: flex; gap: var(--line); }
 .sigils.rolling { overflow: clip; touch-action: pan-y; }
@@ -757,6 +762,7 @@ body.glitching::after {
 @media (max-width: 649px) {
   .inner { --card: 27; text-align: left; font-size: max(12px, min(1.8svh, (100vw - 20px) / var(--card))); }
   .inner p { padding-left: 0.5em; padding-right: 0.5em; }
+  .lambda-text p { margin: 0.25em 0; }
   .inner h1 { font-size: 1.6em; }
 }
 
@@ -962,6 +968,7 @@ body.glitching::after {
               </p>
             </div>
             <div class="mado-box">
+              <h2 class="rail-name"><span>Games I like</span></h2>
               <a class="mado" href="#games"><img class="mado" src="images/mado.gif" width="171" height="159" decoding="async" alt="Mado character - opens my games"></a>
             </div>
           </div>
@@ -2635,7 +2642,7 @@ body.glitching::after {
         boxes.forEach(function (b, i) {
           b.late /= end; b.time /= end;   // the last one leaves as the time runs out
           b.els.forEach(function (el, n) { el.style.position = "relative"; el.style.zIndex = (n ? 20 : 5) + i; });
-          b.els[0].style.background = "#041107";
+          b.els[0].style.backgroundColor = "#041107";
           b.els[0].style.boxShadow = "0 0 0 " + (line - 1) + "px #041107";   // no seams
         });
         panel.style.zIndex = 1;

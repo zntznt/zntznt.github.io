@@ -21,7 +21,7 @@ const PAGE = (v) => [
   [1, "first to ", ["{d20 + 10}", () => d(1, 20) + 10, "goal"]],
   [0, "home by ", ["{9 to 12}", () => 9 + d(2, 2) - 1, "home"], " or so"],
   [0, "rain: ", ["{d100}", () => d(1, 100), "rain"], "%"],
-  [0, "next time at ", ["{yours | mine | the park}", () => pick(["yours", "mine", "the park"]), "next"]]
+  [0, "next: ", ["{yours | mine | the park}", () => pick(["yours", "mine", "the park"]), "next"]]
 ];
 
 export default function (holder, reduce) {
@@ -56,7 +56,7 @@ export default function (holder, reduce) {
         s.box(u, mid - 4, 7, 7, 200); if (l[0]) s.box(u + 2, mid - 2, 3, 3, 0); u += 15;
         s.hit(x, y, w, h, () => { open = open === i ? -1 : i; until = t; });
         for (const k of l.slice(1)) {
-          if (typeof k === "string") { const [a, tag] = k.split("#"); s.say(a, u, mid, l[0] ? 200 : 250, "left", size); u += s.wide(a, size); if (tag && u + s.wide("#" + tag, size) < x + w - 4) { s.say("#" + tag, u, mid, 120, "left", size); u += s.wide("#" + tag, size); } continue; }
+          if (typeof k === "string") { const [a, tag] = k.split("#"); if (k !== l[1] && u + s.wide(a, size) > x + w) break; s.say(a, u, mid, l[0] ? 200 : 250, "left", size); u += s.wide(a, size); if (tag && u + s.wide("#" + tag, size) < x + w - 4) { s.say("#" + tag, u, mid, 120, "left", size); u += s.wide("#" + tag, size); } continue; }
           const age = t - rolled[k[2]], src = !reduce && age < 260 || raw, spin = !reduce && !src && age < 620 && k[1]; let text = src ? k[0] : String(spin && typeof v[k[2]] === "number" ? 1 + (hash(t | 0, u) * Math.max(6, v[k[2]] * 1.4) | 0) : v[k[2]] ?? "..");
           const space = x + w - u - 14; while (text.length > 3 && s.wide(text, size) > space) text = text.slice(0, -3) + "..";
           const wide = Math.max(k[1] && !src ? 24 : 0, Math.ceil(s.wide(text, size)) + 12), hot = age < 900 && !reduce, tall = Math.min(h - 4, 23);
