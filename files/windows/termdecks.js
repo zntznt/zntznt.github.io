@@ -29,7 +29,7 @@ export default function (holder, reduce) {
       if (typed && t - typed > 2100) { const k = slots.find((q) => q.card === asked); k.card = deal(); k.turned = 0; k.dealt = t; ask(); auto = 0; }
       if (!reduce && !typed && t - s.touched > 11000 && t - since > 14000) { const k = slots.find((q) => q.card === asked); answer(k); auto = 1; tries--; knew--; }
       // the table, and the terminal at its head
-      s.tone(0, 0, s.W, s.H, (x, y) => (x + y) % 12 < 2 || (x - y + 9600) % 12 < 2 ? 0.2 : 0.09);
+      s.ground((x, y) => (x + y) % 12 < 2 || (x - y + 9600) % 12 < 2 ? 0.2 : 0.09);
       const x = 6, y = s.top, w = s.W - 12, size = s.small ? 15 : 19, [cmd, , q] = DECK[asked];
       s.box(x, y, w, band, 0); s.frame(x, y, w, band, 200); s.box(x, y, w, 16, 200); s.say("zsh", x + 7, y + 9, 0, "left", 11); s.say(tries > 0 ? "knew " + knew + " of " + tries : s.small ? "tap the card" : "tap the card that answers", x + w - 7, y + 9, 0, "right", 11);
       const lines = s.wrap(q, w - 24, size), low = y + band - 12; let v = low - size * 1.3;

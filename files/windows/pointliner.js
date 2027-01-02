@@ -40,7 +40,7 @@ export default function (holder, reduce) {
     again() { fresh(); },
     paint(s, t) {
       if (!reduce && t - s.touched > 6000 && t > until) { until = t + 1500; roll(pick(pills().filter((p) => p[1])), t); }
-      s.tone(0, 0, s.W, s.H, 0.07);
+      s.ground(0.07);
       // on the phone the four places beside the picture take the last, short lines
       const n = spots.length, short = page.length - 6;   // the dishes, and after it three more
       const lines = page.length <= n ? page : (n - 4 <= short ? page.slice(0, n - 4).concat([page[short]]) : page.slice(0, n - 3)).concat(page.slice(-3)), size = s.small ? 13 : 15;

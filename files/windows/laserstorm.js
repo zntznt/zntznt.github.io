@@ -52,7 +52,7 @@ export default function (holder, reduce) {
     paint(s, t) {
       if (!reduce) { if (over) { if (t - over > 2600) enlist(); } else if (t > next) { next = t + 115; shoot(t); } }
       const [x, y, w, h] = field, each = (h - 18) / 4;
-      s.tone(0, 0, s.W, s.H, 0.08);
+      s.ground(0.08);
       s.tone(x, y, w, h, (a, b) => { if (b < 18) return hash(a, b) > 0.985 ? 0.5 : 0.05; const lane = (b - 18) / each, k = lane % 1, c = hash((a + (lane | 0) * 97) / 46 | 0, lane | 0); return k > 0.88 ? 0.34 - (k - 0.88) * 1.4 : 0.05 + 0.13 * k + (c > 0.72 && k > 0.93 - (c - 0.72) * 1.5 * Math.sin(((a + (lane | 0) * 97) % 46) / 46 * Math.PI) ? 0.2 : 0) + (hash(a, b) > 0.992 ? 0.5 : 0); });
       for (const m of men) {
         if (!m.up) { const [a, b, px, W, H] = place(m, 0); s.box(a + W * 0.2, b + H - px, W * 0.6, px, 84); s.box(a + W * 0.35, b + H - 2 * px, W * 0.25, px, 60); continue; }

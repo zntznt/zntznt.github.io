@@ -29,7 +29,7 @@ export default function (holder, reduce) {
         alone = true; next = t + (turn % 3 === 2 ? 4200 : 1500); if (turn % 3 === 0) { want = {}; chosen = looked = null; }
         if (turn % 3 < 2) { const a = pick(ASK); want[a[1]] = a[2]; if (!boxes.some((b) => fits(b.g))) delete want[a[1]]; } else choose(); turn++;
       }
-      s.tone(0, 0, s.W, s.H, (x, y) => 0.1 + 0.05 * Math.sin(y / 7 + Math.sin(x / 90) * 3));
+      s.ground((x, y) => 0.1 + 0.05 * Math.sin(y / 7 + Math.sin(x / 90) * 3));
       for (let r = 0; r < rows; r++) { const y = s.top + r * high; s.box(0, y, s.W, high, 6); s.box(0, y + high - 7, s.W, 7, 120); s.box(0, y + high - 7, s.W, 2, 215); s.box(0, y + high - 1, s.W, 1, 20); }
       let left = 0;
       for (const b of boxes) {

@@ -11,7 +11,7 @@ export const pick = (list) => list[Math.random() * list.length | 0];
 export function stage(holder, reduce, toy) {
   const canvas = document.createElement("canvas"), c = canvas.getContext("2d");
   holder.append(canvas);
-  let image, words = [], hits = [], raf = 0, last = 0;
+  let image, under, words = [], hits = [], raf = 0, last = 0;
   const s = {
     reduce,
     box(x, y, w, h, ink) {
@@ -26,6 +26,7 @@ export function stage(holder, reduce, toy) {
         s.dots[o] = s.dots[o + s.W] = ink; if (a + 1 < s.W) s.dots[o + 1] = s.dots[o + s.W + 1] = ink;
       }
     },
+    ground(v) { if (under) s.dots.set(under); else { s.tone(0, 0, s.W, s.H, v); under = s.dots.slice(); } },   // one that never changes: worked out once per size
     line(x, y, u, v, ink, size = 2, dash = 0, shift = 0) { const l = Math.hypot(u - x, v - y) || 1; for (let d = 0; d <= l; d += size) if (!dash || (d + shift) % dash < dash / 2) s.box(x + (u - x) * d / l - size / 2, y + (v - y) * d / l - size / 2, size, size, ink); },
     say(text, x, y, ink, align = "left", size = 13, turn = 0) { words.push([String(text), x, y, ink, align, size, turn]); },
     wide(text, size = 13) { c.font = size + "px 'Departure Mono', monospace"; return c.measureText(text).width; },
@@ -44,7 +45,7 @@ export function stage(holder, reduce, toy) {
     const b = holder.getBoundingClientRect(), panel = holder.closest(".project"), at = (q) => panel.querySelector(q).getBoundingClientRect(), peek = at(".project-peek");
     s.W = canvas.width = Math.ceil(b.width); s.H = canvas.height = Math.ceil(b.height);
     canvas.style.width = s.W + "px"; canvas.style.height = s.H + "px";
-    image = c.createImageData(s.W, s.H); s.dots = new Uint32Array(image.data.buffer);
+    image = c.createImageData(s.W, s.H); s.dots = new Uint32Array(image.data.buffer); under = null;
     s.top = Math.round(at(".header-box").bottom - b.top) + 5; s.low = Math.round(at(".project-text").top - b.top) - 5;   // the free part, and the picture in its corner
     s.px = Math.round(peek.right - b.left) + 5; s.py = Math.round(peek.top - b.top) - 5; s.small = s.W < 500;
     toy.lay(s);

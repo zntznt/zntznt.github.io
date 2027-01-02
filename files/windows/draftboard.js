@@ -72,7 +72,7 @@ export default function (holder, reduce) {
       if (!reduce && look !== null && t - s.touched > 9000 && t > next) {   // somebody else plays, when nobody does
         next = t + 2400; turn++; if (turn % 4 === 0) dress((want + 1) % STYLES.length); else if (turn % 4 === 2) change(pick(hand).k, turn >> 2 & 1); else build(pick(hand));
       }
-      s.tone(0, 0, s.W, s.H, (x, y) => 0.12 + ((x >> 3) + (y >> 3) & 1) * 0.07 + hash(x >> 1, y >> 1) * 0.07);
+      s.ground((x, y) => 0.12 + ((x >> 3) + (y >> 3) & 1) * 0.07 + hash(x >> 1, y >> 1) * 0.07);
       lots.forEach(([x, y, w, low], i) => { if (i < town.length - 1) return; s.tone(x, y, w, low - y, 0.3); if (i >= town.length) s.say(i + 1, x + w / 2, (y + low) / 2, 150, "center", 21); for (const v of [y, low - 2]) s.line(x, v + 1, x + w, v + 1, 150, 2, 12); for (const v of [x, x + w - 2]) s.line(v + 1, y, v + 1, low, 150, 2, 12); });
       if (look === null) return;
       const lay = (c, [x, y, w, low], back, words) => {

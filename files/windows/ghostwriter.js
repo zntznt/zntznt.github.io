@@ -41,7 +41,7 @@ export default function (holder, reduce) {
       const ox = -Math.round(cam[0]), oy = s.top - Math.round(cam[1]);
       // squared ground
       const gx = ((ox % T) + T) % T, gy = ((oy % T) + T) % T;
-      s.tone(0, 0, s.W, s.H, 0.06); for (let x = gx - T; x < s.W; x += T) s.box(x, 0, 1, s.H, 34); for (let y = gy - T; y < s.H; y += T) s.box(0, y, s.W, 1, 34);
+      s.ground(0.06); for (let x = gx - T; x < s.W; x += T) s.box(x, 0, 1, s.H, 34); for (let y = gy - T; y < s.H; y += T) s.box(0, y, s.W, 1, 34);
       const move = reduce ? 0 : t / 1000, lane = Math.max(3, T >> 2);
       const later = [];
       for (const p of parts) {
