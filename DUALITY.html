@@ -1604,7 +1604,7 @@ vec3 cuts_(vec2 p, float size) {                         // cut a sheet in two, 
   }
   return vec3(id, h1(cell + id), near * size);
 }
-/* these grooves weren't cut, they're photographs of light waves, so they're smooth like a sine wave. each rainbow gets J_m(d / 2)^2. about 110 nm deep sends the most into the first one, and the mirror nearly goes out */
+/* these grooves weren't cut, they're photographs of light waves, so they're smooth like a sine wave. each rainbow gets J_m(d / 2)^2. */
 vec4 wave_(float d) { float x = d * .25, y = x * x; vec4 j = vec4(1. - y * (1. - y * (.25 - y * (.027778 - y * .001736))), x * (1. - y * (.5 - y * (.083333 - y * .006944))), y * .5 * (1. - y * (.333333 - y * (.041667 - y * .002778))), x * y / 6. * (1. - y * (.25 - y * .025))); return j * j; }
 /* rainbow holograms get shot through a slit, so i'm treating each patch like one: not one clean beam but a streak, wide along the grooves, narrow across. that's why nothing on it ever goes quite dark */
 float glow2_(vec2 d, vec2 n, vec2 size, vec2 lobe) { vec2 s2 = size * size / 3. + lobe * lobe; float u = dot(d, n), w = dot(d, vec2(-n.y, n.x)); return size.x * size.y * .6366 / sqrt(s2.x * s2.y) * exp(-.5 * (u * u / s2.x + w * w / s2.y)); }
